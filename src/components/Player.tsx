@@ -178,10 +178,10 @@ export function Player({
     }
   }, []);
 
-  const currentIndex = useMemo(() => currentLineIndex(currentTime, lyrics), [currentTime, lyrics]);
-
   const [lyricsState, setLyricsState] = useState<LyricLine[]>(lyrics);
   const [lockedLines, setLockedLines] = useState<Set<number>>(() => new Set(initialLockedLines ?? []));
+
+  const currentIndex = useMemo(() => currentLineIndex(currentTime, lyricsState), [currentTime, lyricsState]);
 
   useEffect(() => {
     setLyricsState(lyrics);
@@ -257,14 +257,6 @@ export function Player({
           });
         }
 
-        // 同步修改原陣列
-        next.forEach((l, i) => {
-          if (lyrics[i]) {
-            lyrics[i].start = l.start;
-            lyrics[i].end = l.end;
-          }
-        });
-
         // 自動寫入硬碟 JSON 檔
         fetch("/api/save-song-data", {
           method: "POST",
@@ -279,7 +271,7 @@ export function Player({
         return next;
       });
     },
-    [currentId, lyrics, lockedLines, duration],
+    [currentId, lockedLines, duration],
   );
 
   const handleSetLineStart = useCallback(
@@ -318,14 +310,6 @@ export function Player({
           l.end = newEnd;
         });
 
-        // 同步修改原陣列
-        next.forEach((l, i) => {
-          if (lyrics[i]) {
-            lyrics[i].start = l.start;
-            lyrics[i].end = l.end;
-          }
-        });
-
         // 自動寫入硬碟 JSON 檔
         fetch("/api/save-song-data", {
           method: "POST",
@@ -340,7 +324,49 @@ export function Player({
         return next;
       });
     },
-    [currentId, lyrics, lockedLines],
+    [currentId, lockedLines],
+  );
+
+  const handleSplitLine = useCallback(
+    (idx: number, spaceIndex: number = 0) => {
+      if (lockedLines.has(idx)) return;
+      const line = lyricsState[idx];
+      if (!line) return;
+      const now = audioRef.current?.currentTime ?? currentTime;
+      if (now < line.start + 0.1 || now > line.end - 0.1) return;
+      const parts = line.text.split(/[ \u3000]+/).filter((p) => p !== "");
+      if (parts.length < 2) return;
+      if (spaceIndex < 0 || spaceIndex >= parts.length - 1) return;
+      const leftText = parts.slice(0, spaceIndex + 1).join(" ");
+      const rightText = parts.slice(spaceIndex + 1).join(" ");
+      if (!leftText || !rightText) return;
+      // romaji 不繼承：切後拼音已不對應片段，清空由後續手動補回
+      const leftLine: LyricLine = { start: line.start, end: Number(now.toFixed(2)), text: leftText };
+      const rightLine: LyricLine = { start: Number(now.toFixed(2)), end: line.end, text: rightText };
+      const next = [...lyricsState];
+      next.splice(idx, 1, leftLine, rightLine);
+      const newLocked = new Set<number>();
+      lockedLines.forEach((v) => {
+        if (v < idx) newLocked.add(v);
+        else if (v > idx) newLocked.add(v + 1);
+      });
+      newLocked.add(idx);
+      setLyricsState(next);
+      setLockedLines(newLocked);
+      fetch("/api/save-song-data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          songId: currentId,
+          lyrics: next,
+          lockedLines: Array.from(newLocked).sort((a, b) => a - b),
+        }),
+      }).catch((err) => console.error("Save error:", err));
+      setTimeout(() => {
+        document.querySelectorAll(".chant-line")[idx + 1]?.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 50);
+    },
+    [lockedLines, lyricsState, currentTime, currentId],
   );
 
   const [devMode, setDevMode] = useState(() => devFromUrl());
@@ -416,9 +442,11 @@ export function Player({
           mode="read"
           currentIndex={currentIndex}
           currentTime={currentTime}
+          isPlaying={isPlaying}
           onSeek={seekTo}
           onAdjustLineTime={devMode ? handleAdjustLineTime : undefined}
           onSetLineStart={devMode ? handleSetLineStart : undefined}
+          onSplitLine={devMode ? handleSplitLine : undefined}
           lockedLines={lockedLines}
           onToggleLock={devMode ? handleToggleLock : undefined}
           devMode={devMode}
@@ -436,9 +464,11 @@ export function Player({
             mode="karaoke"
             currentIndex={currentIndex}
             currentTime={currentTime}
+            isPlaying={isPlaying}
             onSeek={seekTo}
             onAdjustLineTime={devMode ? handleAdjustLineTime : undefined}
             onSetLineStart={devMode ? handleSetLineStart : undefined}
+            onSplitLine={devMode ? handleSplitLine : undefined}
             lockedLines={lockedLines}
             onToggleLock={devMode ? handleToggleLock : undefined}
             devMode={devMode}
