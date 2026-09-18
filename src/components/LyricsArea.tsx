@@ -13,9 +13,11 @@ interface LyricsAreaProps {
   mode: LyricsMode;
   currentIndex: number | null;
   currentTime: number;
+  isPlaying?: boolean;
   onSeek: (time: number) => void;
   onAdjustLineTime?: (lineIndex: number, delta: number) => void;
   onSetLineStart?: (lineIndex: number, targetStart: number) => void;
+  onSplitLine?: (lineIndex: number, spaceIndex: number) => void;
   lockedLines?: Set<number>;
   onToggleLock?: (lineIndex: number) => void;
   devMode?: boolean;
@@ -114,13 +116,16 @@ export const LyricsArea = memo(function LyricsArea({
   mode,
   currentIndex,
   currentTime,
+  isPlaying: _isPlaying,
   onSeek,
   onAdjustLineTime,
   onSetLineStart,
+  onSplitLine,
   lockedLines,
   onToggleLock,
   devMode,
 }: LyricsAreaProps) {
+  void _isPlaying;
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const built = useMemo(() => buildMarkers(lyrics, ouenPoints), [lyrics, ouenPoints]);
 
@@ -309,7 +314,46 @@ export const LyricsArea = memo(function LyricsArea({
                   );
                 })()}
                 <div className="chant-text">
-                  {renderLyricFragments(buildLineColoring(item.line, ouenPoints).fragments, currentTime, false)}
+                  {(() => {
+                    const hasSpace = devMode && onSplitLine && !lockedLines?.has(item.lineIndex) && /[ \u3000]/.test(item.line.text);
+                    if (hasSpace) {
+                      const parts = item.line.text.split(/[ \u3000]+/).filter((p) => p !== "");
+                      if (parts.length >= 2) {
+                        const enabled = currentTime >= item.line.start + 0.1 && currentTime < item.line.end - 0.1;
+                        return (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
+                            {parts.map((part, pi) => (
+                              <span key={pi} style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                                <span>{part}</span>
+                                {pi < parts.length - 1 && (
+                                  <button
+                                    type="button"
+                                    disabled={!enabled}
+                                    title={enabled ? `以 ${currentTime.toFixed(2)}s 在此切分` : "請將播放進度移至該句區間內再切分"}
+                                    onClick={(e) => { e.stopPropagation(); if (enabled) onSplitLine(item.lineIndex, pi); }}
+                                    style={{
+                                      padding: "2px 6px",
+                                      fontSize: "12px",
+                                      borderRadius: "4px",
+                                      border: "1px solid #f59e0b",
+                                      background: enabled ? "#fffbe6" : "#f0f0f0",
+                                      color: enabled ? "#d97706" : "#999",
+                                      cursor: enabled ? "pointer" : "not-allowed",
+                                      fontWeight: 700,
+                                      lineHeight: 1,
+                                    }}
+                                  >
+                                    ✂️
+                                  </button>
+                                )}
+                              </span>
+                            ))}
+                          </span>
+                        );
+                      }
+                    }
+                    return renderLyricFragments(buildLineColoring(item.line, ouenPoints).fragments, currentTime, false);
+                  })()}
                 </div>
                 {item.line.romaji && <div className="chant-romaji">{item.line.romaji}</div>}
               </div>
@@ -427,19 +471,67 @@ export const LyricsArea = memo(function LyricsArea({
                 );
               })()}
               <span className="karaoke-text">
-                {renderLyricFragments(buildLineColoring(row.line, ouenPoints).fragments, currentTime, true)}
-                {devMode && (
-                  <>
-                    <span style={{ fontSize: "11px", opacity: 0.7, marginLeft: "6px" }}>
-                      ({row.line.start.toFixed(1)}s ~ {row.line.end.toFixed(1)}s, {(row.line.end - row.line.start).toFixed(1)}s)
-                    </span>
-                    {state === "active" && (
-                      <span style={{ fontSize: "11px", color: "#0071e3", fontWeight: "bold", marginLeft: "6px" }}>
-                        ▶ 已唱 {(currentTime - row.line.start).toFixed(1)}s / 剩 {(row.line.end - currentTime).toFixed(1)}s
-                      </span>
-                    )}
-                  </>
-                )}
+                {(() => {
+                  const hasSpace = devMode && onSplitLine && !lockedLines?.has(row.lineIndex) && /[ \u3000]/.test(row.line.text);
+                  if (hasSpace) {
+                    const parts = row.line.text.split(/[ \u3000]+/).filter((p) => p !== "");
+                    if (parts.length >= 2) {
+                      const enabled = currentTime >= row.line.start + 0.1 && currentTime < row.line.end - 0.1;
+                      return (
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
+                          {parts.map((part, pi) => (
+                            <span key={pi} style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                              <span>{part}</span>
+                              {pi < parts.length - 1 && (
+                                <button
+                                  type="button"
+                                  disabled={!enabled}
+                                  title={enabled ? `以 ${currentTime.toFixed(2)}s 在此切分` : "請將播放進度移至該句區間內再切分"}
+                                  onClick={(e) => { e.stopPropagation(); if (enabled) onSplitLine(row.lineIndex, pi); }}
+                                  style={{
+                                    padding: "2px 6px",
+                                    fontSize: "12px",
+                                    borderRadius: "4px",
+                                    border: "1px solid #f59e0b",
+                                    background: enabled ? "#fffbe6" : "#f0f0f0",
+                                    color: enabled ? "#d97706" : "#999",
+                                    cursor: enabled ? "pointer" : "not-allowed",
+                                    fontWeight: 700,
+                                    lineHeight: 1,
+                                  }}
+                                >
+                                  ✂️
+                                </button>
+                              )}
+                            </span>
+                          ))}
+                          {devMode && (
+                            <span style={{ fontSize: "11px", opacity: 0.7, marginLeft: "6px" }}>
+                              ({row.line.start.toFixed(1)}s ~ {row.line.end.toFixed(1)}s, {(row.line.end - row.line.start).toFixed(1)}s)
+                            </span>
+                          )}
+                        </span>
+                      );
+                    }
+                  }
+                  return (
+                    <>
+                      {renderLyricFragments(buildLineColoring(row.line, ouenPoints).fragments, currentTime, true)}
+                      {devMode && (
+                        <>
+                          <span style={{ fontSize: "11px", opacity: 0.7, marginLeft: "6px" }}>
+                            ({row.line.start.toFixed(1)}s ~ {row.line.end.toFixed(1)}s, {(row.line.end - row.line.start).toFixed(1)}s)
+                          </span>
+                          {state === "active" && (
+                            <span style={{ fontSize: "11px", color: "#0071e3", fontWeight: "bold", marginLeft: "6px" }}>
+                              ▶ 已唱 {(currentTime - row.line.start).toFixed(1)}s / 剩 {(row.line.end - currentTime).toFixed(1)}s
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </>
+                  );
+                })()}
                 {onAdjustLineTime && (
                   <span onClick={(e) => e.stopPropagation()} style={{ marginLeft: "6px", display: "inline-flex", gap: "3px", alignItems: "center" }}>
                     {onToggleLock && (
