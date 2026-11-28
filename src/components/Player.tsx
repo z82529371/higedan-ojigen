@@ -1,480 +1,516 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { LyricLine, ResolvedOuenPoint } from "../types";
-import { currentLineIndex } from "../time/sync";
-import { formatTime } from "../time/format";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import type { ResolvedOuenPoint, SetlistEntry, Song, SongMeta } from "../types";
+import { saveSongData } from "../data/save";
+import {
+  adjustLineEnd,
+  setLineEnd,
+  setLineStart,
+  toggleLock,
+  type AlignmentState,
+} from "../lyrics/alignment";
+import { addOuenPoint, removeOuenPoint, updateOuenPoint, updateOuenPointTime } from "../lyrics/ouenEditor";
+import { activeLineIndices, currentLineIndex, shouldHandlePlaybackShortcut, useAudioPlayer } from "../time/playback";
 import { Controls } from "./Controls";
-import { LyricsArea, type LyricsMode } from "./LyricsArea";
+import { LyricsArea } from "./LyricsArea";
+import { OuenEditorPanel } from "./OuenEditorPanel";
 import { SetlistDrawer } from "./SetlistDrawer";
 
-function devFromUrl(): boolean {
-  const search = new URLSearchParams(window.location.search);
-  if (search.get("dev") === "1") return true;
-  const hashQuery = window.location.hash.split("?")[1];
-  return hashQuery ? new URLSearchParams(hashQuery).get("dev") === "1" : false;
-}
-
-interface SetlistEntry {
-  id: string;
-  title: string;
-  audioMissing: boolean;
-}
-
 interface PlayerProps {
-  audio: string;
-  title: string;
-  note?: string;
-  lyrics: LyricLine[];
-  ouenPoints: ResolvedOuenPoint[];
-  initialLockedLines?: number[];
+  song: Song;
+  meta: SongMeta;
+  gestures: string[];
+  devMode: boolean;
+  onToggleDevMode: () => void;
   audioMissing: boolean;
   songList: SetlistEntry[];
-  currentId: string;
   onPrev?: () => void;
   onNext?: () => void;
   onSelectSong: (id: string) => void;
   onBack: () => void;
 }
 
+function insertChorusEchoes(lyricText: string, chorusParts: readonly string[]): string {
+  let result = lyricText;
+  for (const part of chorusParts) {
+    if (!part || result.includes(part)) continue;
+    const inner = part.replace(/^[(\uFF08]\s*|\s*[)\uFF09]$/g, "").trim();
+    if (inner && result.includes(inner)) {
+      result = result.split(inner).join(`${inner} ${part}`);
+    } else {
+      result = `${result} ${part}`;
+    }
+  }
+  return result;
+}
+
 export function Player({
-  audio,
-  title,
-  note,
-  lyrics,
-  ouenPoints,
-  initialLockedLines,
+  song,
+  meta,
+  gestures,
+  devMode,
+  onToggleDevMode,
   audioMissing,
   songList,
-  currentId,
   onPrev,
   onNext,
   onSelectSong,
   onBack,
 }: PlayerProps) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [speed, setSpeed] = useState(1);
-  const [ended, setEnded] = useState(false);
-  const [mode, setMode] = useState<LyricsMode>("read");
+  const {
+    isPlaying,
+    currentTime,
+    duration,
+    speed,
+    setSpeed,
+    seekTo,
+    togglePlay,
+    seekBy,
+    replay,
+    getExactTime,
+  } = useAudioPlayer(song.audio);
+
   const [setlistOpen, setSetlistOpen] = useState(false);
 
-  useEffect(() => {
-    const el = new Audio(audio);
-    el.preload = "metadata";
-    const onLoadedMetadata = () => setDuration(el.duration);
-    const onEnded = () => {
-      setIsPlaying(false);
-      setEnded(true);
-    };
-    const onError = () => {
-      setIsPlaying(false);
-    };
-    el.addEventListener("loadedmetadata", onLoadedMetadata);
-    el.addEventListener("ended", onEnded);
-    el.addEventListener("error", onError);
-    audioRef.current = el;
-    return () => {
-      el.pause();
-      el.removeEventListener("loadedmetadata", onLoadedMetadata);
-      el.removeEventListener("ended", onEnded);
-      el.removeEventListener("error", onError);
-      audioRef.current = null;
-    };
-  }, [audio]);
+  const [alignment, setAlignment] = useState<AlignmentState>(() => ({
+    lyrics: song.lyrics,
+    lockedLines: song.lockedLines ?? [],
+  }));
+  const [ouenPoints, setOuenPoints] = useState<ResolvedOuenPoint[]>(song.ouenPoints);
+  const [draftOuenRange, setDraftOuenRange] = useState<{
+    start: number;
+    end: number;
+    lineIndex?: number;
+    text?: string;
+  } | null>(null);
+  const [ouenEditorOpen, setOuenEditorOpen] = useState(false);
 
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = speed;
-    }
-  }, [speed]);
-
-  useEffect(() => {
-    if (!isPlaying) {
-      return;
-    }
-    let raf = 0;
-    const loop = () => {
-      setCurrentTime(audioRef.current?.currentTime ?? 0);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [isPlaying]);
-
-  const seekTo = useCallback(
-    (time: number) => {
-      const audio = audioRef.current;
-      if (!audio) {
-        return;
-      }
-      const clamped = Math.max(0, Math.min(duration || time, time));
-      audio.currentTime = clamped;
-      setCurrentTime(clamped);
-      setEnded(false);
-    },
-    [duration],
-  );
-
-  const togglePlay = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) {
-      return;
-    }
-    if (ended) {
-      audio.currentTime = 0;
-      setEnded(false);
-    }
-    if (audio.paused) {
-      void audio.play();
-      setIsPlaying(true);
-    } else {
-      audio.pause();
-      setIsPlaying(false);
-    }
-  }, [ended]);
-
-  const seekBy = useCallback(
-    (delta: number) => {
-      const audio = audioRef.current;
-      if (audio) {
-        seekTo(audio.currentTime + delta);
-      }
-    },
-    [seekTo],
-  );
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
-
-      if (e.code === "Space" || e.key === " ") {
-        e.preventDefault();
-        togglePlay();
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        seekBy(-5);
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        seekBy(5);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [togglePlay, seekBy]);
-
-  const replay = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) {
-      return;
-    }
-    audio.currentTime = 0;
-    setCurrentTime(0);
-    setEnded(false);
-    if (audio.paused) {
-      void audio.play();
-      setIsPlaying(true);
-    }
-  }, []);
-
-  const [lyricsState, setLyricsState] = useState<LyricLine[]>(lyrics);
-  const [lockedLines, setLockedLines] = useState<Set<number>>(() => new Set(initialLockedLines ?? []));
-
-  const currentIndex = useMemo(() => currentLineIndex(currentTime, lyricsState), [currentTime, lyricsState]);
-
-  useEffect(() => {
-    setLyricsState(lyrics);
-    setLockedLines(new Set(initialLockedLines ?? []));
-  }, [lyrics, initialLockedLines]);
-
-  const handleToggleLock = useCallback((lineIndex: number) => {
-    setLockedLines((prev) => {
-      const next = new Set(prev);
-      if (next.has(lineIndex)) {
-        next.delete(lineIndex);
-      } else {
-        next.add(lineIndex);
-      }
-      // 同步寫入鎖定狀態至硬碟 JSON 檔（數字由小到大排序）
-      fetch("/api/save-song-data", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          songId: currentId,
-          lyrics: lyricsState,
-          lockedLines: Array.from(next).sort((a, b) => a - b),
-        }),
-      }).catch((err) => console.error("Save error:", err));
-      return next;
+    setAlignment({
+      lyrics: song.lyrics,
+      lockedLines: song.lockedLines ?? [],
     });
-  }, [currentId, lyricsState]);
+    setOuenPoints(song.ouenPoints);
+    setDraftOuenRange(null);
+    setOuenEditorOpen(false);
+  }, [song.lyrics, song.lockedLines, song.ouenPoints]);
+
+  const lockedSet = useMemo(() => new Set(alignment.lockedLines), [alignment.lockedLines]);
+  const currentIndex = useMemo(
+    () => currentLineIndex(currentTime, alignment.lyrics),
+    [currentTime, alignment.lyrics],
+  );
+  const activeIndices = useMemo(
+    () => activeLineIndices(currentTime, alignment.lyrics),
+    [currentTime, alignment.lyrics],
+  );
+
+  const persist = useCallback(
+    (next: AlignmentState, nextOuen: readonly ResolvedOuenPoint[] = ouenPoints) => {
+      saveSongData(song.id, next.lyrics, next.lockedLines, nextOuen).catch((err) =>
+        console.error("Save error:", err),
+      );
+    },
+    [song.id, ouenPoints],
+  );
+
+  const handleAddOuen = useCallback(
+    (
+      point: ResolvedOuenPoint,
+      appendToLyric?: boolean,
+      editedLyric?: { lineIndex: number; text: string },
+    ): string | null => {
+      const res = addOuenPoint(ouenPoints, point);
+      if (!res.ok) return res.error;
+
+      let nextAlignment = alignment;
+      if (editedLyric && editedLyric.text.trim() && alignment.lyrics[editedLyric.lineIndex]) {
+        const trimmedLyric = editedLyric.text.trim();
+        const updatedLyrics = alignment.lyrics.map((l, idx) =>
+          idx === editedLyric.lineIndex ? { ...l, text: trimmedLyric } : l,
+        );
+        nextAlignment = { ...alignment, lyrics: updatedLyrics };
+      }
+
+      const chorusParts = point.actions
+        .filter((a): a is Extract<ResolvedOuenPoint["actions"][number], { type: "chorus" }> => a.type === "chorus" && Boolean(a.text))
+        .map((a) => a.text!);
+      if (appendToLyric && chorusParts.length > 0) {
+        const targetIdx = nextAlignment.lyrics.findIndex(
+          (l) => l.start < point.end && l.end > point.start && chorusParts.some((p) => !l.text.includes(p)),
+        );
+        if (targetIdx >= 0) {
+          const updatedLyrics = nextAlignment.lyrics.map((l, idx) =>
+            idx === targetIdx ? { ...l, text: insertChorusEchoes(l.text, chorusParts) } : l,
+          );
+          nextAlignment = { ...nextAlignment, lyrics: updatedLyrics };
+        }
+      }
+
+      if (nextAlignment !== alignment) {
+        setAlignment(nextAlignment);
+      }
+      setOuenPoints(res.ouenPoints);
+      persist(nextAlignment, res.ouenPoints);
+      return null;
+    },
+    [ouenPoints, alignment, persist],
+  );
+
+  const handleRemoveOuen = useCallback(
+    (start: number, end: number) => {
+      const next = removeOuenPoint(ouenPoints, start, end);
+      setOuenPoints(next);
+      persist(alignment, next);
+    },
+    [ouenPoints, alignment, persist],
+  );
+
+  const handleUpdateOuenTime = useCallback(
+    (oldStart: number, oldEnd: number, newStart: number, newEnd: number): string | null => {
+      const res = updateOuenPointTime(ouenPoints, oldStart, oldEnd, newStart, newEnd);
+      if (!res.ok) return res.error;
+      setOuenPoints(res.ouenPoints);
+      persist(alignment, res.ouenPoints);
+      return null;
+    },
+    [ouenPoints, alignment, persist],
+  );
+
+  const handleUpdateOuen = useCallback(
+    (
+      oldStart: number,
+      oldEnd: number,
+      updated: ResolvedOuenPoint,
+      editedLyric?: { lineIndex: number; text: string },
+      appendToLyric?: boolean,
+    ): string | null => {
+      const res = updateOuenPoint(ouenPoints, oldStart, oldEnd, updated);
+      if (!res.ok) return res.error;
+
+      let nextAlignment = alignment;
+      if (editedLyric && editedLyric.text.trim() && alignment.lyrics[editedLyric.lineIndex]) {
+        const trimmedLyric = editedLyric.text.trim();
+        const updatedLyrics = alignment.lyrics.map((l, idx) =>
+          idx === editedLyric.lineIndex ? { ...l, text: trimmedLyric } : l,
+        );
+        nextAlignment = { ...alignment, lyrics: updatedLyrics };
+      }
+
+      const chorusParts = updated.actions
+        .filter((a): a is Extract<ResolvedOuenPoint["actions"][number], { type: "chorus" }> => a.type === "chorus" && Boolean(a.text))
+        .map((a) => a.text!);
+      if (appendToLyric && chorusParts.length > 0) {
+        const targetIdx = nextAlignment.lyrics.findIndex(
+          (l) => l.start < updated.end && l.end > updated.start && chorusParts.some((p) => !l.text.includes(p)),
+        );
+        if (targetIdx >= 0) {
+          const updatedLyrics = nextAlignment.lyrics.map((l, idx) =>
+            idx === targetIdx ? { ...l, text: insertChorusEchoes(l.text, chorusParts) } : l,
+          );
+          nextAlignment = { ...nextAlignment, lyrics: updatedLyrics };
+        }
+      }
+
+      if (nextAlignment !== alignment) {
+        setAlignment(nextAlignment);
+      }
+      setOuenPoints(res.ouenPoints);
+      persist(nextAlignment, res.ouenPoints);
+      return null;
+    },
+    [ouenPoints, alignment, persist],
+  );
+
+  const handleQuickAddOuenForLine = useCallback(
+    (lineIndex: number) => {
+      const line = alignment.lyrics[lineIndex];
+      if (line) {
+        setDraftOuenRange({ start: line.start, end: line.end, lineIndex, text: line.text });
+        setOuenEditorOpen(true);
+      }
+    },
+    [alignment.lyrics],
+  );
+
+  const handleUpdateLyricText = useCallback(
+    (lineIndex: number, newText: string) => {
+      const trimmed = newText.trim();
+      if (!trimmed || !alignment.lyrics[lineIndex]) return;
+      const updatedLyrics = alignment.lyrics.map((l, idx) =>
+        idx === lineIndex ? { ...l, text: trimmed } : l,
+      );
+      const next = { ...alignment, lyrics: updatedLyrics };
+      setAlignment(next);
+      setDraftOuenRange((prev) =>
+        prev && prev.lineIndex === lineIndex ? { ...prev, text: trimmed } : prev,
+      );
+      persist(next);
+    },
+    [alignment, persist],
+  );
+
+  const handleToggleLock = useCallback(
+    (lineIndex: number) => {
+      const next = toggleLock(alignment, lineIndex);
+      if (next !== alignment) {
+        setAlignment(next);
+        persist(next);
+      }
+    },
+    [alignment, persist],
+  );
 
   const handleAdjustLineTime = useCallback(
     (idx: number, delta: number) => {
-      if (lockedLines.has(idx)) return;
-
-      setLyricsState((prevLyrics) => {
-        const next = prevLyrics.map((l) => ({ ...l }));
-        if (!next[idx]) return prevLyrics;
-
-        // 1. 找出從 idx+1 開始直到遇到下一個鎖定行（或歌尾）的所有未鎖定句子
-        let unlockedSegment: number[] = [];
-        for (let i = idx + 1; i < next.length; i++) {
-          if (lockedLines.has(i)) break;
-          unlockedSegment.push(i);
-        }
-
-        // 2. 確定該段未鎖定區域的總結束邊界
-        let boundaryEnd = 0;
-        if (unlockedSegment.length > 0) {
-          const lastIndex = unlockedSegment[unlockedSegment.length - 1];
-          if (lastIndex < next.length - 1) {
-            boundaryEnd = next[lastIndex + 1].start;
-          } else {
-            boundaryEnd = duration > 0 ? duration : Math.max(next[lastIndex].end, next[idx].start + 10);
-          }
-        }
-
-        // 3. 計算並限制本句 end
-        let maxAllowedEnd = unlockedSegment.length > 0
-          ? boundaryEnd - unlockedSegment.length * 0.1
-          : (duration > 0 ? duration : 9999);
-
-        const newEnd = Number(Math.min(maxAllowedEnd, Math.max(next[idx].start + 0.1, next[idx].end + delta)).toFixed(2));
-        next[idx].end = newEnd;
-
-        // 4. 將多出來/減少的時間平均分配給剩餘未鎖定的句子
-        if (unlockedSegment.length > 0) {
-          const remainingTime = boundaryEnd - newEnd;
-          const timePerLine = remainingTime / unlockedSegment.length;
-
-          unlockedSegment.forEach((lineIdx, i) => {
-            const lineStart = newEnd + i * timePerLine;
-            const lineEnd = newEnd + (i + 1) * timePerLine;
-            next[lineIdx].start = Number(lineStart.toFixed(2));
-            next[lineIdx].end = Number(lineEnd.toFixed(2));
-          });
-        }
-
-        // 自動寫入硬碟 JSON 檔
-        fetch("/api/save-song-data", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            songId: currentId,
-            lyrics: next,
-            lockedLines: Array.from(lockedLines).sort((a, b) => a - b),
-          }),
-        }).catch((err) => console.error("Save error:", err));
-
-        return next;
-      });
+      const next = adjustLineEnd(alignment, idx, delta, duration);
+      if (next !== alignment) {
+        setAlignment(next);
+        persist(next);
+      }
     },
-    [currentId, lockedLines, duration],
+    [alignment, duration, persist],
   );
 
   const handleSetLineStart = useCallback(
     (idx: number, targetStart: number) => {
-      if (lockedLines.has(idx)) return;
-
-      setLyricsState((prevLyrics) => {
-        const next = prevLyrics.map((l) => ({ ...l }));
-        if (!next[idx]) return prevLyrics;
-
-        // 限制開頭時間不能比上一句還前面（上一句存在時，下限為上一句 end）
-        let minStart = 0;
-        if (idx > 0 && next[idx - 1]) {
-          minStart = next[idx - 1].end;
-        }
-
-        const validStart = Math.max(minStart, targetStart);
-        const currentStart = next[idx].start;
-        const delta = validStart - currentStart;
-
-        // 找到從 idx 開始直到遇到鎖定行或歌尾的所有未鎖定行
-        let unlockedSegment: number[] = [];
-        for (let i = idx; i < next.length; i++) {
-          if (lockedLines.has(i)) break;
-          unlockedSegment.push(i);
-        }
-
-        if (unlockedSegment.length === 0) return prevLyrics;
-
-        // 設定本句 start 為 validStart，保留各句原本長度，平移後續所有未鎖定行
-        unlockedSegment.forEach((lineIdx) => {
-          const l = next[lineIdx];
-          const newStart = Number(Math.max(minStart, l.start + delta).toFixed(2));
-          const newEnd = Number(Math.max(newStart + 0.1, l.end + delta).toFixed(2));
-          l.start = newStart;
-          l.end = newEnd;
-        });
-
-        // 自動寫入硬碟 JSON 檔
-        fetch("/api/save-song-data", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            songId: currentId,
-            lyrics: next,
-            lockedLines: Array.from(lockedLines).sort((a, b) => a - b),
-          }),
-        }).catch((err) => console.error("Save error:", err));
-
-        return next;
-      });
+      const next = setLineStart(alignment, idx, targetStart);
+      if (next !== alignment) {
+        setAlignment(next);
+        persist(next);
+      }
     },
-    [currentId, lockedLines],
+    [alignment, persist],
   );
 
-  const handleSplitLine = useCallback(
-    (idx: number, spaceIndex: number = 0) => {
-      if (lockedLines.has(idx)) return;
-      const line = lyricsState[idx];
-      if (!line) return;
-      const now = audioRef.current?.currentTime ?? currentTime;
-      if (now < line.start + 0.1 || now > line.end - 0.1) return;
-      const parts = line.text.split(/[ \u3000]+/).filter((p) => p !== "");
-      if (parts.length < 2) return;
-      if (spaceIndex < 0 || spaceIndex >= parts.length - 1) return;
-      const leftText = parts.slice(0, spaceIndex + 1).join(" ");
-      const rightText = parts.slice(spaceIndex + 1).join(" ");
-      if (!leftText || !rightText) return;
-      // romaji 不繼承：切後拼音已不對應片段，清空由後續手動補回
-      const leftLine: LyricLine = { start: line.start, end: Number(now.toFixed(2)), text: leftText };
-      const rightLine: LyricLine = { start: Number(now.toFixed(2)), end: line.end, text: rightText };
-      const next = [...lyricsState];
-      next.splice(idx, 1, leftLine, rightLine);
-      const newLocked = new Set<number>();
-      lockedLines.forEach((v) => {
-        if (v < idx) newLocked.add(v);
-        else if (v > idx) newLocked.add(v + 1);
-      });
-      newLocked.add(idx);
-      setLyricsState(next);
-      setLockedLines(newLocked);
-      fetch("/api/save-song-data", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          songId: currentId,
-          lyrics: next,
-          lockedLines: Array.from(newLocked).sort((a, b) => a - b),
-        }),
-      }).catch((err) => console.error("Save error:", err));
-      setTimeout(() => {
-        document.querySelectorAll(".chant-line")[idx + 1]?.scrollIntoView({ block: "center", behavior: "smooth" });
-      }, 50);
+  const handleSetLineEnd = useCallback(
+    (idx: number, targetEnd: number) => {
+      const next = setLineEnd(alignment, idx, targetEnd, duration);
+      if (next !== alignment) {
+        setAlignment(next);
+        persist(next);
+      }
     },
-    [lockedLines, lyricsState, currentTime, currentId],
+    [alignment, duration, persist],
   );
-
-  const [devMode, setDevMode] = useState(() => devFromUrl());
 
   useEffect(() => {
-    const onUrlChange = () => setDevMode(devFromUrl());
-    window.addEventListener("hashchange", onUrlChange);
-    window.addEventListener("popstate", onUrlChange);
-    return () => {
-      window.removeEventListener("hashchange", onUrlChange);
-      window.removeEventListener("popstate", onUrlChange);
-    };
-  }, []);
+    if (!devMode) return;
+    const onDevKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (!shouldHandlePlaybackShortcut(tag)) return;
+      if (currentIndex === null) return;
 
-  const handleModeChange = useCallback((next: LyricsMode) => {
-    setMode(next);
-    window.scrollTo(0, 0);
-  }, []);
+      const key = e.key.toLowerCase();
+      if (key === "e") {
+        e.preventDefault();
+        handleSetLineEnd(currentIndex, getExactTime());
+      } else if (key === "l") {
+        e.preventDefault();
+        handleToggleLock(currentIndex);
+      } else if (e.key === "[") {
+        e.preventDefault();
+        handleAdjustLineTime(currentIndex, -0.1);
+      } else if (e.key === "]") {
+        e.preventDefault();
+        handleAdjustLineTime(currentIndex, 0.1);
+      }
+    };
+    window.addEventListener("keydown", onDevKeyDown);
+    return () => window.removeEventListener("keydown", onDevKeyDown);
+  }, [devMode, currentIndex, getExactTime, handleSetLineEnd, handleToggleLock, handleAdjustLineTime]);
+
+  const pageStyle = useMemo(
+    () =>
+      ({
+        "--brand": meta.themeColor ?? "#d19f00",
+        "--brand-ink": meta.themeInk ?? "#000000",
+      }) as CSSProperties,
+    [meta.themeColor, meta.themeInk],
+  );
+
+  const songPositionLabel = useMemo(() => {
+    const idx = songList.findIndex((entry) => entry.id === song.id);
+    if (idx < 0 || songList.length === 0) return null;
+    return `${String(idx + 1).padStart(2, "0")}/${String(songList.length).padStart(2, "0")}`;
+  }, [songList, song.id]);
 
   return (
-    <div className={`song-page${mode === "karaoke" ? " karaoke-locked" : ""}`}>
-      <div className="player-sticky-top">
+    <div className="song-page" style={pageStyle}>
+      <div className="player-sticky-wrap">
+        <div className="player-sticky-top">
         <header className="song-header-row">
           <button type="button" className="back-btn" onClick={onBack}>
             ‹ 返回歌單
           </button>
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-            <button type="button" className="setlist-btn" onClick={() => setSetlistOpen(true)}>
-              ☰ 曲目
+            <button
+              type="button"
+              className={`dev-toggle-btn${devMode ? " active" : ""}`}
+              onClick={onToggleDevMode}
+            >
+              {devMode ? "對齊模式：開" : "對齊模式"}
+            </button>
+            <button
+              type="button"
+              className="setlist-btn"
+              onClick={() => setSetlistOpen(true)}
+              aria-expanded={setlistOpen}
+              aria-label="開啟曲目清單"
+            >
+              <svg className="setlist-btn-icon" viewBox="0 0 16 12" aria-hidden="true">
+                <path
+                  d="M1 1.5h14M1 6h14M1 10.5h14"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>曲目</span>
+              {songPositionLabel && <span className="setlist-btn-count">{songPositionLabel}</span>}
             </button>
           </div>
         </header>
 
         <div className="song-title-row">
-          <h1>{title}</h1>
-          {audioMissing && <span className="status-chip missing">缺音檔</span>}
-          {devMode && !audioMissing && <span className="status-chip">音檔就緒</span>}
-          {devMode && (
-            <span className="status-chip" style={{ background: "#e3f2fd", color: "#0288d1" }}>
-              已鎖定 {lockedLines.size}/{lyricsState.length} 句 (完成率 {lyricsState.length > 0 ? Math.round((lockedLines.size / lyricsState.length) * 100) : 0}%)
-            </span>
-          )}
+          <div className="song-title-main">
+            {meta.coverUrl && (
+              <img
+                src={meta.coverUrl}
+                alt={song.title}
+                className="song-jacket"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+            <div className="song-title-text">
+              <h1>{song.title}</h1>
+              {meta.alias && <p className="song-alias-sub">{meta.alias}</p>}
+            </div>
+          </div>
+          <div className="song-title-meta">
+            {audioMissing && <span className="status-chip missing">缺音檔</span>}
+            {devMode && !audioMissing && <span className="status-chip">音檔就緒</span>}
+            {devMode && (
+              <span className="status-chip" style={{ background: "#e3f2fd", color: "#0288d1" }}>
+                已鎖定 {lockedSet.size}/{alignment.lyrics.length} 句 (完成率{" "}
+                {alignment.lyrics.length > 0 ? Math.round((lockedSet.size / alignment.lyrics.length) * 100) : 0}%)
+              </span>
+            )}
+            {(meta.youtubeId || meta.spotifyTrackId) && (
+              <div className="song-media-links">
+                {meta.youtubeId && (
+                  <a
+                    href={`https://www.youtube.com/watch?v=${meta.youtubeId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="media-link-btn"
+                  >
+                    YouTube ↗
+                  </a>
+                )}
+                {meta.spotifyTrackId && (
+                  <a
+                    href={`https://open.spotify.com/track/${meta.spotifyTrackId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="media-link-btn"
+                  >
+                    Spotify ↗
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-
-        <div className="song-actions">
-          <div className="mode-switch">
-            <button type="button" className={mode === "read" ? "active" : ""} onClick={() => handleModeChange("read")}>
-              完整歌詞
-            </button>
+        {song.note && <p className="song-note">{song.note}</p>}
+        {devMode && (
+          <div className="dev-shortcut-bar">
+            <span>
+              快捷鍵：<code>E</code> 以目前時間設為本句結尾　<code>L</code> 鎖定／解鎖本句　<code>[</code> / <code>]</code> 結尾 ±0.1s
+            </span>
             <button
               type="button"
-              className={mode === "karaoke" ? "active" : ""}
-              onClick={() => handleModeChange("karaoke")}
+              className="dev-btn dev-btn-stamp"
+              onClick={() => {
+                setDraftOuenRange(null);
+                setOuenEditorOpen(true);
+              }}
             >
-              卡拉OK模式
+              應援點（{ouenPoints.length}）
             </button>
           </div>
+        )}
         </div>
       </div>
 
-      {note && <p className="song-note">{note}</p>}
-
+      <div className="song-sheet-body">
+      {ouenPoints.length > 0 && (
+        <div className="ouen-legend" aria-label="應援顏色圖例">
+          <span className="ouen-legend-label">應援圖例</span>
+          <span className="ouen-legend-item chorus">
+            <span className="ouen-legend-dot" aria-hidden="true" />
+            合唱
+          </span>
+          <span className="ouen-legend-item gesture">
+            <span className="ouen-legend-dot" aria-hidden="true" />
+            手勢
+          </span>
+          <span className="ouen-legend-item clap">
+            <span className="ouen-legend-dot" aria-hidden="true" />
+            拍手
+          </span>
+        </div>
+      )}
       {audioMissing && (
         <div className="song-notice">
-          找不到音檔：<code>{audio}</code>
+          <div>
+            找不到本機音檔：<code>{song.audio}</code>（可先透過官方影音對照練習）
+          </div>
+          {(meta.youtubeId || meta.spotifyTrackId) && (
+            <div className="song-notice-links">
+              {meta.youtubeId && (
+                <a
+                  href={`https://www.youtube.com/watch?v=${meta.youtubeId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="media-link-btn"
+                >
+                  前往 YouTube 官方影音 ↗
+                </a>
+              )}
+              {meta.spotifyTrackId && (
+                <a
+                  href={`https://open.spotify.com/track/${meta.spotifyTrackId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="media-link-btn"
+                >
+                  前往 Spotify 聆聽 ↗
+                </a>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {mode === "read" ? (
-        <LyricsArea
-          lyrics={lyricsState}
-          ouenPoints={ouenPoints}
-          mode="read"
-          currentIndex={currentIndex}
-          currentTime={currentTime}
-          isPlaying={isPlaying}
-          onSeek={seekTo}
-          onAdjustLineTime={devMode ? handleAdjustLineTime : undefined}
-          onSetLineStart={devMode ? handleSetLineStart : undefined}
-          onSplitLine={devMode ? handleSplitLine : undefined}
-          lockedLines={lockedLines}
-          onToggleLock={devMode ? handleToggleLock : undefined}
-          devMode={devMode}
-        />
-      ) : (
-        <div className="karaoke-mode">
-          <div className="karaoke-toolbar">
-            <div className="karaoke-clock">
-              {formatTime(currentTime)} / {formatTime(duration)}
-            </div>
-          </div>
-          <LyricsArea
-            lyrics={lyricsState}
-            ouenPoints={ouenPoints}
-            mode="karaoke"
-            currentIndex={currentIndex}
-            currentTime={currentTime}
-            isPlaying={isPlaying}
-            onSeek={seekTo}
-            onAdjustLineTime={devMode ? handleAdjustLineTime : undefined}
-            onSetLineStart={devMode ? handleSetLineStart : undefined}
-            onSplitLine={devMode ? handleSplitLine : undefined}
-            lockedLines={lockedLines}
-            onToggleLock={devMode ? handleToggleLock : undefined}
-            devMode={devMode}
-          />
-        </div>
-      )}
+      <LyricsArea
+        lyrics={alignment.lyrics}
+        ouenPoints={ouenPoints}
+        currentIndex={currentIndex}
+        activeIndices={activeIndices}
+        currentTime={currentTime}
+        isPlaying={isPlaying}
+        onSeek={seekTo}
+        onAdjustLineTime={devMode ? handleAdjustLineTime : undefined}
+        onSetLineStart={devMode ? handleSetLineStart : undefined}
+        onSetLineEnd={devMode ? handleSetLineEnd : undefined}
+        onQuickAddOuen={devMode ? handleQuickAddOuenForLine : undefined}
+        lockedLines={lockedSet}
+        onToggleLock={devMode ? handleToggleLock : undefined}
+        devMode={devMode}
+      />
+      </div>
 
       <Controls
         isPlaying={isPlaying}
@@ -494,13 +530,33 @@ export function Player({
       <SetlistDrawer
         open={setlistOpen}
         entries={songList}
-        currentId={currentId}
+        currentId={song.id}
         onClose={() => setSetlistOpen(false)}
         onSelect={(id) => {
           setSetlistOpen(false);
           onSelectSong(id);
         }}
       />
+
+      {devMode && (
+        <OuenEditorPanel
+          open={ouenEditorOpen}
+          ouenPoints={ouenPoints}
+          gestures={gestures}
+          currentTime={currentTime}
+          draftRange={draftOuenRange}
+          onClose={() => setOuenEditorOpen(false)}
+          onAddOuen={handleAddOuen}
+          onRemoveOuen={handleRemoveOuen}
+          onUpdateOuen={handleUpdateOuen}
+          onUpdateOuenTime={handleUpdateOuenTime}
+          onUpdateLyricText={handleUpdateLyricText}
+          onSeek={(t) => {
+            seekTo(t);
+            setOuenEditorOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

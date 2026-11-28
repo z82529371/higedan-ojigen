@@ -49,6 +49,7 @@ export const Controls = memo(function Controls({
           step={0.1}
           value={Math.min(currentTime, max)}
           onChange={(e) => onSeekTo(Number(e.target.value))}
+          onPointerUp={(e) => e.currentTarget.blur()}
           disabled={disabled}
           aria-label="播放進度"
         />
@@ -57,33 +58,54 @@ export const Controls = memo(function Controls({
         </span>
       </div>
       <div className="controls-buttons">
-        <button type="button" onClick={onPrev} disabled={disabled || !onPrev} aria-label="上一首">
-          ⏮
-        </button>
-        <button type="button" onClick={() => onSeekBy(-5)} disabled={disabled}>
+        <button
+          type="button"
+          onClick={() => onSeekBy(-5)}
+          disabled={disabled}
+          aria-label="倒退 5 秒"
+          title="倒退 5 秒 (←)"
+        >
           −5
-        </button>
-        <button type="button" className="controls-play" onClick={onTogglePlay} disabled={disabled}>
-          {isPlaying ? "⏸" : "▶"}
-        </button>
-        <button type="button" onClick={() => onSeekBy(5)} disabled={disabled}>
-          +5
-        </button>
-        <button type="button" onClick={onNext} disabled={disabled || !onNext} aria-label="下一首">
-          ⏭
-        </button>
-        <button type="button" onClick={onReplay} disabled={disabled}>
-          重播
         </button>
         <button
           type="button"
-          className="controls-speed"
-          onClick={() => onSpeedChange(nextSpeed(speed))}
+          className="controls-play"
+          onClick={onTogglePlay}
           disabled={disabled}
-          title="播放速度"
+          aria-label={isPlaying ? "暫停" : "播放"}
+          title={isPlaying ? "暫停 (空白鍵)" : "播放 (空白鍵)"}
         >
-          {speed}x
+          {isPlaying ? "⏸" : "▶"}
         </button>
+        <button
+          type="button"
+          onClick={() => onSeekBy(5)}
+          disabled={disabled}
+          aria-label="前進 5 秒"
+          title="前進 5 秒 (→)"
+        >
+          +5
+        </button>
+        <button type="button" onClick={onReplay} disabled={disabled} title="從頭重播">
+          重播
+        </button>
+        <div className="controls-right-group">
+          <button type="button" onClick={onPrev} disabled={disabled || !onPrev} aria-label="上一首" title="上一首">
+            ⏮
+          </button>
+          <button type="button" onClick={onNext} disabled={disabled || !onNext} aria-label="下一首" title="下一首">
+            ⏭
+          </button>
+          <button
+            type="button"
+            className="controls-speed"
+            onClick={() => onSpeedChange(nextSpeed(speed))}
+            disabled={disabled}
+            title="播放速度"
+          >
+            {speed}x
+          </button>
+        </div>
       </div>
     </nav>
   );
