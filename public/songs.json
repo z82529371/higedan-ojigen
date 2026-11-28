@@ -1,35 +1,266 @@
 {
   "songs": [
-    { "id": "stand-by-you", "title": "Stand By You", "data": "data/stand-by-you.json" },
-    { "id": "fire-ground", "title": "FIRE GROUND", "data": "data/fire-ground.json" },
-    { "id": "pretender", "title": "Pretender", "data": "data/pretender.json" },
-    { "id": "i-love", "title": "I LOVE...", "data": "data/i-love.json" },
-    { "id": "shukumei", "title": "宿命", "data": "data/shukumei.json" },
-    { "id": "yesterday", "title": "イエスタデイ", "data": "data/yesterday.json" },
-    { "id": "laughter", "title": "Laughter", "data": "data/laughter.json" },
-    { "id": "mixed-nuts", "title": "ミックスナッツ", "data": "data/mixed-nuts.json" },
-    { "id": "tattoo", "title": "TATTOO", "data": "data/tattoo.json" },
-    { "id": "soulsoup", "title": "soulsoup", "data": "data/soulsoup.json" },
-    { "id": "stardust", "title": "スターダスト", "data": "data/stardust.json" },
-    { "id": "make-me-wonder", "title": "Make Me Wonder", "data": "data/make-me-wonder.json" },
-    { "id": "takaga-i-love-you", "title": "たかがアイラブユー", "data": "data/takaga-i-love-you.json" },
-    { "id": "50-percent", "title": "50%", "data": "data/50-percent.json" },
-    { "id": "rashisa", "title": "らしさ", "data": "data/rashisa.json" },
-    { "id": "chessboard", "title": "Chessboard", "data": "data/chessboard.json" },
-    { "id": "115-man-kilo", "title": "115万キロのフィルム", "data": "data/115-man-kilo.json" },
-    { "id": "no-doubt", "title": "ノーダウト", "data": "data/no-doubt.json" },
-    { "id": "sweet-tweet", "title": "SWEET TWEET", "data": "data/sweet-tweet.json" },
-    { "id": "inu-ka-kyatto", "title": "犬かキャットかで死ぬまで喧嘩しよう！", "data": "data/inu-ka-kyatto.json" },
-    { "id": "itan-na-star", "title": "異端なスター", "data": "data/itan-na-star.json" },
-    { "id": "hajimari-no-asa", "title": "始まりの朝", "data": "data/hajimari-no-asa.json" },
-    { "id": "brothers", "title": "ブラザーズ", "data": "data/brothers.json" },
-    { "id": "whats-going-on", "title": "What's Going On?", "data": "data/whats-going-on.json" },
-    { "id": "clap-clap", "title": "Clap Clap", "data": "data/clap-clap.json" },
-    { "id": "rolling", "title": "Rolling", "data": "data/rolling.json" },
-    { "id": "55", "title": "55", "data": "data/55.json" },
-    { "id": "last-song", "title": "ラストソング", "data": "data/last-song.json" },
-    { "id": "parade", "title": "parade", "data": "data/parade.json" },
-    { "id": "urami-tsurami-kiwami", "title": "うらみつらみきわみ", "data": "data/urami-tsurami-kiwami.json" },
-    { "id": "anarchy-rejoice", "title": "Anarchy (Rejoice ver.)", "data": "data/anarchy-rejoice.json" }
+    {
+      "id": "stand-by-you",
+      "title": "Stand By You",
+      "data": "data/stand-by-you.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02a9b10c8532efb4e0d876678a",
+      "youtubeId": "22mOCjkwQjM",
+      "spotifyTrackId": "0XvOvUbvflmXxU8yqnF8Cp",
+      "themeColor": "#16359a",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "fire-ground",
+      "title": "FIRE GROUND",
+      "data": "data/fire-ground.json",
+      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e020c7ab49e51e81282ceeeb7b8",
+      "youtubeId": "sem3UU-EQJs",
+      "spotifyTrackId": "7cKMctQeqnXDOyz7N1uiTl",
+      "themeColor": "#d91b1b",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "pretender",
+      "title": "Pretender",
+      "data": "data/pretender.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02c03d59ccf637e7ce5754e370",
+      "youtubeId": "TQ8WlA2GXbk",
+      "spotifyTrackId": "0peJAyrJ03wHnagMFlpgun",
+      "themeColor": "#74062a",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "i-love",
+      "title": "I LOVE...",
+      "data": "data/i-love.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0265f40b8174dd94a3226ad0a6",
+      "youtubeId": "bt8wNQJaKAk",
+      "spotifyTrackId": "6Yrkz3dWqy933CQWQc4Yah",
+      "themeColor": "#b83ba6",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "yesterday",
+      "title": "イエスタデイ",
+      "alias": "Yesterday",
+      "data": "data/yesterday.json",
+      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02fc273337d7aafc7e907c383d",
+      "youtubeId": "DuMqFknYHBs",
+      "spotifyTrackId": "43MGiVpukiSOnm7RdltAtZ",
+      "themeColor": "#457671",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "mixed-nuts",
+      "title": "ミックスナッツ",
+      "alias": "Mixed Nuts",
+      "data": "data/mixed-nuts.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02b0d70fdad2d5ff57e583524b",
+      "youtubeId": "CbH2F0kXgTY",
+      "spotifyTrackId": "26IQTRjhmihzS85jqCMDMI",
+      "themeColor": "#a35d11",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "tattoo",
+      "title": "TATTOO",
+      "data": "data/tattoo.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02573e0c727d176b2ac61a0500",
+      "youtubeId": "oLrp9uTa9gw",
+      "spotifyTrackId": "36jIu8oPR1Z4cguMuHxUXA",
+      "themeColor": "#166f78",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "soulsoup",
+      "title": "SOULSOUP",
+      "data": "data/soulsoup.json",
+      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0211124134a8c9ccaa14a56673",
+      "youtubeId": "-H_k7iwrWVY",
+      "spotifyTrackId": "7r23DlIJauiYbGYojLgarV",
+      "themeColor": "#ce2d84",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "stardust",
+      "title": "スターダスト",
+      "alias": "Stardust",
+      "data": "data/stardust.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e025440ee8f2e4b92bc90736a56",
+      "youtubeId": "8_fvXRL9VEY",
+      "spotifyTrackId": "60Lst9oTXDsAPXvHKUrxpk",
+      "themeColor": "#a5614c",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "make-me-wonder",
+      "title": "Make Me Wonder",
+      "data": "data/make-me-wonder.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e026c8ebcf7b60a913b2866e35d",
+      "youtubeId": "LU7xD_yx43c",
+      "spotifyTrackId": "1sgW7loPL1qtWOPimvm7X5",
+      "themeColor": "#dc2c19",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "50-percent",
+      "title": "50%",
+      "data": "data/50-percent.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02a3cb42f846dfc7f72df9502b",
+      "youtubeId": "Vv2n31gL85I",
+      "spotifyTrackId": "4ghCcQcictNxObRdRmmk6S",
+      "themeColor": "#0d449d",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "rashisa",
+      "title": "らしさ",
+      "data": "data/rashisa.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02341a46a97106758d73a738e0",
+      "youtubeId": "keOnleW2eak",
+      "spotifyTrackId": "1AtGObI2IJtDzQRvPBAPYP",
+      "themeColor": "#50759c",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "chessboard",
+      "title": "Chessboard",
+      "data": "data/chessboard.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02f2cf2d6174e1a540e7b3af7c",
+      "youtubeId": "qo55wGLXcOQ",
+      "spotifyTrackId": "4iXhDPO4JBOkARTdtAmdAH",
+      "themeColor": "#88b549",
+      "themeInk": "#000000"
+    },
+    {
+      "id": "115-man-kilo",
+      "title": "115万キロのフィルム",
+      "data": "data/115-man-kilo.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02b0ab6e5ff8ba422784d60191",
+      "youtubeId": "ljDRzQz3ULE",
+      "spotifyTrackId": "4mdOqt3AiUJbBXL02aa5iw",
+      "themeColor": "#0f96b5",
+      "themeInk": "#000000"
+    },
+    {
+      "id": "no-doubt",
+      "title": "ノーダウト",
+      "alias": "No Doubt",
+      "data": "data/no-doubt.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02d48defab6cc1de5f4564782c",
+      "youtubeId": "EHw005ZqCXk",
+      "spotifyTrackId": "2i4pY0jBULpLToPEzoelh9",
+      "themeColor": "#8b334e",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "sweet-tweet",
+      "title": "SWEET TWEET",
+      "data": "data/sweet-tweet.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0231ec6926af6e7040332bc082",
+      "youtubeId": "qrtKLNTB71c",
+      "spotifyTrackId": "7HiPTHw9UMvnTiZf6wElCP",
+      "themeColor": "#0e7f8c",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "inu-ka-kyatto",
+      "title": "犬かキャットかで死ぬまで喧嘩しよう！",
+      "data": "data/inu-ka-kyatto.json",
+      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02671029020a0ce4210b24e666",
+      "youtubeId": "IzyrINr2Xj4",
+      "spotifyTrackId": "4LjzrLpEG9VeKiZTngLfov",
+      "themeColor": "#566fa0",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "hajimari-no-asa",
+      "title": "始まりの朝",
+      "data": "data/hajimari-no-asa.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02671029020a0ce4210b24e666",
+      "spotifyTrackId": "27ZIwGuQ4dapegDtkDF421",
+      "themeColor": "#0091d2",
+      "themeInk": "#000000"
+    },
+    {
+      "id": "brothers",
+      "title": "ブラザーズ",
+      "alias": "Brothers",
+      "data": "data/brothers.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02665e1a694531659de404e742",
+      "youtubeId": "1fO0mY5vLA8",
+      "spotifyTrackId": "7D0OcHkNiBPjwzYM9aWli4",
+      "themeColor": "#cfc6c2",
+      "themeInk": "#000000"
+    },
+    {
+      "id": "whats-going-on",
+      "title": "What's Going On?",
+      "data": "data/whats-going-on.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e024917c3a1279a47b94e280726",
+      "youtubeId": "PB8dUVLPnuo",
+      "spotifyTrackId": "1kNn89l983g8p9UZa3NaIR",
+      "themeColor": "#4b780d",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "clap-clap",
+      "title": "Clap Clap",
+      "data": "data/clap-clap.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02cad00e9fab5c3fda58480818",
+      "youtubeId": "R9s5IepTYFI",
+      "spotifyTrackId": "6Yr6XHwUBTDxiC2NnoXGEw",
+      "themeColor": "#d4b481",
+      "themeInk": "#000000"
+    },
+    {
+      "id": "rolling",
+      "title": "Rolling",
+      "data": "data/rolling.json",
+      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02671029020a0ce4210b24e666",
+      "youtubeId": "R9s5IepTYFI",
+      "spotifyTrackId": "1AsLOHNlBlBVPrROZdfxu1",
+      "themeColor": "#0091d2",
+      "themeInk": "#000000"
+    },
+    {
+      "id": "55",
+      "title": "55",
+      "data": "data/55.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02671029020a0ce4210b24e666",
+      "youtubeId": "R9s5IepTYFI",
+      "spotifyTrackId": "0GKXPZH3Fo93sl4XEBM3cw",
+      "themeColor": "#0091d2",
+      "themeInk": "#000000"
+    },
+    {
+      "id": "parade",
+      "title": "parade",
+      "data": "data/parade.json",
+      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0231ec6926af6e7040332bc082",
+      "youtubeId": "LyHqJwvZtGQ",
+      "spotifyTrackId": "7lKHXZc5AqI1COfzV788cF",
+      "themeColor": "#0e7f8c",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "urami-tsurami-kiwami",
+      "title": "うらみつらみきわみ",
+      "data": "data/urami-tsurami-kiwami.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02f780c0095cdf7f718c71af8e",
+      "spotifyTrackId": "4J2k2MbIIWp4FlJfdqt7xG",
+      "themeColor": "#0f3118",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "anarchy-rejoice",
+      "title": "Anarchy (Rejoice ver.)",
+      "data": "data/anarchy-rejoice.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02f780c0095cdf7f718c71af8e",
+      "spotifyTrackId": "0XnFySareTTQ21xc8W2jDV",
+      "themeColor": "#0f3118",
+      "themeInk": "#ffffff"
+    }
   ]
 }
