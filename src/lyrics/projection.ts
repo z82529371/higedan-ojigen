@@ -1,0 +1,335 @@
+import type { ChorusAction, LyricLine, OuenAction, OuenActionType, ResolvedOuenPoint } from "../types";
+
+export const ACTION_COLOR: Record<OuenActionType, string> = {
+  chorus: "#0057d9",
+  gesture: "#f59e0b",
+  clap: "#047857",
+};
+
+export const ACTION_LABEL: Record<OuenActionType, string> = {
+  chorus: "合唱",
+  gesture: "手勢",
+  clap: "拍手",
+};
+
+export const ACTION_PRIORITY: Record<OuenActionType, number> = {
+  chorus: 3,
+  gesture: 2,
+  clap: 1,
+};
+
+export function actionLabel(action: OuenAction): string | null {
+  switch (action.type) {
+    case "gesture":
+      return action.gesture;
+    case "clap":
+      return action.pattern;
+    case "chorus":
+      return action.text ?? null;
+  }
+}
+
+export interface LineMarker {
+  type: OuenActionType;
+  label: string;
+  color: string;
+  romaji?: string;
+  point: ResolvedOuenPoint;
+}
+
+export interface LyricFragment {
+  text: string;
+  color: string | null;
+  attachedMarkers?: LineMarker[];
+  romaji?: string;
+}
+
+export type LyricColoring =
+  | { type: "whole-line"; fragments: LyricFragment[] }
+  | { type: "partial"; fragments: LyricFragment[] }
+  | { type: "none"; fragments: LyricFragment[] };
+
+export interface ProjectedLineRow {
+  kind: "line";
+  line: LyricLine;
+  lineIndex: number;
+  markers: LineMarker[];
+  coloring: LyricColoring;
+  romaji?: string;
+  actionTypes: OuenActionType[];
+  typeLabel: string;
+  countdownPoints: ResolvedOuenPoint[];
+}
+
+export interface ProjectedStandaloneRow {
+  kind: "standalone";
+  time: number;
+  point: ResolvedOuenPoint;
+  markers: LineMarker[];
+  actionTypes: OuenActionType[];
+  typeLabel: string;
+  topClass: OuenActionType | "";
+}
+
+export type ProjectedRow = ProjectedLineRow | ProjectedStandaloneRow;
+
+function isLineCovered(line: LyricLine, point: ResolvedOuenPoint): boolean {
+  return line.start < point.end && line.end > point.start;
+}
+
+function highestPriority(types: readonly OuenActionType[]): OuenActionType {
+  return types.reduce((best, t) => (ACTION_PRIORITY[t] > ACTION_PRIORITY[best] ? t : best));
+}
+
+function sortTypesByPriority(types: Iterable<OuenActionType>): OuenActionType[] {
+  return Array.from(new Set(types)).sort((a, b) => ACTION_PRIORITY[b] - ACTION_PRIORITY[a]);
+}
+
+function formatTypeLabel(types: readonly OuenActionType[]): string {
+  const labels = Array.from(new Set(types.map((t) => ACTION_LABEL[t])));
+  return labels.length > 0 ? `(${labels.join("、")})` : "";
+}
+
+function toLineMarker(action: OuenAction, point: ResolvedOuenPoint): LineMarker | null {
+  const label = actionLabel(action);
+  if (label === null) return null;
+  return {
+    type: action.type,
+    label,
+    color: ACTION_COLOR[action.type],
+    romaji: action.type === "chorus" ? action.romaji : undefined,
+    point,
+  };
+}
+
+function splitFragmentsOnText(
+  fragments: LyricFragment[],
+  matchText: string,
+  shouldSkip: (f: LyricFragment) => boolean,
+  onMatch: (f: LyricFragment) => LyricFragment,
+): LyricFragment[] {
+  return fragments.flatMap((f) => {
+    if (shouldSkip(f) || !f.text.includes(matchText)) return [f];
+    const parts: LyricFragment[] = [];
+    let cursor = 0;
+    let idx = f.text.indexOf(matchText, cursor);
+    while (idx !== -1) {
+      if (idx > cursor) {
+        parts.push({ ...f, text: f.text.slice(cursor, idx) });
+      }
+      parts.push(onMatch({ ...f, text: matchText }));
+      cursor = idx + matchText.length;
+      idx = f.text.indexOf(matchText, cursor);
+    }
+    if (cursor < f.text.length) {
+      parts.push({ ...f, text: f.text.slice(cursor) });
+    }
+    return parts;
+  });
+}
+
+function attachGestureMarkers(
+  fragments: LyricFragment[],
+  gestureMarkersMap: Map<string, LineMarker[]>,
+): LyricFragment[] {
+  if (gestureMarkersMap.size === 0) return fragments;
+  const texts = [...gestureMarkersMap.keys()].sort((a, b) => b.length - a.length);
+  let next = fragments;
+  for (const txt of texts) {
+    const markers = gestureMarkersMap.get(txt)!;
+    next = splitFragmentsOnText(
+      next,
+      txt,
+      (f) => Boolean(f.attachedMarkers),
+      (f) => ({ ...f, attachedMarkers: markers }),
+    );
+  }
+  return next;
+}
+
+function buildLineColoring(line: LyricLine, coveringPoints: readonly ResolvedOuenPoint[]): LyricColoring {
+  const coveringActions = coveringPoints.flatMap((p) => p.actions);
+
+  const gestureMarkersMap = new Map<string, LineMarker[]>();
+  for (const point of coveringPoints) {
+    for (const action of point.actions) {
+      if (action.type === "gesture" && action.text && line.text.includes(action.text)) {
+        const marker = toLineMarker(action, point);
+        if (marker) {
+          const existing = gestureMarkersMap.get(action.text) ?? [];
+          existing.push(marker);
+          gestureMarkersMap.set(action.text, existing);
+        }
+      }
+    }
+  }
+
+  const wholeLineTypes = [...new Set(coveringActions.filter((a) => a.text === undefined).map((a) => a.type))];
+  if (wholeLineTypes.length > 0) {
+    const winner = highestPriority(wholeLineTypes);
+    const base: LyricFragment[] = [{ text: line.text, color: ACTION_COLOR[winner] }];
+    return {
+      type: "whole-line",
+      fragments: attachGestureMarkers(base, gestureMarkersMap),
+    };
+  }
+
+  const matchedActions = coveringActions.filter(
+    (a): a is OuenAction & { text: string } => a.text !== undefined && line.text.includes(a.text),
+  );
+  if (matchedActions.length > 0) {
+    const winner = highestPriority([...new Set(matchedActions.map((a) => a.type))]);
+    const texts = [...new Set(matchedActions.filter((a) => a.type === winner).map((a) => a.text))].sort(
+      (a, b) => b.length - a.length,
+    );
+
+    let colored: LyricFragment[] = [{ text: line.text, color: null }];
+    for (const txt of texts) {
+      colored = splitFragmentsOnText(
+        colored,
+        txt,
+        (f) => f.color !== null,
+        (f) => ({ ...f, color: ACTION_COLOR[winner] }),
+      );
+    }
+
+    const romajiByText = new Map<string, string>();
+    for (const a of coveringActions) {
+      if (a.type === "chorus" && a.text !== undefined && a.romaji !== undefined && line.text.includes(a.text)) {
+        romajiByText.set(a.text, a.romaji);
+      }
+    }
+
+    const withRomaji = colored.map((f) => {
+      if (f.color !== null && romajiByText.has(f.text)) {
+        return { ...f, romaji: romajiByText.get(f.text) };
+      }
+      return f;
+    });
+
+    return { type: "partial", fragments: attachGestureMarkers(withRomaji, gestureMarkersMap) };
+  }
+
+  if (gestureMarkersMap.size > 0) {
+    const base: LyricFragment[] = [{ text: line.text, color: null }];
+    return {
+      type: "none",
+      fragments: attachGestureMarkers(base, gestureMarkersMap),
+    };
+  }
+
+  return { type: "none", fragments: [{ text: line.text, color: null }] };
+}
+
+export function buildOuenRows(
+  lyrics: readonly LyricLine[],
+  ouenPoints: readonly ResolvedOuenPoint[],
+): ProjectedRow[] {
+  const sortedPoints = [...ouenPoints].sort((a, b) => a.start - b.start);
+  const byLineMarkers = new Map<number, LineMarker[]>();
+  const coveringByLine = lyrics.map(() => [] as ResolvedOuenPoint[]);
+  const firstCoveredLinePoints = lyrics.map(() => [] as ResolvedOuenPoint[]);
+  const standaloneRows: ProjectedStandaloneRow[] = [];
+
+  for (const point of sortedPoints) {
+    const matchedLineIndices: number[] = [];
+    for (let i = 0; i < lyrics.length; i++) {
+      if (!lyrics[i].overlap && isLineCovered(lyrics[i], point)) {
+        matchedLineIndices.push(i);
+        coveringByLine[i].push(point);
+      }
+    }
+
+    if (matchedLineIndices.length > 0) {
+      firstCoveredLinePoints[matchedLineIndices[0]].push(point);
+
+      const matchedLines = matchedLineIndices.map((idx) => lyrics[idx]);
+      const unanchoredMarkers = point.actions
+        .filter((action) => !action.text || !matchedLines.some((line) => line.text.includes(action.text!)))
+        .map((action) => toLineMarker(action, point))
+        .filter((m): m is LineMarker => m !== null);
+
+      if (unanchoredMarkers.length > 0) {
+        const firstCoveredStart = lyrics[matchedLineIndices[0]].start;
+        if (point.start < firstCoveredStart) {
+          const types = sortTypesByPriority(unanchoredMarkers.map((m) => m.type));
+          standaloneRows.push({
+            kind: "standalone",
+            time: point.start,
+            point,
+            markers: unanchoredMarkers,
+            actionTypes: types,
+            typeLabel: formatTypeLabel(types),
+            topClass: types[0] ?? "",
+          });
+        }
+        for (const idx of matchedLineIndices) {
+          const existing = byLineMarkers.get(idx) ?? [];
+          existing.push(...unanchoredMarkers);
+          byLineMarkers.set(idx, existing);
+        }
+      }
+    } else {
+      const allMarkers = point.actions
+        .map((action) => toLineMarker(action, point))
+        .filter((m): m is LineMarker => m !== null);
+
+      if (allMarkers.length > 0) {
+        const types = sortTypesByPriority(allMarkers.map((m) => m.type));
+        standaloneRows.push({
+          kind: "standalone",
+          time: point.start,
+          point,
+          markers: allMarkers,
+          actionTypes: types,
+          typeLabel: formatTypeLabel(types),
+          topClass: types[0] ?? "",
+        });
+      }
+    }
+  }
+
+  const rows: ProjectedRow[] = lyrics.map((line, i) => {
+    const covering = coveringByLine[i];
+    const actionTypes = sortTypesByPriority(covering.flatMap((p) => p.actions.map((a) => a.type)));
+    const wholeLineRomaji = covering
+      .flatMap((p) => p.actions)
+      .find((a): a is ChorusAction => a.type === "chorus" && a.text === undefined && a.romaji !== undefined)
+      ?.romaji;
+    return {
+      kind: "line",
+      line,
+      lineIndex: i,
+      markers: byLineMarkers.get(i) ?? [],
+      coloring: buildLineColoring(line, covering),
+      ...(wholeLineRomaji ? { romaji: wholeLineRomaji } : {}),
+      actionTypes,
+      typeLabel: formatTypeLabel(actionTypes),
+      countdownPoints: firstCoveredLinePoints[i],
+    };
+  });
+
+  rows.push(...standaloneRows);
+
+  rows.sort((a, b) => {
+    const ta = a.kind === "line" ? a.line.start : a.time;
+    const tb = b.kind === "line" ? b.line.start : b.time;
+    if (ta !== tb) return ta - tb;
+    if (a.kind === b.kind) return 0;
+    return a.kind === "line" ? -1 : 1;
+  });
+
+  return rows;
+}
+
+export function getCountdownSeconds(row: ProjectedRow, currentTime: number): number | null {
+  if (row.kind === "standalone") {
+    const diff = row.point.start - currentTime;
+    return diff > 0 && diff <= 3.0 ? Math.ceil(diff) : null;
+  }
+  const upcoming = row.countdownPoints.find((p) => {
+    const diff = p.start - currentTime;
+    return diff > 0 && diff <= 3.0;
+  });
+  return upcoming ? Math.ceil(upcoming.start - currentTime) : null;
+}

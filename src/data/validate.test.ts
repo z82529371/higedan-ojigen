@@ -346,4 +346,36 @@ describe("parseSong", () => {
     };
     expect(() => parseSong(raw, GESTURES)).toThrow(/pattern/);
   });
+
+  it("filters out-of-bounds, non-integer, and duplicate lockedLines and sorts ascending", () => {
+    const raw = {
+      id: "x",
+      title: "X",
+      audio: "a.mp3",
+      lyrics: [
+        { start: 0, end: 2, text: "a" },
+        { start: 2, end: 4, text: "b" },
+        { start: 4, end: 6, text: "c" },
+      ],
+      ouenPoints: [],
+      lockedLines: [2, -1, 0, 2, 1.5, 99, "bad"],
+    };
+    expect(parseSong(raw, GESTURES).lockedLines).toEqual([0, 2]);
+  });
+
+  it("allows lyric lines marked with overlap: true to overlap main lines", () => {
+    const raw = {
+      id: "x",
+      title: "X",
+      audio: "a.mp3",
+      lyrics: [
+        { start: 0, end: 4, text: "main1" },
+        { start: 2, end: 6, text: "lead", overlap: true },
+        { start: 4, end: 8, text: "main2" },
+      ],
+      ouenPoints: [],
+    };
+    const song = parseSong(raw, GESTURES);
+    expect(song.lyrics[1].overlap).toBe(true);
+  });
 });

@@ -26,7 +26,7 @@ export default defineConfig({
             });
             req.on("end", () => {
               try {
-                const { songId, lyrics, lockedLines } = JSON.parse(body);
+                const { songId, lyrics, lockedLines, ouenPoints } = JSON.parse(body);
                 if (!songId || !Array.isArray(lyrics)) {
                   res.statusCode = 400;
                   res.end(JSON.stringify({ error: "Invalid payload" }));
@@ -42,6 +42,9 @@ export default defineConfig({
                 content.lyrics = lyrics;
                 if (Array.isArray(lockedLines)) {
                   content.lockedLines = lockedLines;
+                }
+                if (Array.isArray(ouenPoints)) {
+                  content.ouenPoints = ouenPoints;
                 }
                 fs.writeFileSync(filePath, JSON.stringify(content, null, 2), "utf-8");
                 res.statusCode = 200;

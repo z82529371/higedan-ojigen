@@ -45,6 +45,7 @@ export interface LyricLine {
   end: number;
   text: string;
   romaji?: string;
+  overlap?: boolean;
 }
 
 export interface Song {
@@ -61,10 +62,36 @@ export interface SongMeta {
   id: string;
   title: string;
   data: string;
+  alias?: string;
+  coverUrl?: string;
+  youtubeId?: string;
+  spotifyTrackId?: string;
+  themeColor?: string;
+  themeInk?: string;
+}
+
+export interface SetlistEntry {
+  id: string;
+  title: string;
+  alias?: string;
+  coverUrl?: string;
+  themeColor?: string;
+  themeInk?: string;
+  audioMissing: boolean;
 }
 
 export interface SongsFile {
   songs: SongMeta[];
+}
+
+export interface SetlistEntry {
+  id: string;
+  title: string;
+  alias?: string;
+  coverUrl?: string;
+  themeColor?: string;
+  themeInk?: string;
+  audioMissing: boolean;
 }
 
 export interface GesturesFile {

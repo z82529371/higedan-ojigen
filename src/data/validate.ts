@@ -29,11 +29,20 @@ export function parseSongs(raw: unknown): SongMeta[] {
       throw new Error(`songs.json 第 ${i + 1} 筆不是物件`);
     }
     const label = typeof entry.title === "string" && entry.title.length > 0 ? `歌曲「${entry.title}」` : `歌曲 ${i + 1}`;
-    return {
+    const meta: SongMeta = {
       id: requireString(entry, "id", label),
       title: requireString(entry, "title", label),
       data: requireString(entry, "data", label),
     };
+    if (typeof entry.alias === "string" && entry.alias.length > 0) meta.alias = entry.alias;
+    if (typeof entry.coverUrl === "string" && entry.coverUrl.length > 0) meta.coverUrl = entry.coverUrl;
+    if (typeof entry.youtubeId === "string" && entry.youtubeId.length > 0) meta.youtubeId = entry.youtubeId;
+    if (typeof entry.spotifyTrackId === "string" && entry.spotifyTrackId.length > 0) {
+      meta.spotifyTrackId = entry.spotifyTrackId;
+    }
+    if (typeof entry.themeColor === "string" && entry.themeColor.length > 0) meta.themeColor = entry.themeColor;
+    if (typeof entry.themeInk === "string" && entry.themeInk.length > 0) meta.themeInk = entry.themeInk;
+    return meta;
   });
 }
 
@@ -63,6 +72,14 @@ function parseLyricLine(raw: unknown, context: string, index: number): LyricLine
   const result: LyricLine = { start, end, text };
   if (typeof raw.romaji === "string" && raw.romaji.length > 0) {
     result.romaji = raw.romaji;
+  }
+  if (raw.overlap !== undefined) {
+    if (typeof raw.overlap !== "boolean") {
+      throw new Error(`${lineContext} 的「overlap」須為布林值`);
+    }
+    if (raw.overlap) {
+      result.overlap = true;
+    }
   }
   return result;
 }
@@ -169,13 +186,22 @@ export function parseSong(raw: unknown, gestures: readonly string[]): Song {
     throw new Error(`${context} 缺少「lyrics」陣列`);
   }
   const lyrics = raw.lyrics.map((line, i) => parseLyricLine(line, context, i + 1));
+  let prevMain: LyricLine | null = lyrics[0]?.overlap ? null : (lyrics[0] ?? null);
   for (let i = 1; i < lyrics.length; i++) {
     const prev = lyrics[i - 1];
     const curr = lyrics[i];
-    if (curr.start < prev.end) {
+    if (curr.start < prev.start) {
       throw new Error(
-        `${context} 的 lyrics 時間重疊：第 ${i + 1} 行（${curr.start}–${curr.end}）與第 ${i} 行（${prev.start}–${prev.end}）`,
+        `${context} 的 lyrics 時間順序錯誤：第 ${i + 1} 行（${curr.start}–${curr.end}）早於第 ${i} 行（${prev.start}–${prev.end}）`,
       );
+    }
+    if (!curr.overlap) {
+      if (prevMain && curr.start < prevMain.end) {
+        throw new Error(
+          `${context} 的 lyrics 時間重疊：第 ${i + 1} 行（${curr.start}–${curr.end}）與第 ${i} 行（${prevMain.start}–${prevMain.end}）`,
+        );
+      }
+      prevMain = curr;
     }
   }
 
@@ -199,7 +225,13 @@ export function parseSong(raw: unknown, gestures: readonly string[]): Song {
   result.lyrics = lyrics;
   result.ouenPoints = ouenPoints;
   if (Array.isArray(raw.lockedLines)) {
-    result.lockedLines = raw.lockedLines.filter((x): x is number => typeof x === "number");
+    result.lockedLines = Array.from(
+      new Set(
+        raw.lockedLines.filter(
+          (x): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x < lyrics.length,
+        ),
+      ),
+    ).sort((a, b) => a - b);
   }
   return result;
 }
