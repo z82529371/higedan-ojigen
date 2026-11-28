@@ -2,6 +2,232 @@
   "id": "55",
   "title": "55",
   "audio": "audio/55.m4a",
-  "lyrics": [],
+  "lyrics": [
+    {
+      "start": 10,
+      "end": 15.96,
+      "text": "泣きたい　だけど泣けない"
+    },
+    {
+      "start": 15.96,
+      "end": 21.91,
+      "text": "差し押さえたはずの涙腺がなぜかEmpty！"
+    },
+    {
+      "start": 21.91,
+      "end": 24.39,
+      "text": "気じゃない"
+    },
+    {
+      "start": 24.39,
+      "end": 27.87,
+      "text": "気が気ではない"
+    },
+    {
+      "start": 27.87,
+      "end": 33.83,
+      "text": "危うく飛び出そうな悪口雑言にはStop It！"
+    },
+    {
+      "start": 33.83,
+      "end": 36.65,
+      "text": "気分を変えたい55"
+    },
+    {
+      "start": 36.65,
+      "end": 39.78,
+      "text": "喉から手が出るナイト"
+    },
+    {
+      "start": 39.78,
+      "end": 45.74,
+      "text": "右手を回せばサタデーナイトフィーバー"
+    },
+    {
+      "start": 45.74,
+      "end": 48.56,
+      "text": "気分を変えたい55"
+    },
+    {
+      "start": 48.56,
+      "end": 51.7,
+      "text": "喉から手が出るナイト"
+    },
+    {
+      "start": 51.7,
+      "end": 54.25,
+      "text": "8時スタートで55"
+    },
+    {
+      "start": 54.25,
+      "end": 57.65,
+      "text": "果てまでかっとばそう55"
+    },
+    {
+      "start": 57.65,
+      "end": 63.61,
+      "text": "PARTY！ PARTY！ Uh uh uh Livin' It Up！"
+    },
+    {
+      "start": 63.61,
+      "end": 66.73,
+      "text": "このボーイングで宇宙に"
+    },
+    {
+      "start": 66.73,
+      "end": 69.57,
+      "text": "干上がってしまう前に"
+    },
+    {
+      "start": 69.57,
+      "end": 75.52,
+      "text": "PARTY！ PARTY！ Uh uh uh Livin' It Up！"
+    },
+    {
+      "start": 75.52,
+      "end": 77.56,
+      "text": "足りないのはローミッドさ"
+    },
+    {
+      "start": 77.56,
+      "end": 81.48,
+      "text": "Turn It Up！ Turn It Up！"
+    },
+    {
+      "start": 81.48,
+      "end": 87.44,
+      "text": "でも騒げない？"
+    },
+    {
+      "start": 87.44,
+      "end": 93.39,
+      "text": "良い子のレッテルはかなりかなりきつい"
+    },
+    {
+      "start": 93.39,
+      "end": 96.19,
+      "text": "それなら皆で55"
+    },
+    {
+      "start": 96.19,
+      "end": 99.35,
+      "text": "踊れる債権者は55"
+    },
+    {
+      "start": 99.35,
+      "end": 105.31,
+      "text": "PARTY！ PARTY！ Uh uh uh Livin' It Up！"
+    },
+    {
+      "start": 105.31,
+      "end": 107.93,
+      "text": "このボーイングで宇宙に"
+    },
+    {
+      "start": 107.93,
+      "end": 111.26,
+      "text": "取り返しに行こうジャンキー！"
+    },
+    {
+      "start": 111.26,
+      "end": 117.22,
+      "text": "PARTY！ PARTY！ Uh uh uh Livin' It Up！"
+    },
+    {
+      "start": 117.22,
+      "end": 119.02,
+      "text": "焦げついてしまう前に"
+    },
+    {
+      "start": 119.02,
+      "end": 123.17,
+      "text": "Turn It Up！ Turn It Up！"
+    },
+    {
+      "start": 123.17,
+      "end": 129.13,
+      "text": "吐きたい　だけど吐けない"
+    },
+    {
+      "start": 129.13,
+      "end": 135.09,
+      "text": "後悔先に立たず動けない"
+    },
+    {
+      "start": 135.09,
+      "end": 141.04,
+      "text": "要らない　何も要らない"
+    },
+    {
+      "start": 141.04,
+      "end": 147,
+      "text": "それでもこの夜を嫌いになれない"
+    },
+    {
+      "start": 147,
+      "end": 152.96,
+      "text": "右手を回せばサタデーナイトフィーバー"
+    },
+    {
+      "start": 152.96,
+      "end": 158.91,
+      "text": "PARTY！ PARTY！ Uh uh uh Livin' It Up！"
+    },
+    {
+      "start": 158.91,
+      "end": 162.03,
+      "text": "このボーイングで宇宙に"
+    },
+    {
+      "start": 162.03,
+      "end": 164.87,
+      "text": "干上がってしまう前に"
+    },
+    {
+      "start": 164.87,
+      "end": 170.83,
+      "text": "PARTY！ PARTY！ Uh uh uh Livin' It Up！"
+    },
+    {
+      "start": 170.83,
+      "end": 172.87,
+      "text": "足りないのはローミッドさ"
+    },
+    {
+      "start": 172.87,
+      "end": 176.78,
+      "text": "Turn It Up！ Turn It Up！"
+    },
+    {
+      "start": 176.78,
+      "end": 182.74,
+      "text": "PARTY！ PARTY！ Uh uh uh Livin' It Up！"
+    },
+    {
+      "start": 182.74,
+      "end": 185.36,
+      "text": "このボーイングで宇宙に"
+    },
+    {
+      "start": 185.36,
+      "end": 188.7,
+      "text": "取り返しに行こうジャンキー！"
+    },
+    {
+      "start": 188.7,
+      "end": 194.65,
+      "text": "PARTY！ PARTY！ Uh uh uh Livin' It Up！"
+    },
+    {
+      "start": 194.65,
+      "end": 196.46,
+      "text": "焦げついてしまう前に"
+    },
+    {
+      "start": 196.46,
+      "end": 200.61,
+      "text": "Turn It Up！ Turn It Up！"
+    }
+  ],
   "ouenPoints": []
 }

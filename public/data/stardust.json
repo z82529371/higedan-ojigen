@@ -2,6 +2,7 @@
   "id": "stardust",
   "title": "スターダスト",
   "audio": "audio/stardust.m4a",
+  "note": "副歌跟著大合唱，「もう一度」一起比 ☝️，最後「もう二度と」比 ✌️ 最重要！",
   "lyrics": [
     {
       "start": 22.06,
@@ -40,8 +41,13 @@
     },
     {
       "start": 48.95,
+      "end": 51.98,
+      "text": "僕がいなくても"
+    },
+    {
+      "start": 51.98,
       "end": 55.13,
-      "text": "僕がいなくても 完成した世界"
+      "text": "完成した世界"
     },
     {
       "start": 55.13,
@@ -65,13 +71,28 @@
     },
     {
       "start": 68.26,
+      "end": 72.5,
+      "text": "ぶつけ合って 痛くて 拒んで"
+    },
+    {
+      "start": 72.5,
       "end": 73.71,
-      "text": "ぶつけ合って 痛くて 拒んで 棘だらけ"
+      "text": "棘だらけ"
     },
     {
       "start": 73.71,
+      "end": 74.97,
+      "text": "肩を掴んだ"
+    },
+    {
+      "start": 74.97,
+      "end": 76.74,
+      "text": "ピースとピース"
+    },
+    {
+      "start": 76.74,
       "end": 79.27,
-      "text": "肩を掴んだ ピースとピース 押し合って 傷ついて"
+      "text": "押し合って 傷ついて"
     },
     {
       "start": 79.27,
@@ -115,8 +136,18 @@
     },
     {
       "start": 124.6,
+      "end": 128.61,
+      "text": "あなたの心よ"
+    },
+    {
+      "start": 128.61,
+      "end": 130.68,
+      "text": "消えないでくれ"
+    },
+    {
+      "start": 130.68,
       "end": 135.19,
-      "text": "あなたの心よ 消えないでくれ もう二度と"
+      "text": "もう二度と"
     },
     {
       "start": 135.19,
@@ -155,76 +186,318 @@
     },
     {
       "start": 171.64,
-      "end": 180.78,
+      "end": 181.12,
       "text": "分け隔てないユニバース"
     },
     {
-      "start": 180.78,
-      "end": 186.86,
-      "text": "忘れないで ぶつかり合って 光った僕ら"
+      "start": 181.12,
+      "end": 183.11,
+      "text": "忘れないで"
     },
     {
-      "start": 186.86,
-      "end": 192.42,
-      "text": "恐れないで 無理に笑わないで 分かってるから"
+      "start": 183.11,
+      "end": 185.19,
+      "text": "ぶつかり合って"
     },
     {
-      "start": 192.42,
-      "end": 198.14,
-      "text": "ぐらついたって 何度でも掴んで 離さないよ"
+      "start": 185.19,
+      "end": 187.15,
+      "text": "光った僕ら"
     },
     {
-      "start": 198.14,
-      "end": 207.16,
-      "text": "巡り会ったんだ 揺蕩う 那由多の最中"
+      "start": 187.15,
+      "end": 188.72,
+      "text": "恐れないで"
     },
     {
-      "start": 207.16,
-      "end": 216.19,
-      "text": "僕に合うピースは なぜか あなただった"
+      "start": 188.72,
+      "end": 190.88,
+      "text": "無理に笑わないで"
     },
     {
-      "start": 216.19,
-      "end": 225.21,
-      "text": "まばゆいスターダスト 夜空に もう一度"
+      "start": 190.88,
+      "end": 192.64,
+      "text": "分かってるから"
     },
     {
-      "start": 225.21,
-      "end": 234.23,
-      "text": "（必要になったんだ僕には）"
+      "start": 192.64,
+      "end": 194.43,
+      "text": "ぐらついたって"
     },
     {
-      "start": 234.23,
-      "end": 243.26,
-      "text": "汗だくに付加価値を 僕らで もう一度"
+      "start": 194.43,
+      "end": 196.46,
+      "text": "何度でも掴んで"
     },
     {
-      "start": 243.26,
-      "end": 252.28,
-      "text": "（あなたが、あなたが、あなたが、あなたが、あなたが）"
+      "start": 196.46,
+      "end": 198.4,
+      "text": "離さないよ"
     },
     {
-      "start": 252.28,
-      "end": 261.3,
-      "text": "まばゆいスターダスト 夜空に もう一度"
+      "start": 198.4,
+      "end": 201.83,
+      "text": "巡り会ったんだ 揺蕩う"
     },
     {
-      "start": 261.3,
-      "end": 270.33,
-      "text": "美しきこの奇跡を 手放さないよ もう二度と"
+      "start": 201.83,
+      "end": 204.66,
+      "text": "那由多の最中"
     },
     {
-      "start": 270.33,
-      "end": 279.35,
+      "start": 204.66,
+      "end": 208.83,
+      "text": "僕に合うピースは なぜか"
+    },
+    {
+      "start": 208.83,
+      "end": 214.96,
+      "text": "あなただった"
+    },
+    {
+      "start": 214.96,
+      "end": 218.85,
+      "text": "まばゆいスターダスト"
+    },
+    {
+      "start": 218.85,
+      "end": 226.09,
+      "text": "夜空に もう一度"
+    },
+    {
+      "start": 223.33,
+      "end": 228.12,
+      "text": "（必要になったんだ僕には）",
+      "overlap": true
+    },
+    {
+      "start": 226.09,
+      "end": 230.09,
+      "text": "汗だくに付加価値を"
+    },
+    {
+      "start": 228.1,
+      "end": 237.53,
+      "text": "（あなたが、あなたが、あなたが、あなたが、あなたが）",
+      "overlap": true
+    },
+    {
+      "start": 230.09,
+      "end": 237.49,
+      "text": "僕らで もう一度"
+    },
+    {
+      "start": 237.63,
+      "end": 241.41,
+      "text": "まばゆいスターダスト"
+    },
+    {
+      "start": 241.41,
+      "end": 248.55,
+      "text": "夜空に もう一度"
+    },
+    {
+      "start": 248.55,
+      "end": 252.48,
+      "text": "美しきこの奇跡を"
+    },
+    {
+      "start": 252.48,
+      "end": 254.54,
+      "text": "手放さないよ"
+    },
+    {
+      "start": 254.54,
+      "end": 260.18,
+      "text": "もう二度と"
+    },
+    {
+      "start": 263.78,
+      "end": 271.54,
       "text": "夢は生まれる何度でも"
     },
     {
-      "start": 279.35,
-      "end": 288.37,
+      "start": 275.29,
+      "end": 289.76,
       "text": "言葉は要らない もう何も"
     }
   ],
-  "ouenPoints": [],
+  "ouenPoints": [
+    {
+      "start": 90.71,
+      "end": 94.82,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Mabayui sutaadasuto"
+        }
+      ]
+    },
+    {
+      "start": 94.82,
+      "end": 102,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Yozora ni mou ichido"
+        },
+        {
+          "type": "gesture",
+          "gesture": "☝️",
+          "text": "もう一度"
+        }
+      ]
+    },
+    {
+      "start": 102,
+      "end": 106.21,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Asedaku ni fukakachi o"
+        }
+      ]
+    },
+    {
+      "start": 108.21,
+      "end": 113.37,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Bokura de mou ichido"
+        },
+        {
+          "type": "gesture",
+          "gesture": "☝️",
+          "text": "もう一度"
+        }
+      ]
+    },
+    {
+      "start": 113.37,
+      "end": 117.42,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Mabayui sutaadasuto"
+        }
+      ]
+    },
+    {
+      "start": 117.42,
+      "end": 124.6,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Yozora ni mou ichido"
+        },
+        {
+          "type": "gesture",
+          "gesture": "☝️",
+          "text": "もう一度"
+        }
+      ]
+    },
+    {
+      "start": 130.68,
+      "end": 135.19,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "✌️"
+        }
+      ]
+    },
+    {
+      "start": 214.96,
+      "end": 218.85,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Mabayui sutaadasuto"
+        }
+      ]
+    },
+    {
+      "start": 218.85,
+      "end": 226.09,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Yozora ni mou ichido"
+        },
+        {
+          "type": "gesture",
+          "gesture": "☝️",
+          "text": "もう一度"
+        }
+      ]
+    },
+    {
+      "start": 226.09,
+      "end": 230.09,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Asedaku ni fukakachi o"
+        }
+      ]
+    },
+    {
+      "start": 230.09,
+      "end": 237.49,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Bokura de mou ichido"
+        },
+        {
+          "type": "gesture",
+          "gesture": "☝️",
+          "text": "もう一度"
+        }
+      ]
+    },
+    {
+      "start": 237.63,
+      "end": 241.41,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Mabayui sutaadasuto"
+        }
+      ]
+    },
+    {
+      "start": 241.41,
+      "end": 248.55,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Yozora ni mou ichido"
+        },
+        {
+          "type": "gesture",
+          "gesture": "☝️",
+          "text": "もう一度"
+        }
+      ]
+    },
+    {
+      "start": 254.54,
+      "end": 260.18,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Mou nido to"
+        },
+        {
+          "type": "gesture",
+          "gesture": "✌️"
+        }
+      ]
+    }
+  ],
   "lockedLines": [
     0,
     1,
@@ -259,6 +532,35 @@
     30,
     31,
     32,
-    33
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62
   ]
 }

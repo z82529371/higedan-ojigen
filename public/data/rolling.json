@@ -2,6 +2,237 @@
   "id": "rolling",
   "title": "Rolling",
   "audio": "audio/rolling.m4a",
-  "lyrics": [],
+  "lyrics": [
+    {
+      "start": 10,
+      "end": 14.9,
+      "text": "ねえミッドナイト、憂鬱を晴らしたいんだ"
+    },
+    {
+      "start": 14.9,
+      "end": 19.8,
+      "text": "暴力ばっかの幼稚な行為はもう要らないんだ"
+    },
+    {
+      "start": 19.8,
+      "end": 24.71,
+      "text": "少しは察してよ"
+    },
+    {
+      "start": 24.71,
+      "end": 29.61,
+      "text": "ねえミッドナイト、随分と我慢したもんさ"
+    },
+    {
+      "start": 29.61,
+      "end": 34.51,
+      "text": "面と向かって文句ひとつ言えないままで"
+    },
+    {
+      "start": 34.51,
+      "end": 39.41,
+      "text": "落ちて落ちて落ちて落ちていくんだよ"
+    },
+    {
+      "start": 39.41,
+      "end": 44.31,
+      "text": "もうキャパオーバー！"
+    },
+    {
+      "start": 44.31,
+      "end": 49.21,
+      "text": "ああ皆Rolling and shout in the midnight"
+    },
+    {
+      "start": 49.21,
+      "end": 54.12,
+      "text": "振り切れない片目のヘッドライト"
+    },
+    {
+      "start": 54.12,
+      "end": 59.02,
+      "text": "うだる暗闇のど真ん中で"
+    },
+    {
+      "start": 59.02,
+      "end": 63.92,
+      "text": "Rolling and shout in the midnight"
+    },
+    {
+      "start": 63.92,
+      "end": 67.6,
+      "text": "知らんふりでどこ吹く風のミッドナイト"
+    },
+    {
+      "start": 67.6,
+      "end": 68.82,
+      "text": "ミッドナイト"
+    },
+    {
+      "start": 68.82,
+      "end": 73.72,
+      "text": "Rolling and shout in the midnight"
+    },
+    {
+      "start": 73.72,
+      "end": 78.63,
+      "text": "振り切れない片目のヘッドライト"
+    },
+    {
+      "start": 78.63,
+      "end": 83.53,
+      "text": "うだる暗闇のど真ん中で"
+    },
+    {
+      "start": 83.53,
+      "end": 88.43,
+      "text": "Rolling and shout in the midnight"
+    },
+    {
+      "start": 88.43,
+      "end": 90.88,
+      "text": "逃げられない"
+    },
+    {
+      "start": 90.88,
+      "end": 93.33,
+      "text": "待つしかない"
+    },
+    {
+      "start": 93.33,
+      "end": 98.23,
+      "text": "Rolling and shout in the midnight"
+    },
+    {
+      "start": 98.23,
+      "end": 100.14,
+      "text": "学園通りの街灯"
+    },
+    {
+      "start": 100.14,
+      "end": 103.13,
+      "text": "酔いどれのサーチライト"
+    },
+    {
+      "start": 103.13,
+      "end": 108.04,
+      "text": "浮かぶ逃走劇とその焦燥感の残像と"
+    },
+    {
+      "start": 108.04,
+      "end": 112.94,
+      "text": "涙まじりのタイムラインにも"
+    },
+    {
+      "start": 112.94,
+      "end": 116.31,
+      "text": "静かな狂気が　不条理が"
+    },
+    {
+      "start": 116.31,
+      "end": 117.84,
+      "text": "溢れている"
+    },
+    {
+      "start": 117.84,
+      "end": 122.74,
+      "text": "Rolling and shout in the midnight"
+    },
+    {
+      "start": 122.74,
+      "end": 127.64,
+      "text": "誰もが待ち焦がれるヒッタイト"
+    },
+    {
+      "start": 127.64,
+      "end": 132.54,
+      "text": "夜明けをもたらし得るヒーロー"
+    },
+    {
+      "start": 132.54,
+      "end": 137.45,
+      "text": "Help me Help me Help me Help me"
+    },
+    {
+      "start": 137.45,
+      "end": 142.35,
+      "text": "ああ皆Rolling and shout in the midnight"
+    },
+    {
+      "start": 142.35,
+      "end": 147.25,
+      "text": "振り切れない片目のヘッドライト"
+    },
+    {
+      "start": 147.25,
+      "end": 152.15,
+      "text": "うだる暗闇のど真ん中で"
+    },
+    {
+      "start": 152.15,
+      "end": 157.05,
+      "text": "Rolling and shout in the midnight"
+    },
+    {
+      "start": 157.05,
+      "end": 160.73,
+      "text": "知らんふりでどこ吹く風のミッドナイト"
+    },
+    {
+      "start": 160.73,
+      "end": 161.96,
+      "text": "ミッドナイト"
+    },
+    {
+      "start": 161.96,
+      "end": 166.86,
+      "text": "Rolling and shout in the midnight"
+    },
+    {
+      "start": 166.86,
+      "end": 171.76,
+      "text": "振り切れない片目のヘッドライト"
+    },
+    {
+      "start": 171.76,
+      "end": 176.66,
+      "text": "うだる暗闇のど真ん中で"
+    },
+    {
+      "start": 176.66,
+      "end": 181.56,
+      "text": "Rolling and shout in the midnight"
+    },
+    {
+      "start": 181.56,
+      "end": 184.01,
+      "text": "逃げられない"
+    },
+    {
+      "start": 184.01,
+      "end": 186.46,
+      "text": "待つしかない"
+    },
+    {
+      "start": 186.46,
+      "end": 191.37,
+      "text": "バチ振り回すミッドナイト"
+    },
+    {
+      "start": 191.37,
+      "end": 193.82,
+      "text": "逃げられない"
+    },
+    {
+      "start": 193.82,
+      "end": 196.27,
+      "text": "待つしかない"
+    },
+    {
+      "start": 196.27,
+      "end": 201.17,
+      "text": "Rolling and shout in the midnight"
+    }
+  ],
   "ouenPoints": []
 }

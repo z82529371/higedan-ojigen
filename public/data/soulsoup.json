@@ -1,7 +1,493 @@
 {
   "id": "soulsoup",
-  "title": "soulsoup",
+  "title": "SOULSOUP",
   "audio": "audio/soulsoup.m4a",
-  "lyrics": [],
-  "ouenPoints": []
+  "note": "全曲包含大量大合唱段落，並留意最後接唱「そして」。",
+  "lyrics": [
+    {
+      "start": 13.25,
+      "end": 16.83,
+      "text": "声すら失うような"
+    },
+    {
+      "start": 16.83,
+      "end": 19.65,
+      "text": "絶望味のスープを"
+    },
+    {
+      "start": 19.65,
+      "end": 23.1,
+      "text": "一生に少なくとも一杯"
+    },
+    {
+      "start": 23.1,
+      "end": 26.65,
+      "text": "飲まなくちゃならないみたいだ"
+    },
+    {
+      "start": 26.65,
+      "end": 30.17,
+      "text": "怠惰や弱音を混ぜた"
+    },
+    {
+      "start": 30.17,
+      "end": 33,
+      "text": "自家製の大ピンチが"
+    },
+    {
+      "start": 33,
+      "end": 39.64,
+      "text": "今僕の目の前で湯気を立ててる"
+    },
+    {
+      "start": 39.64,
+      "end": 47.05,
+      "text": "危険な色が渦巻く"
+    },
+    {
+      "start": 49.92,
+      "end": 53.63,
+      "text": "息を吸った時に感じた"
+    },
+    {
+      "start": 53.63,
+      "end": 56.3,
+      "text": "外野の香ばしさと"
+    },
+    {
+      "start": 56.3,
+      "end": 59.73,
+      "text": "銀色の匙に映り込んだ"
+    },
+    {
+      "start": 59.73,
+      "end": 62.98,
+      "text": "歪にこちらを睨む顔"
+    },
+    {
+      "start": 62.98,
+      "end": 66.79,
+      "text": "「あんたじゃ役不足だ」と"
+    },
+    {
+      "start": 66.79,
+      "end": 69.58,
+      "text": "主張しているみたいだ"
+    },
+    {
+      "start": 69.58,
+      "end": 76.09,
+      "text": "余計な五感は塞いだ"
+    },
+    {
+      "start": 76.09,
+      "end": 83.04,
+      "text": "無謀な理想が五臓六腑に突き刺さる"
+    },
+    {
+      "start": 83.04,
+      "end": 89.78,
+      "text": "ビターなこの現代と引き立て合ってクセになる"
+    },
+    {
+      "start": 89.78,
+      "end": 96.27,
+      "text": "「変わった嗜好だ」って言われなくたって知ってる"
+    },
+    {
+      "start": 96.27,
+      "end": 100.58,
+      "text": "でもご馳走様と共に僕は"
+    },
+    {
+      "start": 100.58,
+      "end": 106.8,
+      "text": "僕で在り直したいんだ"
+    },
+    {
+      "start": 106.8,
+      "end": 110.51,
+      "text": "震える指　汗ばむ襟"
+    },
+    {
+      "start": 110.51,
+      "end": 113.89,
+      "text": "痛みと疲れと失敗を"
+    },
+    {
+      "start": 113.89,
+      "end": 117.05,
+      "text": "憂いてても　拒んでても"
+    },
+    {
+      "start": 117.05,
+      "end": 120.37,
+      "text": "もうマシになることはないだろう"
+    },
+    {
+      "start": 120.37,
+      "end": 123.97,
+      "text": "流し込む度　増してく渇き"
+    },
+    {
+      "start": 123.97,
+      "end": 127.23,
+      "text": "泡立つ不気味な祝杯を"
+    },
+    {
+      "start": 127.23,
+      "end": 141.02,
+      "text": "一滴残さず飲み干すまで YEAH！！"
+    },
+    {
+      "start": 146.56,
+      "end": 154.68,
+      "text": "独りきりで生きてた時より大盛りになったな"
+    },
+    {
+      "start": 154.68,
+      "end": 159.48,
+      "text": "ギブアップなんて言える空気でもないよな"
+    },
+    {
+      "start": 159.48,
+      "end": 165.05,
+      "text": "でも独りきりで生きて良いよと"
+    },
+    {
+      "start": 165.05,
+      "end": 167.83,
+      "text": "言われたとしたってもう"
+    },
+    {
+      "start": 167.83,
+      "end": 171.29,
+      "text": "選ぶわけないほど"
+    },
+    {
+      "start": 171.29,
+      "end": 174.55,
+      "text": "あなたとの日々を"
+    },
+    {
+      "start": 174.55,
+      "end": 178.16,
+      "text": "欠かしたくないの"
+    },
+    {
+      "start": 200.4,
+      "end": 203.86,
+      "text": "ご馳走様と共に僕は"
+    },
+    {
+      "start": 203.86,
+      "end": 207.23,
+      "text": "もう一度宿したいんだ"
+    },
+    {
+      "start": 207.23,
+      "end": 211.6,
+      "text": "ため息に吹かれ冷めた心"
+    },
+    {
+      "start": 211.6,
+      "end": 220.41,
+      "text": "沸かすような熱を"
+    },
+    {
+      "start": 220.41,
+      "end": 223.97,
+      "text": "震える指　汗ばむ襟"
+    },
+    {
+      "start": 223.97,
+      "end": 227.26,
+      "text": "痛みと疲れと失敗を"
+    },
+    {
+      "start": 227.26,
+      "end": 230.37,
+      "text": "憂いてきて 拒んできて"
+    },
+    {
+      "start": 230.37,
+      "end": 233.77,
+      "text": "もう諦めるのにも飽きたろう"
+    },
+    {
+      "start": 233.77,
+      "end": 237.15,
+      "text": "流し込む度　増してく渇き"
+    },
+    {
+      "start": 237.15,
+      "end": 241.04,
+      "text": "泡立つ不気味な祝杯を"
+    },
+    {
+      "start": 241.04,
+      "end": 244.52,
+      "text": "咽せながら頂く"
+    },
+    {
+      "start": 244.52,
+      "end": 247.26,
+      "text": "それでこそ人生だろう"
+    },
+    {
+      "start": 247.26,
+      "end": 250.45,
+      "text": "続く暮らし　ふとした時"
+    },
+    {
+      "start": 250.45,
+      "end": 254.08,
+      "text": "煮詰まる悩みや悲しみを"
+    },
+    {
+      "start": 254.08,
+      "end": 260.71,
+      "text": "そこら中ぶちまけてしまいたくなるような時にこそ"
+    },
+    {
+      "start": 260.71,
+      "end": 263.94,
+      "text": "止めるな匙　続け渇き"
+    },
+    {
+      "start": 263.94,
+      "end": 267.6,
+      "text": "全ての未来に乾杯を"
+    },
+    {
+      "start": 267.6,
+      "end": 270.9,
+      "text": "Give Me　運命のカケラ"
+    },
+    {
+      "start": 270.9,
+      "end": 274.57,
+      "text": "この世の奥に隠れた"
+    },
+    {
+      "start": 274.57,
+      "end": 280.97,
+      "text": "そいつを掬い出すまで　そして"
+    },
+    {
+      "start": 280.97,
+      "end": 305.37,
+      "text": "一滴残さず飲み干すまで YEAH！！"
+    }
+  ],
+  "ouenPoints": [
+    {
+      "start": 76.09,
+      "end": 83.04,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Mubou na risou ga gozou roppu ni tsuki sasaru"
+        }
+      ]
+    },
+    {
+      "start": 89.78,
+      "end": 96.27,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Kawatta shikou da tte iware nakutatte shitteru"
+        }
+      ]
+    },
+    {
+      "start": 106.8,
+      "end": 110.51,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Furueru yubi asebamu eri"
+        }
+      ]
+    },
+    {
+      "start": 110.51,
+      "end": 113.89,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Itami to tsukare to shippai o"
+        }
+      ]
+    },
+    {
+      "start": 120.37,
+      "end": 123.97,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Nagashi komu tabi mashiteku kawaki"
+        }
+      ]
+    },
+    {
+      "start": 123.97,
+      "end": 127.23,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Awadatsu bukimi na shukuhai o"
+        }
+      ]
+    },
+    {
+      "start": 220.41,
+      "end": 223.97,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Furueru yubi asebamu eri"
+        }
+      ]
+    },
+    {
+      "start": 223.97,
+      "end": 227.26,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Itami to tsukare to shippai o"
+        }
+      ]
+    },
+    {
+      "start": 233.77,
+      "end": 237.15,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Nagashi komu tabi mashiteku kawaki"
+        }
+      ]
+    },
+    {
+      "start": 237.15,
+      "end": 241.04,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Awadatsu bukimi na shukuhai o"
+        }
+      ]
+    },
+    {
+      "start": 247.26,
+      "end": 250.45,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Tsuzuku kurashi futo shita toki"
+        }
+      ]
+    },
+    {
+      "start": 250.45,
+      "end": 254.08,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Nitsumaru nayami ya kanashimi o"
+        }
+      ]
+    },
+    {
+      "start": 260.71,
+      "end": 263.94,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Tomeru na saji tsuzuke kawaki"
+        }
+      ]
+    },
+    {
+      "start": 263.94,
+      "end": 267.6,
+      "actions": [
+        {
+          "type": "chorus",
+          "romaji": "Subete no mirai ni kanpai o"
+        }
+      ]
+    },
+    {
+      "start": 279.18,
+      "end": 280.97,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "そして",
+          "romaji": "Soshite"
+        }
+      ]
+    }
+  ],
+  "lockedLines": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54
+  ]
 }
