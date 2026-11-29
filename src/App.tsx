@@ -8,7 +8,15 @@ export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { selectedId, devMode, navigateSong, toggleDevMode } = useRouteState();
+  const [lastSongId, setLastSongId] = useState<string | null>(null);
   const initialSelectedIdRef = useRef(selectedId);
+
+  useEffect(() => {
+    if (selectedId) {
+      setLastSongId(selectedId);
+      window.scrollTo(0, 0);
+    }
+  }, [selectedId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,6 +164,7 @@ export default function App() {
     <SongList
       songs={data.songs}
       devMode={devMode}
+      lastSelectedId={lastSongId}
       onToggleDevMode={toggleDevMode}
       onSelect={(id) => navigateSong(id)}
     />

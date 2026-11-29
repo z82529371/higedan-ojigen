@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import type { LyricLine, OuenActionType, ResolvedOuenPoint } from "../types";
 import {
   ACTION_COLOR,
@@ -23,49 +23,82 @@ interface LyricsAreaProps {
   onQuickAddOuen?: (lineIndex: number) => void;
   lockedLines?: Set<number>;
   onToggleLock?: (lineIndex: number) => void;
+  onToggleOverlap?: (lineIndex: number) => void;
   devMode?: boolean;
 }
 
 const TIME_DELTAS = [-5, -1, -0.1, 0.1, 1, 5] as const;
 
+function renderSingleFragment(
+  f: LyricFragment,
+  key: number,
+  currentTime: number,
+  suppressRomaji = false,
+) {
+  const hasMarkers = f.attachedMarkers && f.attachedMarkers.length > 0;
+  const romaji = suppressRomaji ? undefined : f.romaji;
+  const textSpan = (
+    <span key={hasMarkers || romaji ? "txt" : key} style={f.color ? { color: f.color } : undefined}>
+      {f.text}
+    </span>
+  );
+
+  if (!hasMarkers && !romaji) {
+    return textSpan;
+  }
+
+  return (
+    <span key={key} className="inline-anchored-fragment">
+      {hasMarkers && (
+        <span className="inline-anchored-markers">
+          {f.attachedMarkers!.map((m, j) => {
+            const active = m.point.start <= currentTime && currentTime < m.point.end;
+            return (
+              <span
+                key={j}
+                className={`chant-marker ${m.type}${active ? " active-point" : ""}`}
+                style={{ "--marker-color": m.color } as CSSProperties}
+                title={ACTION_LABEL[m.type]}
+              >
+                {m.label}
+                {m.romaji && <span className="marker-romaji">{m.romaji}</span>}
+              </span>
+            );
+          })}
+        </span>
+      )}
+      {textSpan}
+      {romaji && <span className="fragment-romaji">{romaji}</span>}
+    </span>
+  );
+}
+
 function renderLyricFragments(fragments: LyricFragment[], currentTime: number) {
-  return fragments.map((f, i) => {
-    const hasMarkers = f.attachedMarkers && f.attachedMarkers.length > 0;
-    const textSpan = (
-      <span key="txt" style={f.color ? { color: f.color } : undefined}>
-        {f.text}
-      </span>
-    );
-
-    if (!hasMarkers && !f.romaji) {
-      return textSpan;
+  const nodes: ReactNode[] = [];
+  let i = 0;
+  while (i < fragments.length) {
+    const f = fragments[i];
+    if (f.romajiGroup !== undefined) {
+      const groupId = f.romajiGroup;
+      let j = i + 1;
+      while (j < fragments.length && fragments[j].romajiGroup === groupId) {
+        j++;
+      }
+      const group = fragments.slice(i, j);
+      const groupRomaji = group.find((item) => item.romaji)?.romaji;
+      nodes.push(
+        <span key={i} className="inline-anchored-fragment">
+          <span>{group.map((item, k) => renderSingleFragment(item, i + k, currentTime, true))}</span>
+          {groupRomaji && <span className="fragment-romaji">{groupRomaji}</span>}
+        </span>,
+      );
+      i = j;
+      continue;
     }
-
-    return (
-      <span key={i} className="inline-anchored-fragment">
-        {hasMarkers && (
-          <span className="inline-anchored-markers">
-            {f.attachedMarkers!.map((m, j) => {
-              const active = m.point.start <= currentTime && currentTime < m.point.end;
-              return (
-                <span
-                  key={j}
-                  className={`chant-marker ${m.type}${active ? " active-point" : ""}`}
-                  style={{ "--marker-color": m.color } as CSSProperties}
-                  title={ACTION_LABEL[m.type]}
-                >
-                  {m.label}
-                  {m.romaji && <span className="marker-romaji">{m.romaji}</span>}
-                </span>
-              );
-            })}
-          </span>
-        )}
-        {textSpan}
-        {f.romaji && <span className="fragment-romaji">{f.romaji}</span>}
-      </span>
-    );
-  });
+    nodes.push(renderSingleFragment(f, i, currentTime));
+    i++;
+  }
+  return nodes;
 }
 
 function buildBarBackground(actionTypes: readonly OuenActionType[]): string | undefined {
@@ -78,22 +111,6 @@ function buildBarBackground(actionTypes: readonly OuenActionType[]): string | un
     return `${ACTION_COLOR[type]} ${start}%, ${ACTION_COLOR[type]} ${end}%`;
   });
   return `linear-gradient(to bottom, ${stops.join(", ")})`;
-}
-
-function renderTypeLabel(actionTypes: readonly OuenActionType[]) {
-  if (actionTypes.length === 0) return null;
-  return (
-    <span className="chant-type-label">
-      (
-      {actionTypes.map((type, idx) => (
-        <span key={type}>
-          {idx > 0 && "、"}
-          <span style={{ color: ACTION_COLOR[type], fontWeight: 800 }}>{ACTION_LABEL[type]}</span>
-        </span>
-      ))}
-      )
-    </span>
-  );
 }
 
 function renderMarkerBadges(markers: readonly LineMarker[], currentTime: number) {
@@ -119,6 +136,7 @@ interface DevLineToolbarProps {
   currentTime: number;
   isLocked: boolean;
   onToggleLock?: (lineIndex: number) => void;
+  onToggleOverlap?: (lineIndex: number) => void;
   onAdjustLineTime: (lineIndex: number, delta: number) => void;
   onSetLineStart?: (lineIndex: number, targetStart: number) => void;
   onSetLineEnd?: (lineIndex: number, targetEnd: number) => void;
@@ -132,6 +150,7 @@ function DevLineToolbar({
   currentTime,
   isLocked,
   onToggleLock,
+  onToggleOverlap,
   onAdjustLineTime,
   onSetLineStart,
   onSetLineEnd,
@@ -154,9 +173,10 @@ function DevLineToolbar({
         <button
           type="button"
           className={`dev-btn dev-btn-lock${isLocked ? " locked" : ""}`}
+          title={isLocked ? "已鎖定（點擊解鎖）" : "未鎖定（點擊鎖定）"}
           onClick={() => onToggleLock(lineIndex)}
         >
-          {isLocked ? "🔒 已鎖定" : "🔓 鎖定"}
+          {isLocked ? "🔒" : "🔓"}
         </button>
       )}
       {!isLocked && (
@@ -168,7 +188,7 @@ function DevLineToolbar({
               title={`將本句開頭設為目前播放時間 ${currentTime.toFixed(2)}s`}
               onClick={() => onSetLineStart(lineIndex, Number(currentTime.toFixed(2)))}
             >
-              設為開頭
+              開頭
             </button>
           )}
           {onSetLineEnd && (
@@ -178,7 +198,7 @@ function DevLineToolbar({
               title={`將本句結尾設為目前播放時間 ${currentTime.toFixed(2)}s（並自動接續下一句）`}
               onClick={() => onSetLineEnd(lineIndex, Number(currentTime.toFixed(2)))}
             >
-              設為結尾
+              結尾
             </button>
           )}
           {TIME_DELTAS.map((delta) => (
@@ -186,14 +206,15 @@ function DevLineToolbar({
               key={delta}
               type="button"
               className="dev-btn"
+              title={`調整結束時間 ${delta > 0 ? `+${delta}` : delta} 秒`}
               onClick={() => onAdjustLineTime(lineIndex, delta)}
             >
-              {delta > 0 ? `+${delta}s` : `${delta}s`}
+              {delta > 0 ? `+${delta}` : `${delta}`}
             </button>
           ))}
           {onSetLineStart && (
             <span className="dev-start-wrap">
-              <span className="dev-start-label">開頭:</span>
+              <span className="dev-start-label">起:</span>
               <input
                 type="number"
                 step="0.01"
@@ -217,6 +238,16 @@ function DevLineToolbar({
               />
             </span>
           )}
+          {onToggleOverlap && (
+            <button
+              type="button"
+              className={`dev-btn${line.overlap ? " active" : ""}`}
+              title="允許與前後行時間重疊、微調不推擠前後句（加括號即顯示為副唱樣式）"
+              onClick={() => onToggleOverlap(lineIndex)}
+            >
+              {line.overlap ? "✓ 重疊" : "重疊"}
+            </button>
+          )}
         </>
       )}
     </span>
@@ -237,6 +268,7 @@ export const LyricsArea = memo(function LyricsArea({
   onQuickAddOuen,
   lockedLines,
   onToggleLock,
+  onToggleOverlap,
   devMode,
 }: LyricsAreaProps) {
   void _isPlaying;
@@ -251,13 +283,25 @@ export const LyricsArea = memo(function LyricsArea({
     }
   }, [currentIndex, rows]);
 
+  const activeRowIndices = new Set<number>();
+  rows.forEach((item, idx) => {
+    const active =
+      item.kind === "line"
+        ? activeIndices
+          ? activeIndices.has(item.lineIndex)
+          : item.lineIndex === currentIndex
+        : item.point.start <= currentTime && currentTime < item.point.end;
+    if (active) activeRowIndices.add(idx);
+  });
+
   return (
-    <div className="read-mode">
+    <div className={`read-mode${devMode ? " is-dev" : ""}`}>
       {rows.map((item, i) => {
         if (item.kind === "line") {
-          const isActive = activeIndices ? activeIndices.has(item.lineIndex) : item.lineIndex === currentIndex;
+          const isActive = activeRowIndices.has(i);
           const isLocked = lockedLines?.has(item.lineIndex) ?? false;
           const countdown = getCountdownSeconds(item, currentTime);
+          const hasOuen = item.actionTypes.length > 0 || item.markers.length > 0;
 
           return (
             <div
@@ -267,7 +311,7 @@ export const LyricsArea = memo(function LyricsArea({
               ref={(el) => {
                 rowRefs.current[i] = el;
               }}
-              className={`chant-line ${isActive ? "active" : "dimmed"}${countdown !== null ? " counting-down" : ""}${item.line.overlap ? " overlap" : ""}${devMode && isLocked ? " locked" : ""} ${item.actionTypes.join(" ")}`}
+              className={`chant-line ${isActive ? "active" : "dimmed"}${countdown !== null ? " counting-down" : ""}${item.line.overlap && /^[(\uFF08].*[)\uFF09]$/.test(item.line.text.trim()) ? " overlap" : ""}${devMode && isLocked ? " locked" : ""} ${item.actionTypes.join(" ")}`}
               style={
                 item.actionTypes.length > 0
                   ? ({ "--bar-bg": buildBarBackground(item.actionTypes) } as CSSProperties)
@@ -282,7 +326,7 @@ export const LyricsArea = memo(function LyricsArea({
               }}
             >
               <div
-                className="chant-time"
+                className={`chant-time${hasOuen ? " has-ouen" : ""}`}
                 style={{ display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "space-between", alignItems: "center" }}
               >
                 <span>
@@ -300,8 +344,9 @@ export const LyricsArea = memo(function LyricsArea({
                       {" · "}
                     </>
                   )}
-                  {countdown !== null && <span className="line-countdown-inline">⏳{countdown}</span>}
-                  {renderTypeLabel(item.actionTypes)}
+                  {devMode && countdown !== null && (
+                    <span className="line-countdown-inline">⏳ {countdown}</span>
+                  )}
                 </span>
                 {onAdjustLineTime && (
                   <DevLineToolbar
@@ -310,6 +355,7 @@ export const LyricsArea = memo(function LyricsArea({
                     currentTime={currentTime}
                     isLocked={isLocked}
                     onToggleLock={onToggleLock}
+                    onToggleOverlap={onToggleOverlap}
                     onAdjustLineTime={onAdjustLineTime}
                     onSetLineStart={onSetLineStart}
                     onSetLineEnd={onSetLineEnd}
@@ -318,6 +364,12 @@ export const LyricsArea = memo(function LyricsArea({
                   />
                 )}
               </div>
+              {!devMode && countdown !== null && (
+                <span className="line-countdown-inline">
+                  <span>⏳</span>
+                  <span>{countdown}</span>
+                </span>
+              )}
               {item.markers.length > 0 && (
                 <div className="chant-markers">{renderMarkerBadges(item.markers, currentTime)}</div>
               )}
@@ -355,10 +407,17 @@ export const LyricsArea = memo(function LyricsArea({
               }
             }}
           >
-            <div className="standalone-meta">
-              {countdown !== null && <span className="line-countdown-inline">⏳{countdown}</span>}
-              {renderTypeLabel(item.actionTypes)}
-            </div>
+            {devMode && countdown !== null && (
+              <div className="standalone-meta">
+                <span className="line-countdown-inline">⏳ {countdown}</span>
+              </div>
+            )}
+            {!devMode && countdown !== null && (
+              <span className="line-countdown-inline">
+                <span>⏳</span>
+                <span>{countdown}</span>
+              </span>
+            )}
             {item.markers.some((m) => m.type !== "chorus") && (
               <div className="standalone-gestures">
                 {renderMarkerBadges(item.markers.filter((m) => m.type !== "chorus"), currentTime)}

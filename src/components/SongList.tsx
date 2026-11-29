@@ -4,16 +4,33 @@ import type { LoadedSong } from "../data/load";
 interface SongListProps {
   songs: LoadedSong[];
   devMode: boolean;
+  lastSelectedId?: string | null;
   onToggleDevMode: () => void;
   onSelect: (id: string) => void;
 }
 
 type DevFilter = "all" | "wip" | "done";
 
-export function SongList({ songs, devMode, onToggleDevMode, onSelect }: SongListProps) {
+export function SongList({ songs, devMode, lastSelectedId, onToggleDevMode, onSelect }: SongListProps) {
   const [query, setQuery] = useState("");
   const [devFilter, setDevFilter] = useState<DevFilter>("all");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!lastSelectedId) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    const target = document.querySelector<HTMLElement>(
+      `.song-item[data-song-id="${CSS.escape(lastSelectedId)}"]`,
+    );
+    if (target) {
+      target.scrollIntoView({ block: "center", behavior: "instant" });
+      target.focus({ preventScroll: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [lastSelectedId]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -195,6 +212,7 @@ export function SongList({ songs, devMode, onToggleDevMode, onSelect }: SongList
               <button
                 key={meta.id}
                 type="button"
+                data-song-id={meta.id}
                 className="song-item"
                 style={
                   {

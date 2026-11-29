@@ -43,6 +43,19 @@ function insertChorusEchoes(lyricText: string, chorusParts: readonly string[]): 
   return result;
 }
 
+function removeChorusEchoes(lyricText: string, echoParts: readonly string[]): string {
+  let result = lyricText;
+  for (const part of echoParts) {
+    if (!part || !result.includes(part)) continue;
+    const escaped = part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    result = result
+      .replace(new RegExp(`\\s*${escaped}`, "g"), "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+  return result;
+}
+
 export function Player({
   song,
   meta,
@@ -158,9 +171,32 @@ export function Player({
 
   const handleRemoveOuen = useCallback(
     (start: number, end: number) => {
+      const removed = ouenPoints.find((p) => p.start === start && p.end === end);
       const next = removeOuenPoint(ouenPoints, start, end);
       setOuenPoints(next);
-      persist(alignment, next);
+
+      let nextAlignment = alignment;
+      if (removed) {
+        const echoParts = removed.actions
+          .map((a) => a.text)
+          .filter((t): t is string => typeof t === "string" && /^[(\uFF08].*[)\uFF09]$/.test(t));
+        if (echoParts.length > 0) {
+          let changed = false;
+          const updatedLyrics = alignment.lyrics.map((l) => {
+            if (!(l.start < removed.end && l.end > removed.start)) return l;
+            const cleaned = removeChorusEchoes(l.text, echoParts);
+            if (cleaned === l.text) return l;
+            changed = true;
+            return { ...l, text: cleaned };
+          });
+          if (changed) {
+            nextAlignment = { ...alignment, lyrics: updatedLyrics };
+            setAlignment(nextAlignment);
+          }
+        }
+      }
+
+      persist(nextAlignment, next);
     },
     [ouenPoints, alignment, persist],
   );
@@ -256,6 +292,29 @@ export function Player({
         setAlignment(next);
         persist(next);
       }
+    },
+    [alignment, persist],
+  );
+
+  const handleToggleOverlap = useCallback(
+    (lineIndex: number) => {
+      const target = alignment.lyrics[lineIndex];
+      if (!target) return;
+      const nextLyrics = alignment.lyrics.map((line, i) => {
+        if (i !== lineIndex) return line;
+        if (!line.overlap) {
+          return { ...line, overlap: true };
+        }
+        const { overlap: _removed, ...rest } = line;
+        const nextMain = alignment.lyrics.slice(i + 1).find((l) => !l.overlap);
+        if (nextMain && rest.end > nextMain.start) {
+          return { ...rest, end: Math.max(rest.start + 0.1, nextMain.start) };
+        }
+        return rest;
+      });
+      const next = { ...alignment, lyrics: nextLyrics };
+      setAlignment(next);
+      persist(next);
     },
     [alignment, persist],
   );
@@ -397,6 +456,45 @@ export function Player({
                 {alignment.lyrics.length > 0 ? Math.round((lockedSet.size / alignment.lyrics.length) * 100) : 0}%)
               </span>
             )}
+          </div>
+        </div>
+        {song.note && <p className="song-note">{song.note}</p>}
+        {devMode && (
+          <div className="dev-shortcut-bar">
+            <span>
+              快捷鍵：<code>E</code> 以目前時間設為本句結尾　<code>L</code> 鎖定／解鎖本句　<code>[</code> / <code>]</code> 結尾 ±0.1s
+            </span>
+            <button
+              type="button"
+              className="dev-btn dev-btn-stamp"
+              onClick={() => {
+                setDraftOuenRange(null);
+                setOuenEditorOpen(true);
+              }}
+            >
+              應援點（{ouenPoints.length}）
+            </button>
+          </div>
+        )}
+        {(ouenPoints.length > 0 || meta.youtubeId || meta.spotifyTrackId) && (
+          <div className="player-top-footer">
+            {ouenPoints.length > 0 && (
+              <div className="ouen-legend" aria-label="應援顏色圖例">
+                <span className="ouen-legend-label">應援圖例</span>
+                <span className="ouen-legend-item chorus">
+                  <span className="ouen-legend-dot" aria-hidden="true" />
+                  合唱
+                </span>
+                <span className="ouen-legend-item gesture">
+                  <span className="ouen-legend-dot" aria-hidden="true" />
+                  手勢
+                </span>
+                <span className="ouen-legend-item clap">
+                  <span className="ouen-legend-dot" aria-hidden="true" />
+                  拍手
+                </span>
+              </div>
+            )}
             {(meta.youtubeId || meta.spotifyTrackId) && (
               <div className="song-media-links">
                 {meta.youtubeId && (
@@ -422,44 +520,14 @@ export function Player({
               </div>
             )}
           </div>
-        </div>
-        {song.note && <p className="song-note">{song.note}</p>}
-        {devMode && (
-          <div className="dev-shortcut-bar">
-            <span>
-              快捷鍵：<code>E</code> 以目前時間設為本句結尾　<code>L</code> 鎖定／解鎖本句　<code>[</code> / <code>]</code> 結尾 ±0.1s
-            </span>
-            <button
-              type="button"
-              className="dev-btn dev-btn-stamp"
-              onClick={() => {
-                setDraftOuenRange(null);
-                setOuenEditorOpen(true);
-              }}
-            >
-              應援點（{ouenPoints.length}）
-            </button>
-          </div>
         )}
         </div>
       </div>
 
       <div className="song-sheet-body">
-      {ouenPoints.length > 0 && (
-        <div className="ouen-legend" aria-label="應援顏色圖例">
-          <span className="ouen-legend-label">應援圖例</span>
-          <span className="ouen-legend-item chorus">
-            <span className="ouen-legend-dot" aria-hidden="true" />
-            合唱
-          </span>
-          <span className="ouen-legend-item gesture">
-            <span className="ouen-legend-dot" aria-hidden="true" />
-            手勢
-          </span>
-          <span className="ouen-legend-item clap">
-            <span className="ouen-legend-dot" aria-hidden="true" />
-            拍手
-          </span>
+      {song.note && (
+        <div className="mobile-sheet-intro">
+          <p className="song-note">{song.note}</p>
         </div>
       )}
       {audioMissing && (
@@ -508,8 +576,33 @@ export function Player({
         onQuickAddOuen={devMode ? handleQuickAddOuenForLine : undefined}
         lockedLines={lockedSet}
         onToggleLock={devMode ? handleToggleLock : undefined}
+        onToggleOverlap={devMode ? handleToggleOverlap : undefined}
         devMode={devMode}
       />
+      {(meta.youtubeId || meta.spotifyTrackId) && (
+        <div className="mobile-sheet-footer">
+          {meta.youtubeId && (
+            <a
+              href={`https://www.youtube.com/watch?v=${meta.youtubeId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="media-link-btn"
+            >
+              YouTube ↗
+            </a>
+          )}
+          {meta.spotifyTrackId && (
+            <a
+              href={`https://open.spotify.com/track/${meta.spotifyTrackId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="media-link-btn"
+            >
+              Spotify ↗
+            </a>
+          )}
+        </div>
+      )}
       </div>
 
       <Controls

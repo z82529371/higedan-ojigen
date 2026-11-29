@@ -163,6 +163,28 @@ function OuenPointRow({
   );
 }
 
+function analyzeChorusAppend(chorusText: string, activeLyricText: string) {
+  const parts = chorusText
+    .trim()
+    .split("、")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!activeLyricText || parts.length === 0) {
+    return { missing: [] as string[], echoable: [] as string[] };
+  }
+  const missing = parts.filter((p) => !activeLyricText.includes(p));
+  if (missing.length > 0) {
+    return { missing, echoable: [] as string[] };
+  }
+  const echoable = parts.filter(
+    (p) =>
+      activeLyricText.includes(p) &&
+      !/^[(\uFF08].*[)\uFF09]$/.test(p) &&
+      !activeLyricText.includes(`(${p})`),
+  );
+  return { missing: [] as string[], echoable };
+}
+
 export function OuenEditorPanel({
   open,
   ouenPoints,
@@ -188,6 +210,7 @@ export function OuenEditorPanel({
   const [clapValue, setClapValue] = useState(CLAP_PRESETS[1]);
   const [clapText, setClapText] = useState("");
   const [appendToLyric, setAppendToLyric] = useState(true);
+  const [appendEchoToLyric, setAppendEchoToLyric] = useState(false);
   const [lyricDraft, setLyricDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -196,12 +219,14 @@ export function OuenEditorPanel({
     setRomaji("");
     setGestureText("");
     setClapText("");
+    setAppendEchoToLyric(false);
   };
 
   useEffect(() => {
     if (draftRange) {
       setLyricDraft(draftRange.text ?? "");
       setAppendToLyric(true);
+      setAppendEchoToLyric(false);
       const matching = ouenPoints.find(
         (p) => p.start < draftRange.end && p.end > draftRange.start,
       );
@@ -358,6 +383,21 @@ export function OuenEditorPanel({
       });
     }
 
+    const activeLyricText = lyricDraft.trim() || draftRange?.text || "";
+    const { missing: missingChorusParts, echoable: echoableParts } = enabledTypes.has("chorus")
+      ? analyzeChorusAppend(trimmedChorus, activeLyricText)
+      : { missing: [], echoable: [] };
+    const shouldAppendEcho = echoableParts.length > 0 && appendEchoToLyric;
+    const shouldAppend = (appendToLyric && missingChorusParts.length > 0) || shouldAppendEcho;
+
+    const finalActions = shouldAppendEcho
+      ? actions.map((a) =>
+          a.type === "chorus" && a.text && echoableParts.includes(a.text)
+            ? { ...a, text: `(${a.text})` }
+            : a,
+        )
+      : actions;
+
     const editedLyric =
       draftRange?.lineIndex !== undefined &&
       lyricDraft.trim() &&
@@ -365,19 +405,9 @@ export function OuenEditorPanel({
         ? { lineIndex: draftRange.lineIndex, text: lyricDraft.trim() }
         : undefined;
 
-    const activeLyricText = lyricDraft.trim() || draftRange?.text || "";
-    const missingChorusParts =
-      enabledTypes.has("chorus") && trimmedChorus.length > 0 && activeLyricText
-        ? trimmedChorus
-            .split("、")
-            .map((p) => p.trim())
-            .filter((p) => p && !activeLyricText.includes(p))
-        : [];
-    const shouldAppend = appendToLyric && missingChorusParts.length > 0;
-
     const err = editingTarget
-      ? onUpdateOuen(editingTarget.start, editingTarget.end, { start, end, actions }, editedLyric, shouldAppend)
-      : onAddOuen({ start, end, actions }, shouldAppend, editedLyric);
+      ? onUpdateOuen(editingTarget.start, editingTarget.end, { start, end, actions: finalActions }, editedLyric, shouldAppend)
+      : onAddOuen({ start, end, actions: finalActions }, shouldAppend, editedLyric);
     if (err) {
       setError(err);
       return;
@@ -649,23 +679,35 @@ export function OuenEditorPanel({
               )}
             </div>
 
-            {enabledTypes.has("chorus") &&
-              chorusText.trim().length > 0 &&
-              (lyricDraft.trim() || draftRange?.text) &&
-              chorusText
-                .trim()
-                .split("、")
-                .map((p) => p.trim())
-                .some((p) => p && !(lyricDraft.trim() || draftRange?.text || "").includes(p)) && (
-                <label className="ouen-append-check">
-                  <input
-                    type="checkbox"
-                    checked={appendToLyric}
-                    onChange={(e) => setAppendToLyric(e.target.checked)}
-                  />
-                  <span>自動將「{chorusText.trim()}」插入對應歌詞後方跟唱</span>
-                </label>
-              )}
+            {enabledTypes.has("chorus") && (() => {
+              const activeText = lyricDraft.trim() || draftRange?.text || "";
+              const { missing, echoable } = analyzeChorusAppend(chorusText, activeText);
+              if (missing.length > 0) {
+                return (
+                  <label className="ouen-append-check">
+                    <input
+                      type="checkbox"
+                      checked={appendToLyric}
+                      onChange={(e) => setAppendToLyric(e.target.checked)}
+                    />
+                    <span>自動將「{chorusText.trim()}」插入對應歌詞後方跟唱</span>
+                  </label>
+                );
+              }
+              if (echoable.length > 0) {
+                return (
+                  <label className="ouen-append-check">
+                    <input
+                      type="checkbox"
+                      checked={appendEchoToLyric}
+                      onChange={(e) => setAppendEchoToLyric(e.target.checked)}
+                    />
+                    <span>將「{echoable.map((p) => `(${p})`).join("、")}」加在歌詞後方跟唱</span>
+                  </label>
+                );
+              }
+              return null;
+            })()}
 
             {error && <div className="ouen-editor-error">{error}</div>}
           </form>
