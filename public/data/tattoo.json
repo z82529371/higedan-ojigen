@@ -147,7 +147,7 @@
     {
       "start": 137.95,
       "end": 142.28,
-      "text": "まるで (まるで)　まるで (まるで)別次元さ"
+      "text": "まるで　まるで別次元さ"
     },
     {
       "start": 142.28,
@@ -352,7 +352,7 @@
       ]
     },
     {
-      "start": 118.09,
+      "start": 118.87,
       "end": 120.45,
       "actions": [
         {
@@ -364,22 +364,6 @@
           "type": "chorus",
           "text": "(消さない)",
           "romaji": "Kesanai"
-        }
-      ]
-    },
-    {
-      "start": 138.55,
-      "end": 142.28,
-      "actions": [
-        {
-          "type": "chorus",
-          "text": "(まるで)",
-          "romaji": "Marude"
-        },
-        {
-          "type": "chorus",
-          "text": "(まるで)",
-          "romaji": "Marude"
         }
       ]
     },
