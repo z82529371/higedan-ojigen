@@ -8,7 +8,7 @@
 
 - 在 `LyricLine` 新增選填欄位 `overlap?: boolean`。
 - **驗證（`src/data/validate.ts`）**：主線歌詞（未標記 `overlap` 者）仍嚴格禁止時間重疊；標記 `overlap: true` 的歌詞行允許與前後主線歌詞時間重疊，獨立參與播放同步。
-- **播放與高亮（`src/time/playback.ts`）**：`activeLineIndices` 回傳所有時間涵蓋 `currentTime` 的行索引集合，使重疊區間可同時亮起多行。
+- **播放與高亮（`src/time/playback.ts`、`src/components/LyricsArea.tsx`）**：`activeLineIndices` 回傳所有時間涵蓋 `currentTime` 的行索引集合，使重疊區間可同時亮起多行；`LyricsArea` 僅對同時滿足 `overlap: true` 且文字以括號 `（...）`／`(...)` 包住的副唱行套用縮排與縮小字級（`.overlap`），未加括號的延長主唱行維持主線樣式。
 - **應援投射（`src/lyrics/projection.ts`）**：`overlap: true` 的歌詞行不參與 `ouenPoints` 覆蓋與染色計算，維持純粹的主唱／和聲提示。
 - **時間對齊（`src/lyrics/alignment.ts`）**：微調主線歌詞時跳過 `overlap` 行，避免推擠重疊段落；微調 `overlap` 行本身亦不連鎖推擠前後主線歌詞。
 

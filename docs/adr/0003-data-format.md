@@ -26,9 +26,9 @@
 
 **`gestures.json`**
 ```json
-{ "gestures": ["✌️", "🤣", "☝️", "🙆", "✊", "🙌"] }
+{ "gestures": ["✌️", "🤣", "☝️", "🙆", "✊", "🙌", "✋"] }
 ```
-- `gestures[]` — 可擴充目錄，目前 6 個 emoji；遇到新動作即追加。
+- `gestures[]` — 可擴充目錄，目前 7 個 emoji；遇到新動作即追加。
 
 **`data/{id}.json`**
 ```json
