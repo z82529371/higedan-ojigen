@@ -42,6 +42,7 @@ export interface LyricFragment {
   color: string | null;
   attachedMarkers?: LineMarker[];
   romaji?: string;
+  romajiGroup?: number;
 }
 
 export type LyricColoring =
@@ -69,6 +70,7 @@ export interface ProjectedStandaloneRow {
   actionTypes: OuenActionType[];
   typeLabel: string;
   topClass: OuenActionType | "";
+  hasCountdown?: boolean;
 }
 
 export type ProjectedRow = ProjectedLineRow | ProjectedStandaloneRow;
@@ -107,22 +109,30 @@ function splitFragmentsOnText(
   matchText: string,
   shouldSkip: (f: LyricFragment) => boolean,
   onMatch: (f: LyricFragment) => LyricFragment,
+  allocGroupId?: () => number,
 ): LyricFragment[] {
   return fragments.flatMap((f) => {
     if (shouldSkip(f) || !f.text.includes(matchText)) return [f];
     const parts: LyricFragment[] = [];
+    const hasRomajiGroup = f.romaji !== undefined || f.romajiGroup !== undefined;
+    const romajiGroup = hasRomajiGroup ? (f.romajiGroup ?? allocGroupId?.()) : undefined;
+    const { romaji: _droppedRomaji, ...baseWithoutRomaji } = f;
+    const makePart = (text: string): LyricFragment => {
+      const base = parts.length === 0 ? { ...f, text } : { ...baseWithoutRomaji, text };
+      return romajiGroup !== undefined ? { ...base, romajiGroup } : base;
+    };
     let cursor = 0;
     let idx = f.text.indexOf(matchText, cursor);
     while (idx !== -1) {
       if (idx > cursor) {
-        parts.push({ ...f, text: f.text.slice(cursor, idx) });
+        parts.push(makePart(f.text.slice(cursor, idx)));
       }
-      parts.push(onMatch({ ...f, text: matchText }));
+      parts.push(onMatch(makePart(matchText)));
       cursor = idx + matchText.length;
       idx = f.text.indexOf(matchText, cursor);
     }
     if (cursor < f.text.length) {
-      parts.push({ ...f, text: f.text.slice(cursor) });
+      parts.push(makePart(f.text.slice(cursor)));
     }
     return parts;
   });
@@ -134,6 +144,8 @@ function attachGestureMarkers(
 ): LyricFragment[] {
   if (gestureMarkersMap.size === 0) return fragments;
   const texts = [...gestureMarkersMap.keys()].sort((a, b) => b.length - a.length);
+  let groupSeq = 0;
+  const allocGroupId = () => ++groupSeq;
   let next = fragments;
   for (const txt of texts) {
     const markers = gestureMarkersMap.get(txt)!;
@@ -142,6 +154,7 @@ function attachGestureMarkers(
       txt,
       (f) => Boolean(f.attachedMarkers),
       (f) => ({ ...f, attachedMarkers: markers }),
+      allocGroupId,
     );
   }
   return next;
@@ -231,7 +244,13 @@ export function buildOuenRows(
   const firstCoveredLinePoints = lyrics.map(() => [] as ResolvedOuenPoint[]);
   const standaloneRows: ProjectedStandaloneRow[] = [];
 
-  for (const point of sortedPoints) {
+  for (let pIdx = 0; pIdx < sortedPoints.length; pIdx++) {
+    const point = sortedPoints[pIdx];
+    const prevPoint = pIdx > 0 ? sortedPoints[pIdx - 1] : undefined;
+    const isBackToBack = prevPoint !== undefined && point.start - prevPoint.end < 0.05;
+    const prevTypes = prevPoint ? new Set(prevPoint.actions.map((a) => a.type)) : null;
+    const sharesActionType = prevTypes ? point.actions.some((a) => prevTypes.has(a.type)) : false;
+    const hasCountdown = !isBackToBack || !sharesActionType;
     const matchedLineIndices: number[] = [];
     for (let i = 0; i < lyrics.length; i++) {
       if (!lyrics[i].overlap && isLineCovered(lyrics[i], point)) {
@@ -241,7 +260,9 @@ export function buildOuenRows(
     }
 
     if (matchedLineIndices.length > 0) {
-      firstCoveredLinePoints[matchedLineIndices[0]].push(point);
+      if (hasCountdown) {
+        firstCoveredLinePoints[matchedLineIndices[0]].push(point);
+      }
 
       const matchedLines = matchedLineIndices.map((idx) => lyrics[idx]);
       const unanchoredMarkers = point.actions
@@ -261,6 +282,7 @@ export function buildOuenRows(
             actionTypes: types,
             typeLabel: formatTypeLabel(types),
             topClass: types[0] ?? "",
+            hasCountdown,
           });
         }
         for (const idx of matchedLineIndices) {
@@ -284,6 +306,7 @@ export function buildOuenRows(
           actionTypes: types,
           typeLabel: formatTypeLabel(types),
           topClass: types[0] ?? "",
+          hasCountdown,
         });
       }
     }
@@ -324,6 +347,7 @@ export function buildOuenRows(
 
 export function getCountdownSeconds(row: ProjectedRow, currentTime: number): number | null {
   if (row.kind === "standalone") {
+    if (row.hasCountdown === false) return null;
     const diff = row.point.start - currentTime;
     return diff > 0 && diff <= 3.0 ? Math.ceil(diff) : null;
   }
@@ -332,4 +356,12 @@ export function getCountdownSeconds(row: ProjectedRow, currentTime: number): num
     return diff > 0 && diff <= 3.0;
   });
   return upcoming ? Math.ceil(upcoming.start - currentTime) : null;
+}
+
+export function getUpcomingCountdown(rows: readonly ProjectedRow[], currentTime: number): number | null {
+  for (const row of rows) {
+    const sec = getCountdownSeconds(row, currentTime);
+    if (sec !== null) return sec;
+  }
+  return null;
 }

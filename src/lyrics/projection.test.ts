@@ -128,4 +128,53 @@ describe("buildOuenRows", () => {
     expect(row.coloring.type).toBe("whole-line");
     expect(row.romaji).toBe("Sokkenai kurai de");
   });
+
+  it("does not duplicate chorus romaji when a nested gesture splits the fragment", () => {
+    const line: LyricLine[] = [{ start: 147.71, end: 151.47, text: "よーいドン！もゴールもない" }];
+    const point: ResolvedOuenPoint = {
+      start: 147.71,
+      end: 151.47,
+      actions: [
+        { type: "chorus", text: "よーいドン！", romaji: "Youi don!" },
+        { type: "gesture", gesture: "✊", text: "ドン！" },
+      ],
+    };
+    const rows = buildOuenRows(line, [point]);
+    const row = rows[0] as ProjectedLineRow;
+
+    expect(row.coloring.fragments).toEqual([
+      { text: "よーい", color: ACTION_COLOR.chorus, romaji: "Youi don!", romajiGroup: 1 },
+      {
+        text: "ドン！",
+        color: ACTION_COLOR.chorus,
+        romajiGroup: 1,
+        attachedMarkers: [{ type: "gesture", label: "✊", color: ACTION_COLOR.gesture, point }],
+      },
+      { text: "もゴールもない", color: null },
+    ]);
+  });
+
+  it("skips countdown on back-to-back overlapping-type ouenPoints, and triggers on gap or completely different action", () => {
+    const lines: LyricLine[] = [
+      { start: 10, end: 15, text: "line 1" },
+      { start: 15, end: 20, text: "line 2" },
+      { start: 20, end: 25, text: "line 3" },
+      { start: 25, end: 30, text: "line 4" },
+      { start: 32, end: 37, text: "line 5" },
+    ];
+    const points: ResolvedOuenPoint[] = [
+      { start: 10, end: 15, actions: [{ type: "chorus" }] },
+      { start: 15, end: 20, actions: [{ type: "chorus" }] },
+      { start: 20, end: 25, actions: [{ type: "chorus" }, { type: "gesture", gesture: "🙌" }] },
+      { start: 25, end: 30, actions: [{ type: "clap", pattern: "👏 👏" }] },
+      { start: 32, end: 37, actions: [{ type: "clap", pattern: "👏 👏" }] },
+    ];
+    const rows = buildOuenRows(lines, points) as ProjectedLineRow[];
+
+    expect(getCountdownSeconds(rows[0], 8.0)).toBe(2);
+    expect(getCountdownSeconds(rows[1], 13.0)).toBeNull();
+    expect(getCountdownSeconds(rows[2], 18.0)).toBeNull();
+    expect(getCountdownSeconds(rows[3], 23.0)).toBe(2);
+    expect(getCountdownSeconds(rows[4], 30.0)).toBe(2);
+  });
 });
