@@ -4,225 +4,391 @@
   "audio": "audio/no-doubt.m4a",
   "lyrics": [
     {
-      "start": 10,
-      "end": 15.95,
-      "text": "まるで魔法のように簡単に広まってく噂話"
+      "start": 11.91,
+      "end": 18.05,
+      "text": "(Yeah, Yeah,  oh, Yeah,  Yeah,  oh)"
     },
     {
-      "start": 15.95,
-      "end": 21.9,
-      "text": "偏見を前にピュアも正義もあったもんじゃない"
+      "start": 18.05,
+      "end": 20.33,
+      "text": "まるで魔法のように"
     },
     {
-      "start": 21.9,
-      "end": 27.85,
+      "start": 20.33,
+      "end": 24.72,
+      "text": "簡単に広まってく噂話"
+    },
+    {
+      "start": 24.72,
+      "end": 26.55,
+      "text": "偏見を前に"
+    },
+    {
+      "start": 26.55,
+      "end": 30.09,
+      "text": "ピュアも正義もあったもんじゃない"
+    },
+    {
+      "start": 30.09,
+      "end": 33.06,
       "text": "仕方ない　どうしようもない"
     },
     {
-      "start": 27.85,
-      "end": 33.8,
+      "start": 33.06,
+      "end": 36.94,
       "text": "そう言ってわがまま放題大人たち"
     },
     {
-      "start": 33.8,
-      "end": 35.88,
+      "start": 36.94,
+      "end": 38.99,
       "text": "どうぞご自由に"
     },
     {
-      "start": 35.88,
-      "end": 39.75,
+      "start": 38.99,
+      "end": 42.8,
       "text": "嫌ってくれて別にかまわない"
     },
     {
-      "start": 39.75,
-      "end": 45.7,
+      "start": 42.8,
+      "end": 45.17,
       "text": "Let me show　神様も"
     },
     {
-      "start": 45.7,
-      "end": 51.65,
+      "start": 45.17,
+      "end": 49.61,
       "text": "ハマるほどの　大嘘を　oh"
     },
     {
-      "start": 51.65,
-      "end": 54.16,
+      "start": 49.61,
+      "end": 52.13,
       "text": "誰も　ハリボテと"
     },
     {
-      "start": 54.16,
-      "end": 57.6,
+      "start": 52.13,
+      "end": 55.09,
       "text": "知るよしもない　完璧な"
     },
     {
-      "start": 57.6,
-      "end": 59.78,
-      "text": "Lie and lie"
+      "start": 55.09,
+      "end": 57.84,
+      "text": "Lie and lie　lie and lie"
     },
     {
-      "start": 59.78,
-      "end": 61.96,
-      "text": "lie and lie"
-    },
-    {
-      "start": 61.96,
-      "end": 63.55,
+      "start": 57.84,
+      "end": 61.09,
       "text": "そして少しの愛で"
     },
     {
-      "start": 63.55,
-      "end": 67.88,
+      "start": 61.09,
+      "end": 63.56,
       "text": "Let me show　欲張りの"
     },
     {
-      "start": 67.88,
-      "end": 69.5,
+      "start": 63.56,
+      "end": 65.91,
       "text": "その向こうを"
     },
     {
-      "start": 69.5,
-      "end": 71.63,
-      "text": "STOP！"
+      "start": 67.59,
+      "end": 79.94,
+      "text": "(Yeah, Yeah, oh, Yeah, Yeah, oh)"
     },
     {
-      "start": 71.63,
-      "end": 75.45,
-      "text": "偽のウォーアイニー"
+      "start": 79.94,
+      "end": 82.41,
+      "text": "STOP！　偽のウォーアイニー"
     },
     {
-      "start": 75.45,
-      "end": 77.68,
+      "start": 82.41,
+      "end": 83.9,
       "text": "まき散らして"
     },
     {
-      "start": 77.68,
-      "end": 81.4,
+      "start": 83.9,
+      "end": 86.67,
       "text": "暴走してるあなたたち"
     },
     {
-      "start": 81.4,
-      "end": 83.28,
+      "start": 86.67,
+      "end": 88.48,
       "text": "使って華麗に"
     },
     {
-      "start": 83.28,
-      "end": 87.35,
+      "start": 88.48,
+      "end": 92.04,
       "text": "浴びるわ9桁のビルシャワー"
     },
     {
-      "start": 87.35,
-      "end": 93.3,
+      "start": 92.04,
+      "end": 95.15,
       "text": "怪しい　おかしい"
     },
     {
-      "start": 93.3,
-      "end": 99.25,
+      "start": 95.15,
+      "end": 98.86,
       "text": "それ以外なにも感じられない私"
     },
     {
-      "start": 99.25,
-      "end": 100.9,
+      "start": 98.86,
+      "end": 100.93,
       "text": "時代の声に"
     },
     {
-      "start": 100.9,
-      "end": 105.2,
+      "start": 100.93,
+      "end": 104.56,
       "text": "責め立てられる筋合いはない"
     },
     {
-      "start": 105.2,
-      "end": 111.15,
+      "start": 104.56,
+      "end": 107.19,
       "text": "Let me show　神様も"
     },
     {
-      "start": 111.15,
-      "end": 117.1,
+      "start": 107.19,
+      "end": 111.43,
       "text": "ハマるほどの　大嘘を　oh"
     },
     {
-      "start": 117.1,
-      "end": 120.2,
-      "text": "Let you show"
+      "start": 111.43,
+      "end": 114.05,
+      "text": "Let you show　そのbeautiful"
     },
     {
-      "start": 120.2,
-      "end": 123.05,
-      "text": "そのbeautiful"
-    },
-    {
-      "start": 123.05,
-      "end": 129,
+      "start": 114.05,
+      "end": 120.75,
       "text": "その奥の野生のかけら"
     },
     {
-      "start": 129,
-      "end": 134.95,
-      "text": "早くデマカセに気づいて"
+      "start": 129.29,
+      "end": 132.41,
+      "text": "早くデマカセに気づいて (気づいて)"
     },
     {
-      "start": 134.95,
-      "end": 140.9,
-      "text": "騙してたわけに気づいて"
+      "start": 132.41,
+      "end": 135.6,
+      "text": "騙してたわけに気づいて (気づいて)"
     },
     {
-      "start": 140.9,
-      "end": 146.85,
+      "start": 135.6,
+      "end": 138.56,
       "text": "誰に何度裏切られても"
     },
     {
-      "start": 146.85,
-      "end": 149.44,
+      "start": 138.56,
+      "end": 140.91,
       "text": "目を覚まして　笑って"
     },
     {
-      "start": 149.44,
-      "end": 152.8,
+      "start": 140.91,
+      "end": 148.05,
       "text": "one more time"
     },
     {
-      "start": 152.8,
-      "end": 158.75,
+      "start": 154.19,
+      "end": 156.64,
       "text": "Let me show　神様も"
     },
     {
-      "start": 158.75,
-      "end": 164.7,
+      "start": 156.64,
+      "end": 161.04,
       "text": "ハマるほどの　大嘘を　oh"
     },
     {
-      "start": 164.7,
-      "end": 167.21,
+      "start": 161.04,
+      "end": 163.82,
       "text": "誰も　ハリボテと"
     },
     {
-      "start": 167.21,
-      "end": 170.65,
+      "start": 163.82,
+      "end": 166.56,
       "text": "知るよしもない　完璧な"
     },
     {
-      "start": 170.65,
-      "end": 172.83,
-      "text": "Lie and lie"
+      "start": 166.56,
+      "end": 169.33,
+      "text": "Lie and lie　lie and lie"
     },
     {
-      "start": 172.83,
-      "end": 175.01,
-      "text": "lie and lie"
-    },
-    {
-      "start": 175.01,
-      "end": 176.6,
+      "start": 169.33,
+      "end": 172.54,
       "text": "そして少しの愛で"
     },
     {
-      "start": 176.6,
-      "end": 180.93,
+      "start": 172.54,
+      "end": 175.04,
       "text": "Let me show　欲張りの"
     },
     {
-      "start": 180.93,
-      "end": 182.55,
+      "start": 175.04,
+      "end": 177.29,
       "text": "その向こうを"
+    },
+    {
+      "start": 179.02,
+      "end": 192.55,
+      "text": "(Yeah, Yeah, oh, Yeah, Yeah, oh)"
+    },
+    {
+      "start": 184.3,
+      "end": 190.58,
+      "text": "one more time",
+      "overlap": true
     }
   ],
-  "ouenPoints": []
+  "ouenPoints": [
+    {
+      "start": 11.91,
+      "end": 18.05,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 48.26,
+      "end": 49.61,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "oh"
+        }
+      ]
+    },
+    {
+      "start": 55.09,
+      "end": 57.84,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 67.59,
+      "end": 79.94,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 110.18,
+      "end": 111.43,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "oh"
+        }
+      ]
+    },
+    {
+      "start": 131.75,
+      "end": 132.41,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(気づいて)",
+          "romaji": "Kizuite"
+        }
+      ]
+    },
+    {
+      "start": 134.64,
+      "end": 135.6,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(気づいて)",
+          "romaji": "Kizuite"
+        }
+      ]
+    },
+    {
+      "start": 140.91,
+      "end": 148.05,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 159.72,
+      "end": 161.04,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "oh"
+        }
+      ]
+    },
+    {
+      "start": 166.56,
+      "end": 169.33,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 179.02,
+      "end": 192.55,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    }
+  ],
+  "lockedLines": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45
+  ]
 }
