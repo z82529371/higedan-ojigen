@@ -4,6 +4,45 @@ import tailwindcss from "@tailwindcss/vite";
 
 import fs from "node:fs";
 import path from "node:path";
+import { computeSongSnapshotHash } from "./src/data/snapshotHash";
+
+function pwaPrecachePlugin() {
+  return {
+    name: "pwa-precache",
+    apply: "build" as const,
+    writeBundle(options: { dir?: string }, bundle: Record<string, unknown>) {
+      const assetPaths = Object.keys(bundle)
+        .filter(
+          (file) =>
+            file.startsWith("assets/") &&
+            (file.endsWith(".js") || file.endsWith(".css"))
+        )
+        .map((file) => `./${file}`);
+
+      const mainJsChunk = Object.keys(bundle).find(
+        (file) => file.startsWith("assets/index-") && file.endsWith(".js")
+      );
+      const hashMatch = mainJsChunk
+        ? mainJsChunk.match(/assets\/index-([a-zA-Z0-9_-]+)\.js/)
+        : null;
+      const buildHash = hashMatch ? hashMatch[1] : Date.now().toString(36);
+
+      const swDistPath = path.resolve(options.dir || "dist", "sw.js");
+      if (fs.existsSync(swDistPath)) {
+        let swContent = fs.readFileSync(swDistPath, "utf-8");
+        swContent = swContent.replace(
+          "/* __VITE_ASSETS_INJECTION__ */",
+          assetPaths.map((p) => `  ${JSON.stringify(p)},`).join("\n")
+        );
+        swContent = swContent.replace(
+          /const CACHE_NAME = ["'][^"']+["'];\s*\/\* __CACHE_NAME_INJECTION__ \*\//,
+          `const CACHE_NAME = "higedan-ojigen-${buildHash}";`
+        );
+        fs.writeFileSync(swDistPath, swContent, "utf-8");
+      }
+    },
+  };
+}
 
 export default defineConfig({
   base: "./",
@@ -15,6 +54,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    pwaPrecachePlugin(),
     {
       name: "save-song-data-api",
       configureServer(server) {
@@ -26,7 +66,7 @@ export default defineConfig({
             });
             req.on("end", () => {
               try {
-                const { songId, lyrics, lockedLines, ouenPoints } = JSON.parse(body);
+                const { songId, lyrics, lockedLines, ouenPoints, expectedHash } = JSON.parse(body);
                 if (!songId || !Array.isArray(lyrics)) {
                   res.statusCode = 400;
                   res.end(JSON.stringify({ error: "Invalid payload" }));
@@ -34,11 +74,28 @@ export default defineConfig({
                 }
                 const filePath = path.resolve(__dirname, `public/data/${songId}.json`);
                 if (!fs.existsSync(filePath)) {
-                  res.statusCode = 444;
+                  res.statusCode = 404;
                   res.end(JSON.stringify({ error: "File not found" }));
                   return;
                 }
                 const content = JSON.parse(fs.readFileSync(filePath, "utf-8"));
+                if (typeof expectedHash === "string" && expectedHash.length > 0) {
+                  const diskHash = computeSongSnapshotHash(
+                    Array.isArray(content.lyrics) ? content.lyrics : [],
+                    Array.isArray(content.lockedLines) ? content.lockedLines : [],
+                    Array.isArray(content.ouenPoints) ? content.ouenPoints : [],
+                  );
+                  if (diskHash !== expectedHash) {
+                    res.statusCode = 409;
+                    res.setHeader("Content-Type", "application/json");
+                    res.end(
+                      JSON.stringify({
+                        error: "檔案已被外部修改，為避免覆寫最新進度已取消儲存，請重新整理頁面。",
+                      }),
+                    );
+                    return;
+                  }
+                }
                 content.lyrics = lyrics;
                 if (Array.isArray(lockedLines)) {
                   content.lockedLines = lockedLines;
@@ -47,9 +104,14 @@ export default defineConfig({
                   content.ouenPoints = ouenPoints;
                 }
                 fs.writeFileSync(filePath, JSON.stringify(content, null, 2), "utf-8");
+                const nextHash = computeSongSnapshotHash(
+                  content.lyrics,
+                  Array.isArray(content.lockedLines) ? content.lockedLines : [],
+                  Array.isArray(content.ouenPoints) ? content.ouenPoints : [],
+                );
                 res.statusCode = 200;
                 res.setHeader("Content-Type", "application/json");
-                res.end(JSON.stringify({ success: true }));
+                res.end(JSON.stringify({ success: true, hash: nextHash }));
               } catch (err) {
                 res.statusCode = 500;
                 res.end(JSON.stringify({ error: String(err) }));
@@ -65,6 +127,6 @@ export default defineConfig({
   ],
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
   },
 });
