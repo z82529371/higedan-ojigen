@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { LyricLine } from "../types";
-import { activeLineIndices, clampTime, currentLineIndex, shouldHandlePlaybackShortcut } from "./playback";
+import {
+  activeLineIndices,
+  clampTime,
+  createAudioPlaybackController,
+  currentLineIndex,
+  shouldHandlePlaybackShortcut,
+  shouldSyncPlaybackFrame,
+  type AudioElementLike,
+} from "./playback";
 import { formatTimestampInput, parseTimestampInput } from "./format";
 
 const LYRICS: LyricLine[] = [
@@ -78,5 +86,137 @@ describe("timestamp input formatting", () => {
     expect(parseTimestampInput("97.5")).toBe(97.5);
     expect(parseTimestampInput("1:65")).toBeNull();
     expect(parseTimestampInput("")).toBeNull();
+  });
+});
+
+describe("shouldSyncPlaybackFrame", () => {
+  it("skips syncing while seeking or when a seek is pending metadata", () => {
+    expect(shouldSyncPlaybackFrame(false, false)).toBe(true);
+    expect(shouldSyncPlaybackFrame(true, false)).toBe(false);
+    expect(shouldSyncPlaybackFrame(false, true)).toBe(false);
+    expect(shouldSyncPlaybackFrame(true, true)).toBe(false);
+  });
+});
+
+function createFakeAudio(overrides: Partial<AudioElementLike> = {}) {
+  const listeners = new Map<string, Set<() => void>>();
+  let playPromise: Promise<void> = Promise.resolve();
+  const audio: AudioElementLike & {
+    emit: (type: string) => void;
+    setPlayResult: (p: Promise<void>) => void;
+    readyState: number;
+    duration: number;
+    seeking: boolean;
+    paused: boolean;
+  } = {
+    preload: "metadata",
+    readyState: 0,
+    duration: Number.NaN,
+    seeking: false,
+    paused: true,
+    currentTime: 0,
+    playbackRate: 1,
+    play() {
+      audio.paused = false;
+      return playPromise;
+    },
+    pause() {
+      audio.paused = true;
+    },
+    addEventListener(type, listener) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type)!.add(listener);
+    },
+    removeEventListener(type, listener) {
+      listeners.get(type)?.delete(listener);
+    },
+    emit(type) {
+      for (const fn of listeners.get(type) ?? []) fn();
+    },
+    setPlayResult(p) {
+      playPromise = p;
+    },
+    ...overrides,
+  };
+  return audio;
+}
+
+describe("createAudioPlaybackController", () => {
+  it("queues seek before metadata loads and applies it on loadedmetadata", () => {
+    const audio = createFakeAudio();
+    let time = 0;
+    let duration = 0;
+    const ctrl = createAudioPlaybackController(audio, {
+      onTime: (t) => {
+        time = t;
+      },
+      onDuration: (d) => {
+        duration = d;
+      },
+      onPlayingChange: () => {},
+      onEndedChange: () => {},
+    });
+
+    ctrl.seekTo(45);
+    expect(time).toBe(45);
+    expect(audio.currentTime).toBe(0);
+
+    // Frame sync before metadata must not reset time back to 0
+    ctrl.syncFrame();
+    expect(time).toBe(45);
+
+    audio.readyState = 1;
+    audio.duration = 180;
+    audio.emit("loadedmetadata");
+
+    expect(duration).toBe(180);
+    expect(audio.currentTime).toBe(45);
+    expect(time).toBe(45);
+    ctrl.dispose();
+  });
+
+  it("does not overwrite currentTime while audio.seeking is true", () => {
+    const audio = createFakeAudio({ readyState: 4, duration: 200, currentTime: 0 });
+    let time = 0;
+    const ctrl = createAudioPlaybackController(audio, {
+      onTime: (t) => {
+        time = t;
+      },
+      onDuration: () => {},
+      onPlayingChange: () => {},
+      onEndedChange: () => {},
+    });
+
+    ctrl.seekTo(72.5);
+    audio.seeking = true;
+    audio.currentTime = 0; // simulate pre-seek stale read during network fetch
+
+    ctrl.syncFrame();
+    expect(time).toBe(72.5);
+
+    audio.seeking = false;
+    audio.currentTime = 72.5;
+    audio.emit("seeked");
+    expect(time).toBe(72.5);
+    ctrl.dispose();
+  });
+
+  it("resets playing state when play() rejects", async () => {
+    const audio = createFakeAudio({ readyState: 4, duration: 100 });
+    audio.setPlayResult(Promise.reject(new Error("NotAllowedError")));
+    const states: boolean[] = [];
+    const ctrl = createAudioPlaybackController(audio, {
+      onTime: () => {},
+      onDuration: () => {},
+      onPlayingChange: (p) => states.push(p),
+      onEndedChange: () => {},
+    });
+
+    ctrl.togglePlay();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(states).toEqual([true, false]);
+    ctrl.dispose();
   });
 });

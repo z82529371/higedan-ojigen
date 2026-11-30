@@ -251,11 +251,29 @@ export function buildOuenRows(
     const prevTypes = prevPoint ? new Set(prevPoint.actions.map((a) => a.type)) : null;
     const sharesActionType = prevTypes ? point.actions.some((a) => prevTypes.has(a.type)) : false;
     const hasCountdown = !isBackToBack || !sharesActionType;
-    const matchedLineIndices: number[] = [];
+    const exactOverlapMatches: number[] = [];
     for (let i = 0; i < lyrics.length; i++) {
-      if (!lyrics[i].overlap && isLineCovered(lyrics[i], point)) {
+      if (
+        lyrics[i].overlap &&
+        Math.abs(lyrics[i].start - point.start) < 0.05 &&
+        Math.abs(lyrics[i].end - point.end) < 0.05
+      ) {
+        exactOverlapMatches.push(i);
+      }
+    }
+
+    const matchedLineIndices: number[] = [];
+    if (exactOverlapMatches.length > 0) {
+      for (const i of exactOverlapMatches) {
         matchedLineIndices.push(i);
         coveringByLine[i].push(point);
+      }
+    } else {
+      for (let i = 0; i < lyrics.length; i++) {
+        if (!lyrics[i].overlap && isLineCovered(lyrics[i], point)) {
+          matchedLineIndices.push(i);
+          coveringByLine[i].push(point);
+        }
       }
     }
 

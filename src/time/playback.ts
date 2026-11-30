@@ -37,34 +37,182 @@ export function shouldHandlePlaybackShortcut(
   return true;
 }
 
+export function shouldSyncPlaybackFrame(seeking: boolean, hasPendingSeek: boolean): boolean {
+  return !seeking && !hasPendingSeek;
+}
+
+export interface AudioElementLike {
+  preload: string;
+  readonly readyState: number;
+  readonly duration: number;
+  readonly seeking: boolean;
+  readonly paused: boolean;
+  currentTime: number;
+  playbackRate: number;
+  play(): Promise<void>;
+  pause(): void;
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+}
+
+export interface AudioPlaybackCallbacks {
+  onTime: (time: number) => void;
+  onDuration: (duration: number) => void;
+  onPlayingChange: (playing: boolean) => void;
+  onEndedChange: (ended: boolean) => void;
+}
+
+/**
+ * Encapsulates HTMLAudioElement lifecycle, pending seeks before metadata loads,
+ * and frame synchronization so seek behavior is testable without a DOM.
+ */
+export function createAudioPlaybackController(el: AudioElementLike, callbacks: AudioPlaybackCallbacks) {
+  let pendingSeek: number | null = null;
+  let knownDuration = 0;
+  let ended = false;
+
+  el.preload = "auto";
+
+  const finiteDuration = () => (Number.isFinite(el.duration) ? el.duration : 0);
+
+  const applyPendingSeek = () => {
+    if (pendingSeek === null || el.readyState < 1) return;
+    const target = clampTime(pendingSeek, finiteDuration());
+    pendingSeek = null;
+    el.currentTime = target;
+    callbacks.onTime(target);
+  };
+
+  const onLoadedMetadata = () => {
+    knownDuration = finiteDuration();
+    callbacks.onDuration(knownDuration);
+    applyPendingSeek();
+  };
+
+  const onCanPlay = () => {
+    applyPendingSeek();
+  };
+
+  const onSeeked = () => {
+    if (pendingSeek === null) {
+      callbacks.onTime(el.currentTime);
+    }
+  };
+
+  const onEnded = () => {
+    ended = true;
+    callbacks.onPlayingChange(false);
+    callbacks.onEndedChange(true);
+  };
+
+  const onError = () => {
+    callbacks.onPlayingChange(false);
+  };
+
+  el.addEventListener("loadedmetadata", onLoadedMetadata);
+  el.addEventListener("canplay", onCanPlay);
+  el.addEventListener("seeked", onSeeked);
+  el.addEventListener("ended", onEnded);
+  el.addEventListener("error", onError);
+
+  const seekTo = (time: number) => {
+    const effectiveDuration = knownDuration || finiteDuration();
+    const clamped = clampTime(time, effectiveDuration);
+    if (el.readyState < 1) {
+      pendingSeek = clamped;
+    } else {
+      pendingSeek = null;
+      el.currentTime = clamped;
+    }
+    ended = false;
+    callbacks.onTime(clamped);
+    callbacks.onEndedChange(false);
+  };
+
+  const togglePlay = () => {
+    if (ended) {
+      pendingSeek = null;
+      el.currentTime = 0;
+      ended = false;
+      callbacks.onEndedChange(false);
+    }
+    if (el.paused) {
+      applyPendingSeek();
+      el.play().catch(() => {
+        callbacks.onPlayingChange(false);
+      });
+      callbacks.onPlayingChange(true);
+    } else {
+      el.pause();
+      callbacks.onPlayingChange(false);
+    }
+  };
+
+  const seekBy = (delta: number) => {
+    const baseTime = pendingSeek ?? el.currentTime;
+    seekTo(baseTime + delta);
+  };
+
+  const replay = () => {
+    pendingSeek = null;
+    el.currentTime = 0;
+    ended = false;
+    callbacks.onTime(0);
+    callbacks.onEndedChange(false);
+    if (el.paused) {
+      el.play().catch(() => {
+        callbacks.onPlayingChange(false);
+      });
+      callbacks.onPlayingChange(true);
+    }
+  };
+
+  const syncFrame = () => {
+    if (shouldSyncPlaybackFrame(el.seeking, pendingSeek !== null)) {
+      callbacks.onTime(el.currentTime);
+    }
+  };
+
+  const getExactTime = (fallbackTime: number) => {
+    if (pendingSeek !== null) return pendingSeek;
+    if (el.seeking) return fallbackTime;
+    return el.currentTime;
+  };
+
+  const dispose = () => {
+    el.pause();
+    el.removeEventListener("loadedmetadata", onLoadedMetadata);
+    el.removeEventListener("canplay", onCanPlay);
+    el.removeEventListener("seeked", onSeeked);
+    el.removeEventListener("ended", onEnded);
+    el.removeEventListener("error", onError);
+    pendingSeek = null;
+  };
+
+  return { seekTo, togglePlay, seekBy, replay, syncFrame, getExactTime, dispose };
+}
+
 export function useAudioPlayer(audioUrl: string) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const controllerRef = useRef<ReturnType<typeof createAudioPlaybackController> | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [speed, setSpeed] = useState(1);
-  const [ended, setEnded] = useState(false);
 
   useEffect(() => {
     const el = new Audio(audioUrl);
-    el.preload = "metadata";
-    const onLoadedMetadata = () => setDuration(el.duration);
-    const onEnded = () => {
-      setIsPlaying(false);
-      setEnded(true);
-    };
-    const onError = () => {
-      setIsPlaying(false);
-    };
-    el.addEventListener("loadedmetadata", onLoadedMetadata);
-    el.addEventListener("ended", onEnded);
-    el.addEventListener("error", onError);
+    const controller = createAudioPlaybackController(el, {
+      onTime: setCurrentTime,
+      onDuration: setDuration,
+      onPlayingChange: setIsPlaying,
+      onEndedChange: () => {},
+    });
     audioRef.current = el;
+    controllerRef.current = controller;
     return () => {
-      el.pause();
-      el.removeEventListener("loadedmetadata", onLoadedMetadata);
-      el.removeEventListener("ended", onEnded);
-      el.removeEventListener("error", onError);
+      controller.dispose();
+      controllerRef.current = null;
       audioRef.current = null;
     };
   }, [audioUrl]);
@@ -73,7 +221,7 @@ export function useAudioPlayer(audioUrl: string) {
     if (audioRef.current) {
       audioRef.current.playbackRate = speed;
     }
-  }, [speed]);
+  }, [speed, audioUrl]);
 
   useEffect(() => {
     if (!isPlaying) {
@@ -81,61 +229,27 @@ export function useAudioPlayer(audioUrl: string) {
     }
     let raf = 0;
     const loop = () => {
-      setCurrentTime(audioRef.current?.currentTime ?? 0);
+      controllerRef.current?.syncFrame();
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [isPlaying]);
 
-  const seekTo = useCallback(
-    (time: number) => {
-      const audio = audioRef.current;
-      if (!audio) return;
-      const clamped = clampTime(time, duration);
-      audio.currentTime = clamped;
-      setCurrentTime(clamped);
-      setEnded(false);
-    },
-    [duration],
-  );
+  const seekTo = useCallback((time: number) => {
+    controllerRef.current?.seekTo(time);
+  }, []);
 
   const togglePlay = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (ended) {
-      audio.currentTime = 0;
-      setEnded(false);
-    }
-    if (audio.paused) {
-      void audio.play();
-      setIsPlaying(true);
-    } else {
-      audio.pause();
-      setIsPlaying(false);
-    }
-  }, [ended]);
+    controllerRef.current?.togglePlay();
+  }, []);
 
-  const seekBy = useCallback(
-    (delta: number) => {
-      const audio = audioRef.current;
-      if (audio) {
-        seekTo(audio.currentTime + delta);
-      }
-    },
-    [seekTo],
-  );
+  const seekBy = useCallback((delta: number) => {
+    controllerRef.current?.seekBy(delta);
+  }, []);
 
   const replay = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.currentTime = 0;
-    setCurrentTime(0);
-    setEnded(false);
-    if (audio.paused) {
-      void audio.play();
-      setIsPlaying(true);
-    }
+    controllerRef.current?.replay();
   }, []);
 
   useEffect(() => {
@@ -177,7 +291,10 @@ export function useAudioPlayer(audioUrl: string) {
     };
   }, [togglePlay, seekBy]);
 
-  const getExactTime = useCallback(() => audioRef.current?.currentTime ?? currentTime, [currentTime]);
+  const getExactTime = useCallback(
+    () => controllerRef.current?.getExactTime(currentTime) ?? currentTime,
+    [currentTime],
+  );
 
   return {
     isPlaying,

@@ -177,4 +177,41 @@ describe("buildOuenRows", () => {
     expect(getCountdownSeconds(rows[3], 23.0)).toBe(2);
     expect(getCountdownSeconds(rows[4], 30.0)).toBe(2);
   });
+
+  it("targets only the matching overlap line when ouenPoint matches its range without leaking to main lines", () => {
+    const lines: LyricLine[] = [
+      { start: 228.05, end: 234.6, text: "だから風に吹かれていこう" },
+      { start: 232.91, end: 237.2, text: "(風に吹かれていこう)", overlap: true },
+      { start: 234.6, end: 239.61, text: "フィルムは用意したよ" },
+    ];
+    const point: ResolvedOuenPoint = {
+      start: 232.91,
+      end: 237.2,
+      actions: [{ type: "chorus" }],
+    };
+    const rows = buildOuenRows(lines, [point]) as ProjectedLineRow[];
+
+    expect(rows[0].actionTypes).toEqual([]);
+    expect(rows[0].coloring.type).toBe("none");
+    expect(rows[1].actionTypes).toEqual(["chorus"]);
+    expect(rows[1].coloring.type).toBe("whole-line");
+    expect(rows[2].actionTypes).toEqual([]);
+    expect(rows[2].coloring.type).toBe("none");
+  });
+
+  it("still skips overlap lines when ouenPoint covers a main line", () => {
+    const lines: LyricLine[] = [
+      { start: 228.05, end: 234.6, text: "だから風に吹かれていこう" },
+      { start: 232.91, end: 237.2, text: "(風に吹かれていこう)", overlap: true },
+    ];
+    const point: ResolvedOuenPoint = {
+      start: 228.05,
+      end: 234.6,
+      actions: [{ type: "chorus" }],
+    };
+    const rows = buildOuenRows(lines, [point]) as ProjectedLineRow[];
+
+    expect(rows[0].actionTypes).toEqual(["chorus"]);
+    expect(rows[1].actionTypes).toEqual([]);
+  });
 });

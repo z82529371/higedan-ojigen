@@ -1643,6 +1643,101 @@ a {
   font-weight: 700;
 }
 
+.lyric-modal-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.lyric-modal-body .ouen-text-input {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.lyric-modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 2px;
+  background: var(--bg);
+}
+
+.lyric-modal-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lyric-modal-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.lyric-modal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lyric-modal-tabs .dev-btn.active {
+  background: var(--brand);
+  color: var(--brand-ink);
+  border-color: var(--border-strong);
+}
+
+.lyric-modal-preview-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.lyric-modal-preview-time {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.lyric-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.dev-btn-primary {
+  background: var(--brand);
+  color: var(--brand-ink);
+  border-color: var(--border-strong);
+  font-weight: 700;
+}
+
+.dev-btn-primary:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.dev-btn-danger {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #7f1d1d;
+  font-weight: 700;
+}
+
+.dev-btn-danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+
 .ouen-append-check {
   display: inline-flex;
   align-items: center;

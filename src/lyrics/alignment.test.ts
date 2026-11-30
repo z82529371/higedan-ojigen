@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { parseSong } from "../data/validate";
 import {
   adjustLineEnd,
   canSplitLine,
   getSplitParts,
+  insertLyricLine,
+  mergeLyricLines,
+  removeLyricLine,
   setLineEnd,
   setLineStart,
   splitLine,
+  splitLineCustom,
   toggleLock,
   type AlignmentState,
 } from "./alignment";
@@ -84,14 +89,22 @@ describe("setLineEnd", () => {
 });
 
 describe("setLineStart", () => {
-  it("shifts the target line and subsequent unlocked lines by the same delta", () => {
+  it("shifts the target line and subsequent unlocked lines by the same delta when unbounded", () => {
+    const state = sampleState();
+    const next = setLineStart(state, 1, 5.5);
+    expect(next.lyrics[1]).toMatchObject({ start: 5.5, end: 9.5 });
+    expect(next.lyrics[2]).toMatchObject({ start: 9.5, end: 13.5 });
+    expect(next.lyrics[3]).toMatchObject({ start: 13.5, end: 17.5 });
+  });
+
+  it("compresses unlocked lines before a subsequent locked line instead of overlapping it", () => {
     const state: AlignmentState = {
       ...sampleState(),
       lockedLines: [3],
     };
     const next = setLineStart(state, 1, 5.5);
-    expect(next.lyrics[1]).toMatchObject({ start: 5.5, end: 9.5 });
-    expect(next.lyrics[2]).toMatchObject({ start: 9.5, end: 13.5 });
+    expect(next.lyrics[1]).toMatchObject({ start: 5.5, end: 8.75 });
+    expect(next.lyrics[2]).toMatchObject({ start: 8.75, end: 12 });
     expect(next.lyrics[3]).toMatchObject({ start: 12, end: 16 });
   });
 
@@ -125,5 +138,216 @@ describe("splitLine", () => {
     expect(splitLine(state, 1, 0, 4.05)).toBeNull();
     expect(splitLine(state, 1, 0, 7.95)).toBeNull();
     expect(splitLine({ ...state, lockedLines: [1] }, 1, 0, 5.5)).toBeNull();
+  });
+});
+
+describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
+  it("splits an unlocked line with custom text and cutTime and shifts lockedLines", () => {
+    const state: AlignmentState = {
+      ...sampleState(),
+      lockedLines: [0, 3],
+    };
+    const next = splitLineCustom(state, 1, "hello", "world again", 5.2);
+    expect(next).not.toBeNull();
+    expect(next!.lyrics).toHaveLength(5);
+    expect(next!.lyrics[1]).toEqual({ start: 4, end: 5.2, text: "hello" });
+    expect(next!.lyrics[2]).toEqual({ start: 5.2, end: 8, text: "world again" });
+    expect(next!.lockedLines).toEqual([0, 4]);
+  });
+
+  it("inserts an intro or overlap line and shifts lockedLines accordingly", () => {
+    const state: AlignmentState = {
+      lyrics: [
+        { start: 2, end: 4, text: "line zero" },
+        ...sampleState().lyrics.slice(1),
+      ],
+      lockedLines: [0, 2],
+    };
+    expect(insertLyricLine(state, 0, { start: 0, end: 2.5, text: "(Overlap)" })).toBeNull();
+
+    const intro = insertLyricLine(state, 0, { start: 0, end: 1.5, text: "(Yeah)" });
+    expect(intro).not.toBeNull();
+    expect(intro!.lyrics).toHaveLength(5);
+    expect(intro!.lyrics[0]).toEqual({ start: 0, end: 1.5, text: "(Yeah)" });
+    expect(intro!.lockedLines).toEqual([1, 3]);
+
+    const overlapInserted = insertLyricLine(state, 2, {
+      start: 6,
+      end: 8,
+      text: "(echo)",
+      overlap: true,
+    });
+    expect(overlapInserted!.lyrics[2].overlap).toBe(true);
+    expect(overlapInserted!.lockedLines).toEqual([0, 3]);
+
+    const shrinkAfter = insertLyricLine(
+      state,
+      2,
+      { start: 6.5, end: 8, text: "added after" },
+      { shrinkAdjacent: true },
+    );
+    expect(shrinkAfter).not.toBeNull();
+    expect(shrinkAfter!.lyrics[1]).toEqual({
+      start: 4,
+      end: 6.5,
+      text: "hello world\u3000again",
+      romaji: "hello",
+    });
+    expect(shrinkAfter!.lyrics[2]).toEqual({ start: 6.5, end: 8, text: "added after" });
+
+    const shrinkBefore = insertLyricLine(
+      state,
+      1,
+      { start: 4, end: 5.5, text: "added before" },
+      { shrinkAdjacent: true },
+    );
+    expect(shrinkBefore).not.toBeNull();
+    expect(shrinkBefore!.lyrics[1]).toEqual({ start: 4, end: 5.5, text: "added before" });
+    expect(shrinkBefore!.lyrics[2]).toEqual({
+      start: 5.5,
+      end: 8,
+      text: "hello world\u3000again",
+      romaji: "hello",
+    });
+
+    // Locked neighbor cannot be shrunk
+    expect(
+      insertLyricLine(state, 1, { start: 2, end: 4, text: "blocked" }, { shrinkAdjacent: true }),
+    ).toBeNull();
+  });
+
+  it("removes an unlocked line and shifts lockedLines", () => {
+    const state: AlignmentState = {
+      ...sampleState(),
+      lockedLines: [0, 3],
+    };
+    expect(removeLyricLine(state, 0)).toBeNull();
+    const next = removeLyricLine(state, 1);
+    expect(next).not.toBeNull();
+    expect(next!.lyrics).toHaveLength(3);
+    expect(next!.lockedLines).toEqual([0, 2]);
+  });
+
+  it("clamps setLineStart so it never overlaps a subsequent locked line", () => {
+    const state: AlignmentState = {
+      lyrics: [
+        { start: 0.5, end: 18.05, text: "intro" },
+        { start: 18.05, end: 20.33, text: "locked next" },
+      ],
+      lockedLines: [1],
+    };
+    const next = setLineStart(state, 0, 11.91);
+    expect(next.lyrics[0]).toEqual({ start: 11.91, end: 18.05, text: "intro" });
+    expect(next.lyrics[1]).toEqual({ start: 18.05, end: 20.33, text: "locked next" });
+  });
+
+  it("preserves parseSong validity across all alignment mutations", () => {
+    const assertValid = (s: AlignmentState) => {
+      expect(() =>
+        parseSong(
+          {
+            id: "test-song",
+            title: "Test",
+            audio: "audio/test.m4a",
+            lyrics: s.lyrics,
+            ouenPoints: [],
+            lockedLines: s.lockedLines,
+          },
+          [],
+        ),
+      ).not.toThrow();
+    };
+
+    let state: AlignmentState = {
+      ...sampleState(),
+      lockedLines: [3],
+    };
+    assertValid(state);
+
+    state = adjustLineEnd(state, 0, 1.2, 20);
+    assertValid(state);
+
+    state = setLineStart(state, 1, 6.0);
+    assertValid(state);
+
+    const split = splitLineCustom(state, 1, "hello", "world again", 7.1);
+    expect(split).not.toBeNull();
+    state = split!;
+    assertValid(state);
+
+    state = setLineStart(state, 0, 1.5);
+    assertValid(state);
+
+    const inserted = insertLyricLine(state, 0, { start: 0, end: 1.0, text: "(intro)" });
+    expect(inserted).not.toBeNull();
+    state = inserted!;
+    assertValid(state);
+
+    const removed = removeLyricLine(state, 0);
+    expect(removed).not.toBeNull();
+    assertValid(removed!);
+
+    const merged = mergeLyricLines(removed!, 0);
+    expect(merged).not.toBeNull();
+    assertValid(merged!);
+  });
+});
+
+describe("mergeLyricLines", () => {
+  it("merges two adjacent unlocked lines, shifts lockedLines, and preserves romaji only when both have it and text is default", () => {
+    const state: AlignmentState = {
+      lyrics: [
+        { start: 0, end: 4, text: "line zero", romaji: "zero" },
+        { start: 4, end: 6, text: "hello", romaji: "ha ro" },
+        { start: 6, end: 8, text: "world", romaji: "wa ru do" },
+        { start: 8, end: 12, text: "line three" },
+      ],
+      lockedLines: [0, 3],
+    };
+
+    const next = mergeLyricLines(state, 1);
+    expect(next).not.toBeNull();
+    expect(next!.lyrics).toHaveLength(3);
+    expect(next!.lyrics[1]).toEqual({
+      start: 4,
+      end: 8,
+      text: "hello\u3000world",
+      romaji: "ha ro wa ru do",
+    });
+    expect(next!.lockedLines).toEqual([0, 2]);
+
+    const custom = mergeLyricLines(state, 1, "helloworld");
+    expect(custom).not.toBeNull();
+    expect(custom!.lyrics[1]).toEqual({
+      start: 4,
+      end: 8,
+      text: "helloworld",
+    });
+  });
+
+  it("rejects merging when out of bounds, locked, blank text, or mismatched overlap", () => {
+    const state: AlignmentState = {
+      lyrics: [
+        { start: 0, end: 4, text: "a" },
+        { start: 4, end: 8, text: "b", overlap: true },
+        { start: 6, end: 10, text: "c", overlap: true },
+      ],
+      lockedLines: [2],
+    };
+
+    expect(mergeLyricLines(state, -1)).toBeNull();
+    expect(mergeLyricLines(state, 2)).toBeNull();
+    expect(mergeLyricLines(state, 0)).toBeNull(); // mismatched overlap
+    expect(mergeLyricLines(state, 1)).toBeNull(); // second line locked
+    expect(mergeLyricLines({ ...state, lockedLines: [] }, 1, "   ")).toBeNull();
+
+    const overlapMerged = mergeLyricLines({ ...state, lockedLines: [] }, 1);
+    expect(overlapMerged).not.toBeNull();
+    expect(overlapMerged!.lyrics[1]).toEqual({
+      start: 4,
+      end: 10,
+      text: "b\u3000c",
+      overlap: true,
+    });
   });
 });

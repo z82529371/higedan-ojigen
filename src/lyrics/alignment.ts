@@ -167,14 +167,15 @@ export function setLineStart(state: AlignmentState, lineIndex: number, targetSta
     }
   }
 
-  const validStart = Math.max(minStart, targetStart);
-  const delta = validStart - next[lineIndex].start;
-
   // 找到從 lineIndex 開始直到遇到鎖定行或歌尾的所有未鎖定主線行
   const unlockedSegment: number[] = [];
+  let nextMainAfterSegment: number | null = null;
   for (let i = lineIndex; i < next.length; i++) {
     if (next[i].overlap) continue;
-    if (locked.has(i)) break;
+    if (locked.has(i)) {
+      nextMainAfterSegment = i;
+      break;
+    }
     unlockedSegment.push(i);
   }
 
@@ -182,13 +183,45 @@ export function setLineStart(state: AlignmentState, lineIndex: number, targetSta
     return state;
   }
 
-  // 設定本句 start 為 validStart，保留各句原本長度，平移後續所有未鎖定行
-  for (const idx of unlockedSegment) {
-    const l = next[idx];
-    const newStart = Number(Math.max(minStart, l.start + delta).toFixed(2));
-    const newEnd = Number(Math.max(newStart + MIN_LINE_DURATION, l.end + delta).toFixed(2));
-    l.start = newStart;
-    l.end = newEnd;
+  const boundaryEnd = nextMainAfterSegment !== null ? next[nextMainAfterSegment].start : null;
+  const maxStart =
+    boundaryEnd !== null
+      ? Number((boundaryEnd - unlockedSegment.length * MIN_LINE_DURATION).toFixed(2))
+      : Number.POSITIVE_INFINITY;
+  const validStart = Math.min(maxStart, Math.max(minStart, targetStart));
+  const delta = validStart - next[lineIndex].start;
+
+  const lastIdx = unlockedSegment[unlockedSegment.length - 1];
+  const shiftedLastEnd = next[lastIdx].end + delta;
+
+  if (boundaryEnd !== null && shiftedLastEnd > boundaryEnd) {
+    // 若往後推會撞到下一個鎖定行，則在 [validStart, boundaryEnd] 內依原本長度比例壓縮分配
+    const available = Math.max(unlockedSegment.length * MIN_LINE_DURATION, boundaryEnd - validStart);
+    const extraTime = Math.max(0, available - unlockedSegment.length * MIN_LINE_DURATION);
+    const weights = unlockedSegment.map((idx) => Math.max(MIN_LINE_DURATION, next[idx].end - next[idx].start));
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+
+    let cursor = validStart;
+    unlockedSegment.forEach((idx, i) => {
+      const isLast = i === unlockedSegment.length - 1;
+      const dur = MIN_LINE_DURATION + extraTime * (weights[i] / totalWeight);
+      next[idx].start = Number(cursor.toFixed(2));
+      if (isLast) {
+        next[idx].end = Number(boundaryEnd.toFixed(2));
+      } else {
+        cursor += dur;
+        next[idx].end = Number(cursor.toFixed(2));
+      }
+    });
+  } else {
+    // 未撞到鎖定行：保留各句原本長度，平移後續所有未鎖定行
+    for (const idx of unlockedSegment) {
+      const l = next[idx];
+      const newStart = Number(Math.max(minStart, l.start + delta).toFixed(2));
+      const newEnd = Number(Math.max(newStart + MIN_LINE_DURATION, l.end + delta).toFixed(2));
+      l.start = newStart;
+      l.end = newEnd;
+    }
   }
 
   return {
@@ -233,6 +266,198 @@ export function splitLine(
     if (v < lineIndex) nextLocked.push(v);
     else if (v > lineIndex) nextLocked.push(v + 1);
   }
+
+  return {
+    lyrics: nextLyrics,
+    lockedLines: sortUnique(nextLocked),
+  };
+}
+
+export function splitLineCustom(
+  state: AlignmentState,
+  lineIndex: number,
+  leftText: string,
+  rightText: string,
+  cutTime: number,
+): AlignmentState | null {
+  const locked = new Set(state.lockedLines);
+  const line = state.lyrics[lineIndex];
+  if (!line || locked.has(lineIndex)) {
+    return null;
+  }
+
+  const left = leftText.trim();
+  const right = rightText.trim();
+  if (!left || !right) {
+    return null;
+  }
+
+  const roundedCut = Number(cutTime.toFixed(2));
+  if (
+    !Number.isFinite(roundedCut) ||
+    roundedCut < line.start + MIN_LINE_DURATION ||
+    roundedCut > line.end - MIN_LINE_DURATION
+  ) {
+    return null;
+  }
+
+  const leftLine: LyricLine = {
+    start: line.start,
+    end: roundedCut,
+    text: left,
+    ...(line.overlap ? { overlap: true } : {}),
+  };
+  const rightLine: LyricLine = {
+    start: roundedCut,
+    end: line.end,
+    text: right,
+    ...(line.overlap ? { overlap: true } : {}),
+  };
+
+  const nextLyrics = [...state.lyrics];
+  nextLyrics.splice(lineIndex, 1, leftLine, rightLine);
+
+  const nextLocked: number[] = [];
+  for (const v of state.lockedLines) {
+    if (v < lineIndex) nextLocked.push(v);
+    else if (v > lineIndex) nextLocked.push(v + 1);
+  }
+
+  return {
+    lyrics: nextLyrics,
+    lockedLines: sortUnique(nextLocked),
+  };
+}
+
+export function insertLyricLine(
+  state: AlignmentState,
+  insertIndex: number,
+  newLine: LyricLine,
+  options?: { shrinkAdjacent?: boolean },
+): AlignmentState | null {
+  const text = newLine.text.trim();
+  if (!text || insertIndex < 0 || insertIndex > state.lyrics.length) {
+    return null;
+  }
+  const start = Number(newLine.start.toFixed(2));
+  const end = Number(newLine.end.toFixed(2));
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end - start < MIN_LINE_DURATION) {
+    return null;
+  }
+
+  const line: LyricLine = {
+    start,
+    end,
+    text,
+    ...(newLine.overlap ? { overlap: true } : {}),
+  };
+
+  const locked = new Set(state.lockedLines);
+  const nextLyrics = [...state.lyrics];
+
+  if (!line.overlap && options?.shrinkAdjacent) {
+    for (let i = insertIndex - 1; i >= 0; i--) {
+      if (!nextLyrics[i].overlap) {
+        if (start < nextLyrics[i].end) {
+          if (locked.has(i) || start - nextLyrics[i].start < MIN_LINE_DURATION) return null;
+          nextLyrics[i] = { ...nextLyrics[i], end: start };
+        }
+        break;
+      }
+    }
+    for (let i = insertIndex; i < nextLyrics.length; i++) {
+      if (!nextLyrics[i].overlap) {
+        if (end > nextLyrics[i].start) {
+          if (locked.has(i) || nextLyrics[i].end - end < MIN_LINE_DURATION) return null;
+          nextLyrics[i] = { ...nextLyrics[i], start: end };
+        }
+        break;
+      }
+    }
+  }
+
+  if (!line.overlap) {
+    for (let i = insertIndex - 1; i >= 0; i--) {
+      if (!nextLyrics[i].overlap) {
+        if (start < nextLyrics[i].end) return null;
+        break;
+      }
+    }
+    for (let i = insertIndex; i < nextLyrics.length; i++) {
+      if (!nextLyrics[i].overlap) {
+        if (end > nextLyrics[i].start) return null;
+        break;
+      }
+    }
+  }
+
+  nextLyrics.splice(insertIndex, 0, line);
+
+  const nextLocked = state.lockedLines.map((v) => (v >= insertIndex ? v + 1 : v));
+
+  return {
+    lyrics: nextLyrics,
+    lockedLines: sortUnique(nextLocked),
+  };
+}
+
+export function removeLyricLine(state: AlignmentState, lineIndex: number): AlignmentState | null {
+  const locked = new Set(state.lockedLines);
+  if (state.lyrics.length <= 1 || locked.has(lineIndex) || !state.lyrics[lineIndex]) {
+    return null;
+  }
+
+  const nextLyrics = state.lyrics.filter((_, idx) => idx !== lineIndex);
+  const nextLocked = state.lockedLines
+    .filter((v) => v !== lineIndex)
+    .map((v) => (v > lineIndex ? v - 1 : v));
+
+  return {
+    lyrics: nextLyrics,
+    lockedLines: sortUnique(nextLocked),
+  };
+}
+
+export function mergeLyricLines(
+  state: AlignmentState,
+  lineIndex: number,
+  mergedText?: string,
+): AlignmentState | null {
+  const locked = new Set(state.lockedLines);
+  const first = state.lyrics[lineIndex];
+  const second = state.lyrics[lineIndex + 1];
+  if (!first || !second || locked.has(lineIndex) || locked.has(lineIndex + 1)) {
+    return null;
+  }
+  if (Boolean(first.overlap) !== Boolean(second.overlap)) {
+    return null;
+  }
+
+  const defaultText = `${first.text}\u3000${second.text}`.trim();
+  const text = (mergedText ?? defaultText).trim();
+  if (!text) {
+    return null;
+  }
+
+  const start = first.start;
+  const end = first.overlap ? Math.max(first.end, second.end) : second.end;
+  if (end - start < MIN_LINE_DURATION) {
+    return null;
+  }
+
+  const keepRomaji = Boolean(first.romaji && second.romaji && text === defaultText);
+  const mergedLine: LyricLine = {
+    start,
+    end,
+    text,
+    ...(keepRomaji ? { romaji: `${first.romaji} ${second.romaji}` } : {}),
+    ...(first.overlap ? { overlap: true } : {}),
+  };
+
+  const nextLyrics = [...state.lyrics];
+  nextLyrics.splice(lineIndex, 2, mergedLine);
+
+  const nextLocked = state.lockedLines.map((v) => (v > lineIndex + 1 ? v - 1 : v));
 
   return {
     lyrics: nextLyrics,

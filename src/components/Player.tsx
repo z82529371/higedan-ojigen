@@ -1,16 +1,22 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
-import type { ResolvedOuenPoint, SetlistEntry, Song, SongMeta } from "../types";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import type { LyricLine, ResolvedOuenPoint, SetlistEntry, Song, SongMeta } from "../types";
 import { saveSongData } from "../data/save";
+import { computeSongSnapshotHash } from "../data/snapshotHash";
 import {
   adjustLineEnd,
+  insertLyricLine,
+  mergeLyricLines,
+  removeLyricLine,
   setLineEnd,
   setLineStart,
+  splitLineCustom,
   toggleLock,
   type AlignmentState,
 } from "../lyrics/alignment";
 import { addOuenPoint, removeOuenPoint, updateOuenPoint, updateOuenPointTime } from "../lyrics/ouenEditor";
 import { activeLineIndices, currentLineIndex, shouldHandlePlaybackShortcut, useAudioPlayer } from "../time/playback";
 import { Controls } from "./Controls";
+import { LyricLineModal, type LyricLineModalState } from "./LyricLineModal";
 import { LyricsArea } from "./LyricsArea";
 import { OuenEditorPanel } from "./OuenEditorPanel";
 import { SetlistDrawer } from "./SetlistDrawer";
@@ -96,6 +102,11 @@ export function Player({
     text?: string;
   } | null>(null);
   const [ouenEditorOpen, setOuenEditorOpen] = useState(false);
+  const [lyricModal, setLyricModal] = useState<LyricLineModalState | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const expectedHashRef = useRef<string>(
+    computeSongSnapshotHash(song.lyrics, song.lockedLines ?? [], song.ouenPoints),
+  );
 
   useEffect(() => {
     setAlignment({
@@ -105,6 +116,13 @@ export function Player({
     setOuenPoints(song.ouenPoints);
     setDraftOuenRange(null);
     setOuenEditorOpen(false);
+    setLyricModal(null);
+    setSaveError(null);
+    expectedHashRef.current = computeSongSnapshotHash(
+      song.lyrics,
+      song.lockedLines ?? [],
+      song.ouenPoints,
+    );
   }, [song.lyrics, song.lockedLines, song.ouenPoints]);
 
   const lockedSet = useMemo(() => new Set(alignment.lockedLines), [alignment.lockedLines]);
@@ -119,9 +137,20 @@ export function Player({
 
   const persist = useCallback(
     (next: AlignmentState, nextOuen: readonly ResolvedOuenPoint[] = ouenPoints) => {
-      saveSongData(song.id, next.lyrics, next.lockedLines, nextOuen).catch((err) =>
-        console.error("Save error:", err),
-      );
+      saveSongData(song.id, next.lyrics, next.lockedLines, nextOuen, expectedHashRef.current)
+        .then((nextHash) => {
+          if (nextHash) {
+            expectedHashRef.current = nextHash;
+          } else {
+            expectedHashRef.current = computeSongSnapshotHash(next.lyrics, next.lockedLines, nextOuen);
+          }
+          setSaveError(null);
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error("Save error:", err);
+          setSaveError(msg);
+        });
     },
     [song.id, ouenPoints],
   );
@@ -148,9 +177,14 @@ export function Player({
         .filter((a): a is Extract<ResolvedOuenPoint["actions"][number], { type: "chorus" }> => a.type === "chorus" && Boolean(a.text))
         .map((a) => a.text!);
       if (appendToLyric && chorusParts.length > 0) {
-        const targetIdx = nextAlignment.lyrics.findIndex(
-          (l) => l.start < point.end && l.end > point.start && chorusParts.some((p) => !l.text.includes(p)),
-        );
+        const targetIdx =
+          editedLyric &&
+          nextAlignment.lyrics[editedLyric.lineIndex] &&
+          chorusParts.some((p) => !nextAlignment.lyrics[editedLyric.lineIndex].text.includes(p))
+            ? editedLyric.lineIndex
+            : nextAlignment.lyrics.findIndex(
+                (l) => l.start < point.end && l.end > point.start && chorusParts.some((p) => !l.text.includes(p)),
+              );
         if (targetIdx >= 0) {
           const updatedLyrics = nextAlignment.lyrics.map((l, idx) =>
             idx === targetIdx ? { ...l, text: insertChorusEchoes(l.text, chorusParts) } : l,
@@ -236,9 +270,14 @@ export function Player({
         .filter((a): a is Extract<ResolvedOuenPoint["actions"][number], { type: "chorus" }> => a.type === "chorus" && Boolean(a.text))
         .map((a) => a.text!);
       if (appendToLyric && chorusParts.length > 0) {
-        const targetIdx = nextAlignment.lyrics.findIndex(
-          (l) => l.start < updated.end && l.end > updated.start && chorusParts.some((p) => !l.text.includes(p)),
-        );
+        const targetIdx =
+          editedLyric &&
+          nextAlignment.lyrics[editedLyric.lineIndex] &&
+          chorusParts.some((p) => !nextAlignment.lyrics[editedLyric.lineIndex].text.includes(p))
+            ? editedLyric.lineIndex
+            : nextAlignment.lyrics.findIndex(
+                (l) => l.start < updated.end && l.end > updated.start && chorusParts.some((p) => !l.text.includes(p)),
+              );
         if (targetIdx >= 0) {
           const updatedLyrics = nextAlignment.lyrics.map((l, idx) =>
             idx === targetIdx ? { ...l, text: insertChorusEchoes(l.text, chorusParts) } : l,
@@ -292,6 +331,160 @@ export function Player({
         setAlignment(next);
         persist(next);
       }
+    },
+    [alignment, persist],
+  );
+
+  const handleOpenSplitModal = useCallback(
+    (lineIndex: number) => {
+      const line = alignment.lyrics[lineIndex];
+      if (!line) return;
+      setLyricModal({ mode: "split", lineIndex, line });
+    },
+    [alignment.lyrics],
+  );
+
+  const handleOpenMergeModal = useCallback(
+    (lineIndex: number) => {
+      const firstLine = alignment.lyrics[lineIndex];
+      const secondLine = alignment.lyrics[lineIndex + 1];
+      if (!firstLine || !secondLine) return;
+      setLyricModal({ mode: "merge", lineIndex, firstLine, secondLine });
+    },
+    [alignment.lyrics],
+  );
+
+  const handleOpenInsertModal = useCallback(
+    (anchorIndex: number, defaultPosition: "before" | "after" = "after") => {
+      const anchor = alignment.lyrics[anchorIndex];
+      if (!anchor) return;
+      const prev = alignment.lyrics[anchorIndex - 1];
+      const nextLine = alignment.lyrics[anchorIndex + 1];
+
+      const beforeStart = prev
+        ? prev.end
+        : anchor.start > 0.6
+          ? 0.5
+          : 0;
+      const beforeEnd =
+        anchor.start - beforeStart >= 0.1 ? anchor.start : Number((beforeStart + 3).toFixed(2));
+
+      const afterStart = anchor.end;
+      const afterEnd =
+        nextLine && nextLine.start - afterStart >= 0.1
+          ? nextLine.start
+          : Number((afterStart + 3).toFixed(2));
+
+      let prevMainIdx = -1;
+      for (let i = anchorIndex - 1; i >= 0; i--) {
+        if (!alignment.lyrics[i].overlap) {
+          prevMainIdx = i;
+          break;
+        }
+      }
+      let nextMainIdx = -1;
+      for (let i = anchorIndex + 1; i < alignment.lyrics.length; i++) {
+        if (!alignment.lyrics[i].overlap) {
+          nextMainIdx = i;
+          break;
+        }
+      }
+      const prevMain = prevMainIdx >= 0 ? alignment.lyrics[prevMainIdx] : undefined;
+      const nextMain = nextMainIdx >= 0 ? alignment.lyrics[nextMainIdx] : undefined;
+
+      const hasBeforeGap = prevMain ? anchor.start - prevMain.end >= 0.1 : anchor.start >= 0.1;
+      const hasAfterGap = nextMain ? nextMain.start - anchor.end >= 0.1 : true;
+
+      setLyricModal({
+        mode: "insert",
+        anchorIndex,
+        anchorText: anchor.text,
+        anchorRange: { start: anchor.start, end: anchor.end },
+        beforeRange: { start: Number(beforeStart.toFixed(2)), end: Number(beforeEnd.toFixed(2)) },
+        afterRange: { start: Number(afterStart.toFixed(2)), end: Number(afterEnd.toFixed(2)) },
+        hasBeforeGap,
+        hasAfterGap,
+        prevNeighbor: prevMain
+          ? {
+              text: prevMain.text,
+              start: prevMain.start,
+              end: prevMain.end,
+              canAllocate: !lockedSet.has(prevMainIdx) && anchor.start - prevMain.start >= 0.2,
+            }
+          : undefined,
+        nextNeighbor: nextMain
+          ? {
+              text: nextMain.text,
+              start: nextMain.start,
+              end: nextMain.end,
+              canAllocate: !lockedSet.has(nextMainIdx) && nextMain.end - anchor.end >= 0.2,
+            }
+          : undefined,
+        defaultPosition,
+      });
+    },
+    [alignment.lyrics, lockedSet],
+  );
+
+  const handleConfirmSplit = useCallback(
+    (lineIndex: number, leftText: string, rightText: string, cutTime: number): string | null => {
+      const next = splitLineCustom(alignment, lineIndex, leftText, rightText, cutTime);
+      if (!next) {
+        return "切分失敗：請確認兩行文字皆非空白，且切分時間在原句開始與結束之間（至少各留 0.1 秒）";
+      }
+      setAlignment(next);
+      persist(next);
+      return null;
+    },
+    [alignment, persist],
+  );
+
+  const handleConfirmMerge = useCallback(
+    (lineIndex: number, mergedText: string): string | null => {
+      const next = mergeLyricLines(alignment, lineIndex, mergedText);
+      if (!next) {
+        return "合併失敗：請確認兩行皆未鎖定、重疊屬性一致，且合併後文字非空白";
+      }
+      setAlignment(next);
+      persist(next);
+      return null;
+    },
+    [alignment, persist],
+  );
+
+  const handleConfirmInsert = useCallback(
+    (insertIndex: number, line: LyricLine, shrinkAdjacent?: boolean): string | null => {
+      const next = insertLyricLine(
+        alignment,
+        insertIndex,
+        line,
+        shrinkAdjacent ? { shrinkAdjacent: true } : undefined,
+      );
+      if (!next) {
+        return "新增失敗：請確認歌詞非空白、結束時間大於開始時間至少 0.1 秒，且未與前後主線歌詞重疊";
+      }
+      setAlignment(next);
+      persist(next);
+      return null;
+    },
+    [alignment, persist],
+  );
+
+  const handleRequestRemoveLine = useCallback(
+    (lineIndex: number) => {
+      const target = alignment.lyrics[lineIndex];
+      if (!target) return;
+      setLyricModal({ mode: "confirm-delete", lineIndex, line: target });
+    },
+    [alignment.lyrics],
+  );
+
+  const handleConfirmDelete = useCallback(
+    (lineIndex: number) => {
+      const next = removeLyricLine(alignment, lineIndex);
+      if (!next) return;
+      setAlignment(next);
+      persist(next);
     },
     [alignment, persist],
   );
@@ -464,16 +657,26 @@ export function Player({
             <span>
               快捷鍵：<code>E</code> 以目前時間設為本句結尾　<code>L</code> 鎖定／解鎖本句　<code>[</code> / <code>]</code> 結尾 ±0.1s
             </span>
-            <button
-              type="button"
-              className="dev-btn dev-btn-stamp"
-              onClick={() => {
-                setDraftOuenRange(null);
-                setOuenEditorOpen(true);
-              }}
-            >
-              應援點（{ouenPoints.length}）
-            </button>
+            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+              <button
+                type="button"
+                className="dev-btn dev-btn-stamp"
+                onClick={() => {
+                  setDraftOuenRange(null);
+                  setOuenEditorOpen(true);
+                }}
+              >
+                應援點（{ouenPoints.length}）
+              </button>
+              <button
+                type="button"
+                className="dev-btn"
+                title="在第一句之前插入前奏歌詞行"
+                onClick={() => handleOpenInsertModal(0, "before")}
+              >
+                + 前奏行
+              </button>
+            </div>
           </div>
         )}
         {(ouenPoints.length > 0 || meta.youtubeId || meta.spotifyTrackId) && (
@@ -525,6 +728,11 @@ export function Player({
       </div>
 
       <div className="song-sheet-body">
+      {saveError && (
+        <div className="ouen-editor-error" role="alert" style={{ marginBottom: "12px" }}>
+          {saveError}
+        </div>
+      )}
       {song.note && (
         <div className="mobile-sheet-intro">
           <p className="song-note">{song.note}</p>
@@ -574,6 +782,10 @@ export function Player({
         onSetLineStart={devMode ? handleSetLineStart : undefined}
         onSetLineEnd={devMode ? handleSetLineEnd : undefined}
         onQuickAddOuen={devMode ? handleQuickAddOuenForLine : undefined}
+        onOpenSplitModal={devMode ? handleOpenSplitModal : undefined}
+        onOpenMergeModal={devMode ? handleOpenMergeModal : undefined}
+        onOpenInsertModal={devMode ? handleOpenInsertModal : undefined}
+        onRemoveLine={devMode ? handleRequestRemoveLine : undefined}
         lockedLines={lockedSet}
         onToggleLock={devMode ? handleToggleLock : undefined}
         onToggleOverlap={devMode ? handleToggleOverlap : undefined}
@@ -632,23 +844,34 @@ export function Player({
       />
 
       {devMode && (
-        <OuenEditorPanel
-          open={ouenEditorOpen}
-          ouenPoints={ouenPoints}
-          gestures={gestures}
-          currentTime={currentTime}
-          draftRange={draftOuenRange}
-          onClose={() => setOuenEditorOpen(false)}
-          onAddOuen={handleAddOuen}
-          onRemoveOuen={handleRemoveOuen}
-          onUpdateOuen={handleUpdateOuen}
-          onUpdateOuenTime={handleUpdateOuenTime}
-          onUpdateLyricText={handleUpdateLyricText}
-          onSeek={(t) => {
-            seekTo(t);
-            setOuenEditorOpen(false);
-          }}
-        />
+        <>
+          <OuenEditorPanel
+            open={ouenEditorOpen}
+            ouenPoints={ouenPoints}
+            gestures={gestures}
+            currentTime={currentTime}
+            draftRange={draftOuenRange}
+            onClose={() => setOuenEditorOpen(false)}
+            onAddOuen={handleAddOuen}
+            onRemoveOuen={handleRemoveOuen}
+            onUpdateOuen={handleUpdateOuen}
+            onUpdateOuenTime={handleUpdateOuenTime}
+            onUpdateLyricText={handleUpdateLyricText}
+            onSeek={(t) => {
+              seekTo(t);
+              setOuenEditorOpen(false);
+            }}
+          />
+          <LyricLineModal
+            modal={lyricModal}
+            currentTime={currentTime}
+            onClose={() => setLyricModal(null)}
+            onConfirmSplit={handleConfirmSplit}
+            onConfirmMerge={handleConfirmMerge}
+            onConfirmInsert={handleConfirmInsert}
+            onConfirmDelete={handleConfirmDelete}
+          />
+        </>
       )}
     </div>
   );

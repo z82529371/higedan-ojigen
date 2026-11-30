@@ -21,6 +21,10 @@ interface LyricsAreaProps {
   onSetLineStart?: (lineIndex: number, targetStart: number) => void;
   onSetLineEnd?: (lineIndex: number, targetEnd: number) => void;
   onQuickAddOuen?: (lineIndex: number) => void;
+  onOpenSplitModal?: (lineIndex: number) => void;
+  onOpenMergeModal?: (lineIndex: number) => void;
+  onOpenInsertModal?: (insertIndex: number) => void;
+  onRemoveLine?: (lineIndex: number) => void;
   lockedLines?: Set<number>;
   onToggleLock?: (lineIndex: number) => void;
   onToggleOverlap?: (lineIndex: number) => void;
@@ -141,6 +145,12 @@ interface DevLineToolbarProps {
   onSetLineStart?: (lineIndex: number, targetStart: number) => void;
   onSetLineEnd?: (lineIndex: number, targetEnd: number) => void;
   onQuickAddOuen?: (lineIndex: number) => void;
+  onOpenSplitModal?: (lineIndex: number) => void;
+  onOpenMergeModal?: (lineIndex: number) => void;
+  canMergeNext?: boolean;
+  onOpenInsertModal?: (insertIndex: number) => void;
+  onRemoveLine?: (lineIndex: number) => void;
+  canRemoveLine?: boolean;
   hasOuen?: boolean;
 }
 
@@ -155,6 +165,12 @@ function DevLineToolbar({
   onSetLineStart,
   onSetLineEnd,
   onQuickAddOuen,
+  onOpenSplitModal,
+  onOpenMergeModal,
+  canMergeNext,
+  onOpenInsertModal,
+  onRemoveLine,
+  canRemoveLine,
   hasOuen,
 }: DevLineToolbarProps) {
   return (
@@ -248,6 +264,50 @@ function DevLineToolbar({
               {line.overlap ? "✓ 重疊" : "重疊"}
             </button>
           )}
+          {onOpenSplitModal && (
+            <button
+              type="button"
+              className="dev-btn"
+              title="切分這行歌詞為兩行"
+              aria-label="切分這行歌詞為兩行"
+              onClick={() => onOpenSplitModal(lineIndex)}
+            >
+              ✂
+            </button>
+          )}
+          {onOpenMergeModal && canMergeNext && (
+            <button
+              type="button"
+              className="dev-btn"
+              title="與下一行合併為一行"
+              aria-label="與下一行合併為一行"
+              onClick={() => onOpenMergeModal(lineIndex)}
+            >
+              ⇵
+            </button>
+          )}
+          {onOpenInsertModal && (
+            <button
+              type="button"
+              className="dev-btn"
+              title="在這行之前或之後新增一行歌詞（可設為重疊副唱）"
+              aria-label="在此行前後新增歌詞"
+              onClick={() => onOpenInsertModal(lineIndex)}
+            >
+              ＋
+            </button>
+          )}
+          {onRemoveLine && canRemoveLine && (
+            <button
+              type="button"
+              className="dev-btn"
+              title="刪除此行歌詞"
+              aria-label="刪除此行歌詞"
+              onClick={() => onRemoveLine(lineIndex)}
+            >
+              🗑
+            </button>
+          )}
         </>
       )}
     </span>
@@ -266,6 +326,10 @@ export const LyricsArea = memo(function LyricsArea({
   onSetLineStart,
   onSetLineEnd,
   onQuickAddOuen,
+  onOpenSplitModal,
+  onOpenMergeModal,
+  onOpenInsertModal,
+  onRemoveLine,
   lockedLines,
   onToggleLock,
   onToggleOverlap,
@@ -360,6 +424,12 @@ export const LyricsArea = memo(function LyricsArea({
                     onSetLineStart={onSetLineStart}
                     onSetLineEnd={onSetLineEnd}
                     onQuickAddOuen={onQuickAddOuen}
+                    onOpenSplitModal={onOpenSplitModal}
+                    onOpenMergeModal={onOpenMergeModal}
+                    canMergeNext={item.lineIndex + 1 < lyrics.length}
+                    onOpenInsertModal={onOpenInsertModal}
+                    onRemoveLine={onRemoveLine}
+                    canRemoveLine={lyrics.length > 1}
                     hasOuen={item.actionTypes.length > 0 || item.markers.length > 0}
                   />
                 )}
