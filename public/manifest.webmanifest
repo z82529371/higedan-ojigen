@@ -1,0 +1,36 @@
+{
+  "name": "Official髭男dism 應援練習",
+  "short_name": "髭男應援",
+  "description": "Official髭男dism 同步應援歌詞工具：標示合唱、手勢與拍手段落，支援卡拉OK模式與完整歌詞閱讀。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eeecdf",
+  "theme_color": "#d19f00",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

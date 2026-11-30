@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { loadAppData, probeAllAudio, type AppData } from "./data/load";
 import { Player } from "./components/Player";
 import { SongList } from "./components/SongList";
+import { UpdatePrompt } from "./components/UpdatePrompt";
 import { useRouteState } from "./routing";
 
 export default function App() {
@@ -135,38 +136,44 @@ export default function App() {
   if (selected) {
     const index = data.songs.findIndex((s) => s.meta.id === selectedId);
     return (
-      <Player
-        key={selected.song.id}
-        song={selected.song}
-        meta={selected.meta}
-        gestures={data.gestures}
-        devMode={devMode}
-        onToggleDevMode={toggleDevMode}
-        audioMissing={selected.audioMissing}
-        songList={data.songs.map(({ meta, audioMissing: missing }) => ({
-          id: meta.id,
-          title: meta.title,
-          alias: meta.alias,
-          coverUrl: meta.coverUrl,
-          themeColor: meta.themeColor,
-          themeInk: meta.themeInk,
-          audioMissing: missing,
-        }))}
-        onPrev={index > 0 ? () => navigateSong(data.songs[index - 1].meta.id) : undefined}
-        onNext={index < data.songs.length - 1 ? () => navigateSong(data.songs[index + 1].meta.id) : undefined}
-        onSelectSong={(id) => navigateSong(id)}
-        onBack={() => navigateSong(null)}
-      />
+      <>
+        <Player
+          key={selected.song.id}
+          song={selected.song}
+          meta={selected.meta}
+          gestures={data.gestures}
+          devMode={devMode}
+          onToggleDevMode={toggleDevMode}
+          audioMissing={selected.audioMissing}
+          songList={data.songs.map(({ meta, audioMissing: missing }) => ({
+            id: meta.id,
+            title: meta.title,
+            alias: meta.alias,
+            coverUrl: meta.coverUrl,
+            themeColor: meta.themeColor,
+            themeInk: meta.themeInk,
+            audioMissing: missing,
+          }))}
+          onPrev={index > 0 ? () => navigateSong(data.songs[index - 1].meta.id) : undefined}
+          onNext={index < data.songs.length - 1 ? () => navigateSong(data.songs[index + 1].meta.id) : undefined}
+          onSelectSong={(id) => navigateSong(id)}
+          onBack={() => navigateSong(null)}
+        />
+        <UpdatePrompt />
+      </>
     );
   }
 
   return (
-    <SongList
-      songs={data.songs}
-      devMode={devMode}
-      lastSelectedId={lastSongId}
-      onToggleDevMode={toggleDevMode}
-      onSelect={(id) => navigateSong(id)}
-    />
+    <>
+      <SongList
+        songs={data.songs}
+        devMode={devMode}
+        lastSelectedId={lastSongId}
+        onToggleDevMode={toggleDevMode}
+        onSelect={(id) => navigateSong(id)}
+      />
+      <UpdatePrompt />
+    </>
   );
 }
