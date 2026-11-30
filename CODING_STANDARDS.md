@@ -1,0 +1,17 @@
+# Coding Standards
+
+Judgement-call conventions for `higedan-ojigen` (checked during review). Domain rules live in [`CONTEXT.md`](./CONTEXT.md).
+
+## UI & Styling
+
+- **Custom modals only**: Use `.ouen-editor-panel.ouen-modal` (see `src/components/LyricLineModal.tsx` and `src/components/OuenEditorPanel.tsx`) for all confirmations, prompts, and forms. Replace browser-native `window.alert`, `window.confirm`, and `window.prompt` with themed modals.
+- **Reuse ticket design tokens**: Use existing CSS variables (`--bg`, `--surface`, `--brand`, `--brand-ink`, `--border-strong`, `--radius`) in `src/index.css` instead of hardcoding new hex palettes or rounded pill styles for dev modals.
+- **Input sizing inside flex-column modals**: `.ouen-text-input` sets `flex: 1 1 180px` for horizontal toolbars; any vertical modal container must override `flex: none; width: 100%;` so single-line `<input>` elements keep normal height.
+- **Clean user-facing copy**: Keep dev-mode labels and checkboxes in plain Traditional Chinese without raw markdown backticks or internal field names.
+
+## Timeline & Data Invariants
+
+- **Never produce invalid song data**: Every mutation in `src/lyrics/alignment.ts` must keep non-`overlap` lines strictly non-overlapping and non-negative so the output passes `parseSong` in `src/data/validate.ts`.
+- **Overlap (`overlap: true`) ouen isolation**: In `src/lyrics/projection.ts`, an `ouenPoint` whose range matches an `overlap: true` line attaches only to that line without leaking to surrounding main lines; main-line `ouenPoints` skip `overlap: true` lines.
+- **Conflict-safe persistence**: Dev-mode saves (`src/data/save.ts` → `vite.config.ts`) send `expectedHash` so external edits to `public/data/*.json` trigger `409 Conflict` instead of silent overwrite.
+- **Full-width space for Japanese phrase merges**: When joining lyric lines (e.g. `mergeLyricLines` and `LyricLineModal`), default to full-width space (`\u3000`) rather than half-width `" "` to match `public/data/*.json`.
