@@ -290,6 +290,34 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
     const merged = mergeLyricLines(removed!, 0);
     expect(merged).not.toBeNull();
     assertValid(merged!);
+
+    const overlap: AlignmentState = {
+      lyrics: [
+        { start: 0, end: 2, text: "main" },
+        { start: 1, end: 3, text: "(aside)", overlap: true },
+        { start: 2, end: 4, text: "next" },
+      ],
+      lockedLines: [],
+    };
+    assertValid(overlap);
+    assertValid(setLineEnd(overlap, 2, 3.5, 10));
+
+    const overlapSplit = splitLineCustom(overlap, 1, "(aside)", "still aside", 1.8);
+    expect(overlapSplit).not.toBeNull();
+    assertValid(overlapSplit!);
+
+    const overlapInsert = insertLyricLine(overlap, 2, {
+      start: 2,
+      end: 3.5,
+      text: "(new)",
+      overlap: true,
+    });
+    expect(overlapInsert).not.toBeNull();
+    assertValid(overlapInsert!);
+
+    const overlapRemoved = removeLyricLine(overlap, 1);
+    expect(overlapRemoved).not.toBeNull();
+    assertValid(overlapRemoved!);
   });
 });
 
