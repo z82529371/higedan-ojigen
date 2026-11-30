@@ -50,6 +50,14 @@ App 不內含也不散佈有版權的音檔。請自行準備對應歌曲音檔�
 
 目前以 **Cloudflare Workers** 靜態資源方式部署（設定見 [`wrangler.jsonc`](wrangler.jsonc)，SPA fallback 由 `not_found_handling` 處理）。執行 `pnpm run build` 後以 `npx wrangler deploy` 上傳 `dist/`；GitHub Pages 自動部署已移除。
 
+Workers 靜態資源不支援 HTTP Range，會讓音檔無法 seek（點歌詞跳回 0 秒），因此 `/audio/*` 由 [`src/worker.ts`](src/worker.ts) 以 `run_worker_first` 接手並回 `206 Partial Content`（見 [ADR 0019](docs/adr/0019-audio-range-worker.md)）。部署後可這樣驗證：
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Range: bytes=0-1' https://higedan-ojigen.higedan-live.workers.dev/audio/sweet-tweet.m4a
+```
+
+預期輸出 `206`；若得到 `200`，表示音檔又回到不支援 range 的路徑。
+
 ## 延伸閱讀
 
 - 領域詞彙與系統規格：[CONTEXT.md](CONTEXT.md)
