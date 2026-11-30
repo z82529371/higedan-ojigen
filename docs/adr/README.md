@@ -23,4 +23,3 @@ Index of the decisions in this folder. Update the **Status** column when a decis
 | [0017](0017-cloudflare-workers-deployment.md) | 部署平台遷移至 Cloudflare Workers 靜態資源 | Active |
 | [0018](0018-conflict-safe-dev-saves.md) | 開發模式存檔的衝突偵測（`expectedHash` 與 409） | Active |
 | [0019](0019-audio-range-worker.md) | 以 Worker 回應音檔 Range 請求 | Active |
-| [0019](0019-audio-range-worker.md) | 以 Worker 回應音檔 Range 請求（`/audio/*` → 206） | Active |
