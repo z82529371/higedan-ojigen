@@ -1,33 +1,27 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { LoadedSong } from "../data/load";
-import type { SetlistMode, UserPreferences } from "../data/preferences";
+import type { UserPreferences } from "../data/preferences";
 
 interface SongListProps {
   songs: LoadedSong[];
   devMode: boolean;
   lastSelectedId?: string | null;
   prefs?: UserPreferences;
-  onTogglePracticed?: (id: string) => void;
   onToggleMySetlist?: (id: string) => void;
-  onMoveMySetlist?: (id: string, direction: -1 | 1) => void;
-  onSetSetlistMode?: (mode: SetlistMode) => void;
   onOpenGuide?: () => void;
   onToggleDevMode: () => void;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, fromMySetlist?: boolean) => void;
 }
 
 type DevFilter = "all" | "wip" | "done";
-type FanFilter = "all" | "ouen" | "my" | "practiced";
+type FanFilter = "all" | "ouen" | "my";
 
 export function SongList({
   songs,
   devMode,
   lastSelectedId,
   prefs,
-  onTogglePracticed,
   onToggleMySetlist,
-  onMoveMySetlist,
-  onSetSetlistMode,
   onOpenGuide,
   onToggleDevMode,
   onSelect,
@@ -100,18 +94,12 @@ export function SongList({
     return { emptyCount, doneCount, wipCount };
   }, [devMode, songs]);
 
-  const practicedSet = useMemo(() => new Set(prefs?.practicedIds ?? []), [prefs?.practicedIds]);
   const mySetlistIds = useMemo(() => prefs?.mySetlistIds ?? [], [prefs?.mySetlistIds]);
   const mySetlistSet = useMemo(() => new Set(mySetlistIds), [mySetlistIds]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let base: LoadedSong[] = songs;
-    if (!devMode && fanFilter === "my" && prefs) {
-      const byId = new Map(songs.map((s) => [s.meta.id, s]));
-      base = mySetlistIds.map((id) => byId.get(id)).filter((s): s is LoadedSong => Boolean(s));
-    }
-    return base.filter(({ meta, song }) => {
+    return songs.filter(({ meta, song }) => {
       if (q) {
         const matchTitle = meta.title.toLowerCase().includes(q);
         const matchAlias = meta.alias?.toLowerCase().includes(q) ?? false;
@@ -119,7 +107,7 @@ export function SongList({
       }
       if (!devMode) {
         if (fanFilter === "ouen" && song.ouenPoints.length === 0) return false;
-        if (fanFilter === "practiced" && !practicedSet.has(meta.id)) return false;
+        if (fanFilter === "my" && !mySetlistSet.has(meta.id)) return false;
       }
       if (devMode && devFilter !== "all") {
         const total = song.lyrics.length;
@@ -130,7 +118,7 @@ export function SongList({
       }
       return true;
     });
-  }, [songs, query, devMode, devFilter, fanFilter, prefs, mySetlistIds, practicedSet]);
+  }, [songs, query, devMode, devFilter, fanFilter, mySetlistSet]);
 
   const isFiltering =
     query.trim().length > 0 ||
@@ -173,20 +161,51 @@ export function SongList({
               )}
               <button
                 type="button"
-                className="random-song-btn"
+                className="random-song-btn header-icon-btn"
                 onClick={handleRandomPick}
                 disabled={songs.length === 0}
+                aria-label="隨機一首"
                 title="隨機挑選一首歌曲開始練習"
               >
-                隨機一首
+                <svg className="header-btn-svg" viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M2.5 4.5h2.3l2.2 2.7M9 9.3l2.2 2.2h2.3M13.5 4.5h-2.3L5.2 11.5H2.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M11.8 2.8l1.9 1.7-1.9 1.7M11.8 9.8l1.9 1.7-1.9 1.7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </button>
               {import.meta.env.DEV && (
                 <button
                   type="button"
-                  className={`dev-toggle-btn${devMode ? " active" : ""}`}
+                  className={`dev-toggle-btn header-icon-btn${devMode ? " active" : ""}`}
                   onClick={onToggleDevMode}
+                  aria-pressed={devMode}
+                  aria-label={devMode ? "對齊模式：開" : "對齊模式"}
+                  title={devMode ? "對齊模式：開" : "對齊模式"}
                 >
-                  {devMode ? "對齊模式：開" : "對齊模式"}
+                  <svg className="header-btn-svg" viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                      d="M3 4h10M3 8h10M3 12h10"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="6" cy="4" r="1.5" fill="currentColor" />
+                    <circle cx="10.5" cy="8" r="1.5" fill="currentColor" />
+                    <circle cx="7.5" cy="12" r="1.5" fill="currentColor" />
+                  </svg>
                 </button>
               )}
             </div>
@@ -213,36 +232,30 @@ export function SongList({
             <div className="setlist-ledger-actions">
               {!devMode && (
                 <div className="dev-filter-pills" role="group" aria-label="歌單篩選">
-                  {(
-                    [
-                      ["all", "全部"],
-                      ["ouen", "有應援"],
-                      ["my", `我的歌單(${mySetlistIds.length})`],
-                      ["practiced", `已練熟(${practicedSet.size})`],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className={`dev-filter-pill${fanFilter === key ? " active" : ""}`}
-                      onClick={() => setFanFilter(key)}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    className={`dev-filter-pill${fanFilter === "all" ? " active" : ""}`}
+                    onClick={() => setFanFilter("all")}
+                  >
+                    全部
+                  </button>
+                  <button
+                    type="button"
+                    className={`dev-filter-pill${fanFilter === "ouen" ? " active" : ""}`}
+                    onClick={() => setFanFilter("ouen")}
+                  >
+                    有應援
+                  </button>
+                  <button
+                    type="button"
+                    className={`dev-filter-pill${fanFilter === "my" ? " active" : ""}`}
+                    onClick={() => setFanFilter("my")}
+                    aria-label={`我的歌單 (${mySetlistIds.length})`}
+                    title="只看我的歌單"
+                  >
+                    ★ {mySetlistIds.length}
+                  </button>
                 </div>
-              )}
-              {!devMode && mySetlistIds.length > 0 && onSetSetlistMode && (
-                <button
-                  type="button"
-                  className={`dev-filter-pill${prefs?.activeSetlistMode === "my" ? " active" : ""}`}
-                  onClick={() =>
-                    onSetSetlistMode(prefs?.activeSetlistMode === "my" ? "default" : "my")
-                  }
-                  title="切換上一首／下一首與曲目抽屜所使用的歌單順序"
-                >
-                  {prefs?.activeSetlistMode === "my" ? "播放順序：我的歌單" : "播放順序：預設"}
-                </button>
               )}
               {devMode && (
                 <div className="dev-filter-pills" role="group" aria-label="對齊狀態篩選">
@@ -283,16 +296,18 @@ export function SongList({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="song-empty-slip">找不到符合條件的歌曲。</div>
+        <div className="song-empty-slip">
+          {!devMode && fanFilter === "my" && mySetlistIds.length === 0
+            ? "尚未收藏曲目，點擊歌曲右側 ☆ 即可加入我的歌單。"
+            : "找不到符合條件的歌曲。"}
+        </div>
       ) : (
         <div className="song-list">
           {filtered.map(({ meta, song, audioMissing }, i) => {
             const total = song.lyrics.length;
             const locked = song.lockedLines?.length ?? 0;
             const pct = total > 0 ? Math.round((locked / total) * 100) : 0;
-            const isPracticed = practicedSet.has(meta.id);
             const inMySetlist = mySetlistSet.has(meta.id);
-            const myIndex = fanFilter === "my" ? mySetlistIds.indexOf(meta.id) : -1;
 
             return (
               <div
@@ -309,7 +324,7 @@ export function SongList({
                   type="button"
                   data-song-id={meta.id}
                   className="song-item"
-                  onClick={() => onSelect(meta.id)}
+                  onClick={() => onSelect(meta.id, !devMode && fanFilter === "my")}
                 >
                   <span className="song-accent-bar" aria-hidden="true" />
                   <span className="song-number">{String(i + 1).padStart(2, "0")}</span>
@@ -356,56 +371,18 @@ export function SongList({
                     )}
                   </span>
                 </button>
-                {!devMode && (onTogglePracticed || onToggleMySetlist) && (
+                {!devMode && onToggleMySetlist && (
                   <div className="song-item-actions">
-                    {fanFilter === "my" && onMoveMySetlist && myIndex >= 0 && (
-                      <>
-                        <button
-                          type="button"
-                          className="song-row-action-btn"
-                          disabled={myIndex === 0}
-                          onClick={() => onMoveMySetlist(meta.id, -1)}
-                          aria-label={`上移 ${meta.title}`}
-                          title="上移"
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          className="song-row-action-btn"
-                          disabled={myIndex === mySetlistIds.length - 1}
-                          onClick={() => onMoveMySetlist(meta.id, 1)}
-                          aria-label={`下移 ${meta.title}`}
-                          title="下移"
-                        >
-                          ↓
-                        </button>
-                      </>
-                    )}
-                    {onTogglePracticed && (
-                      <button
-                        type="button"
-                        className={`song-row-action-btn${isPracticed ? " active" : ""}`}
-                        aria-pressed={isPracticed}
-                        onClick={() => onTogglePracticed(meta.id)}
-                        aria-label={isPracticed ? `取消已練熟 ${meta.title}` : `標記已練熟 ${meta.title}`}
-                        title={isPracticed ? "已練熟（點擊取消）" : "標記已練熟"}
-                      >
-                        ✓
-                      </button>
-                    )}
-                    {onToggleMySetlist && (
-                      <button
-                        type="button"
-                        className={`song-row-action-btn${inMySetlist ? " active" : ""}`}
-                        aria-pressed={inMySetlist}
-                        onClick={() => onToggleMySetlist(meta.id)}
-                        aria-label={inMySetlist ? `從我的歌單移除 ${meta.title}` : `加入我的歌單 ${meta.title}`}
-                        title={inMySetlist ? "已加入我的歌單（點擊移除）" : "加入我的歌單"}
-                      >
-                        {inMySetlist ? "★" : "☆"}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className={`song-row-action-btn${inMySetlist ? " active" : ""}`}
+                      aria-pressed={inMySetlist}
+                      onClick={() => onToggleMySetlist(meta.id)}
+                      aria-label={inMySetlist ? `從我的歌單移除 ${meta.title}` : `加入我的歌單 ${meta.title}`}
+                      title={inMySetlist ? "已加入我的歌單（點擊移除）" : "加入我的歌單"}
+                    >
+                      {inMySetlist ? "★" : "☆"}
+                    </button>
                   </div>
                 )}
               </div>

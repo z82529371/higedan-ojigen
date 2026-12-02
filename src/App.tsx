@@ -1,13 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { loadAppData, probeAllAudio, type AppData } from "./data/load";
 import {
   loadPreferences,
-  moveMySetlistId,
-  resolveOrderedSongs,
   savePreferences,
   toggleMySetlistId,
-  togglePracticedId,
-  type SetlistMode,
   type UserPreferences,
 } from "./data/preferences";
 import { GuideModal } from "./components/GuideModal";
@@ -23,6 +19,7 @@ export default function App() {
   const [lastSongId, setLastSongId] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
   const [guideOpen, setGuideOpen] = useState(() => !loadPreferences().hasSeenGuide);
+  const [playFromMySetlist, setPlayFromMySetlist] = useState(false);
   const initialSelectedIdRef = useRef(selectedId);
 
   const updatePrefs = useCallback((updater: (prev: UserPreferences) => UserPreferences) => {
@@ -38,33 +35,9 @@ export default function App() {
     updatePrefs((prev) => (prev.hasSeenGuide ? prev : { ...prev, hasSeenGuide: true }));
   }, [updatePrefs]);
 
-  const handleTogglePracticed = useCallback(
-    (songId: string) => updatePrefs((prev) => togglePracticedId(prev, songId)),
-    [updatePrefs],
-  );
-
   const handleToggleMySetlist = useCallback(
     (songId: string) => updatePrefs((prev) => toggleMySetlistId(prev, songId)),
     [updatePrefs],
-  );
-
-  const handleMoveMySetlist = useCallback(
-    (songId: string, direction: -1 | 1) => updatePrefs((prev) => moveMySetlistId(prev, songId, direction)),
-    [updatePrefs],
-  );
-
-  const handleSetSetlistMode = useCallback(
-    (mode: SetlistMode) =>
-      updatePrefs((prev) => ({
-        ...prev,
-        activeSetlistMode: mode === "my" && prev.mySetlistIds.length > 0 ? "my" : "default",
-      })),
-    [updatePrefs],
-  );
-
-  const activeSongs = useMemo(
-    () => (data ? resolveOrderedSongs(data.songs, prefs) : []),
-    [data, prefs],
   );
 
   useEffect(() => {
@@ -189,7 +162,12 @@ export default function App() {
 
   const selected = data.songs.find((s) => s.meta.id === selectedId);
   if (selected) {
-    const navSongs = activeSongs.some((s) => s.meta.id === selectedId) ? activeSongs : data.songs;
+    const mySetlistSongs =
+      playFromMySetlist && prefs.mySetlistIds.length > 0
+        ? data.songs.filter((s) => prefs.mySetlistIds.includes(s.meta.id))
+        : [];
+    const navSongs =
+      mySetlistSongs.some((s) => s.meta.id === selectedId) ? mySetlistSongs : data.songs;
     const index = navSongs.findIndex((s) => s.meta.id === selectedId);
     return (
       <>
@@ -211,15 +189,16 @@ export default function App() {
             audioMissing: missing,
             hasOuen: entrySong.ouenPoints.length > 0,
           }))}
-          isPracticed={prefs.practicedIds.includes(selected.meta.id)}
           inMySetlist={prefs.mySetlistIds.includes(selected.meta.id)}
-          onTogglePracticed={() => handleTogglePracticed(selected.meta.id)}
           onToggleMySetlist={() => handleToggleMySetlist(selected.meta.id)}
           onOpenGuide={() => setGuideOpen(true)}
           onPrev={index > 0 ? () => navigateSong(navSongs[index - 1].meta.id) : undefined}
           onNext={index < navSongs.length - 1 ? () => navigateSong(navSongs[index + 1].meta.id) : undefined}
           onSelectSong={(id) => navigateSong(id)}
-          onBack={() => navigateSong(null)}
+          onBack={() => {
+            setPlayFromMySetlist(false);
+            navigateSong(null);
+          }}
         />
         <GuideModal open={guideOpen} onClose={handleCloseGuide} />
         <UpdatePrompt />
@@ -234,13 +213,13 @@ export default function App() {
         devMode={devMode}
         lastSelectedId={lastSongId}
         prefs={prefs}
-        onTogglePracticed={handleTogglePracticed}
         onToggleMySetlist={handleToggleMySetlist}
-        onMoveMySetlist={handleMoveMySetlist}
-        onSetSetlistMode={handleSetSetlistMode}
         onOpenGuide={() => setGuideOpen(true)}
         onToggleDevMode={toggleDevMode}
-        onSelect={(id) => navigateSong(id)}
+        onSelect={(id, fromMySetlist) => {
+          setPlayFromMySetlist(Boolean(fromMySetlist));
+          navigateSong(id);
+        }}
       />
       <GuideModal open={guideOpen} onClose={handleCloseGuide} />
       <UpdatePrompt />

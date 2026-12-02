@@ -97,16 +97,12 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
 
           <section className="guide-block">
             <div className="guide-block-head">
-              <span className="guide-block-title">個人歌單與練習進度</span>
+              <span className="guide-block-title">個人歌單</span>
             </div>
             <div className="guide-tips-grid">
               <div className="guide-tip">
-                <span className="guide-tip-tag">★ 我的歌單</span>
-                <span>收藏常聽曲目並自訂巡演播放順序</span>
-              </div>
-              <div className="guide-tip">
-                <span className="guide-tip-tag">✓ 已練熟</span>
-                <span>標記練熟的歌曲，隨時追蹤準備進度</span>
+                <span className="guide-tip-tag">☆ / ★</span>
+                <span>收藏曲目至「我的歌單」，方便快速篩選練習</span>
               </div>
             </div>
           </section>

@@ -729,8 +729,12 @@ a {
 
   .setlist-kicker {
     padding: 2px 6px;
-    font-size: 9.5px;
-    letter-spacing: 0.08em;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+
+  .setlist-top-actions {
+    gap: 5px;
   }
 
   .setlist-header h1 {
@@ -2449,6 +2453,14 @@ a {
   display: block;
 }
 
+.controls-buttons .controls-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  padding: 0;
+}
+
 .controls-buttons .controls-play:hover {
   filter: brightness(0.92);
 }
@@ -2464,9 +2476,13 @@ a {
   gap: 6px;
 }
 
-.controls-speed {
+.controls-buttons .controls-speed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 38px;
-  padding: 0 10px;
+  width: 56px;
+  padding: 0;
   border: 1.5px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface-3);
@@ -2475,10 +2491,12 @@ a {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   cursor: pointer;
 }
 
-.controls-speed:hover {
+.controls-buttons .controls-speed:hover {
   background: var(--brand);
   color: var(--brand-ink);
 }
@@ -2510,8 +2528,9 @@ a {
     font-size: 11px;
   }
 
-  .controls-speed {
-    padding: 0 8px;
+  .controls-buttons .controls-speed {
+    width: 48px;
+    padding: 0;
   }
 }
 
@@ -3142,20 +3161,24 @@ a {
   outline-offset: 2px;
 }
 
-.setlist-top-actions .guide-trigger-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 2px;
-  font-size: 12px;
-}
-
+.setlist-top-actions .guide-trigger-btn,
 .setlist-top-actions .random-song-btn,
 .setlist-top-actions .dev-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0;
   border-radius: 2px;
   font-size: 12px;
   line-height: 1;
+}
+
+.setlist-top-actions .header-btn-svg {
+  width: 14px;
+  height: 14px;
 }
 
 .guide-modal {

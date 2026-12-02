@@ -43,9 +43,7 @@ interface PlayerProps {
   onToggleDevMode: () => void;
   audioMissing: boolean;
   songList: SetlistEntry[];
-  isPracticed?: boolean;
   inMySetlist?: boolean;
-  onTogglePracticed?: () => void;
   onToggleMySetlist?: () => void;
   onOpenGuide?: () => void;
   onPrev?: () => void;
@@ -62,9 +60,7 @@ export function Player({
   onToggleDevMode,
   audioMissing,
   songList,
-  isPracticed = false,
   inMySetlist = false,
-  onTogglePracticed,
   onToggleMySetlist,
   onOpenGuide,
   onPrev,
@@ -613,18 +609,6 @@ export function Player({
             </svg>
           </button>
           <div className="song-header-actions">
-            {!devMode && onTogglePracticed && (
-              <button
-                type="button"
-                className={`pref-chip-btn header-icon-btn${isPracticed ? " active" : ""}`}
-                onClick={onTogglePracticed}
-                aria-pressed={isPracticed}
-                aria-label={isPracticed ? "已練熟（點擊取消）" : "標記已練熟"}
-                title={isPracticed ? "已練熟（點擊取消）" : "標記已練熟"}
-              >
-                <span aria-hidden="true">✓</span>
-              </button>
-            )}
             {!devMode && onToggleMySetlist && (
               <button
                 type="button"

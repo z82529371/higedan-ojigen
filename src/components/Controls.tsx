@@ -190,8 +190,31 @@ export const Controls = memo(function Controls({
         >
           +5
         </button>
-        <button type="button" onClick={onReplay} disabled={disabled} title="從頭重播">
-          重播
+        <button
+          type="button"
+          className="controls-icon-btn"
+          onClick={onReplay}
+          disabled={disabled}
+          aria-label="從頭重播"
+          title="從頭重播"
+        >
+          <svg className="controls-play-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M3.5 7.5A4.8 4.8 0 1 1 5 11.2"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+            <path
+              d="M2.2 4.8V7.8H5.2"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
         <div className="controls-right-group">
           <button type="button" onClick={onPrev} disabled={disabled || !onPrev} aria-label="上一首" title="上一首">
