@@ -589,25 +589,58 @@ export function Player({
     [meta.themeColor, meta.themeInk],
   );
 
-  const songPositionLabel = useMemo(() => {
-    const idx = songList.findIndex((entry) => entry.id === song.id);
-    if (idx < 0 || songList.length === 0) return null;
-    return `${String(idx + 1).padStart(2, "0")}/${String(songList.length).padStart(2, "0")}`;
-  }, [songList, song.id]);
-
   return (
     <div className="song-page" style={pageStyle}>
       <div className="player-sticky-wrap">
         <div className="player-sticky-top">
         <header className="song-header-row">
-          <button type="button" className="back-btn" onClick={onBack}>
-            ‹ 返回歌單
+          <button
+            type="button"
+            className="back-btn header-icon-btn"
+            onClick={onBack}
+            aria-label="返回歌單"
+            title="返回歌單"
+          >
+            <svg className="header-btn-svg" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M10 3.5L5.5 8L10 12.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
-          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <div className="song-header-actions">
+            {!devMode && onTogglePracticed && (
+              <button
+                type="button"
+                className={`pref-chip-btn header-icon-btn${isPracticed ? " active" : ""}`}
+                onClick={onTogglePracticed}
+                aria-pressed={isPracticed}
+                aria-label={isPracticed ? "已練熟（點擊取消）" : "標記已練熟"}
+                title={isPracticed ? "已練熟（點擊取消）" : "標記已練熟"}
+              >
+                <span aria-hidden="true">✓</span>
+              </button>
+            )}
+            {!devMode && onToggleMySetlist && (
+              <button
+                type="button"
+                className={`pref-chip-btn header-icon-btn${inMySetlist ? " active" : ""}`}
+                onClick={onToggleMySetlist}
+                aria-pressed={inMySetlist}
+                aria-label={inMySetlist ? "從我的歌單移除" : "加入我的歌單"}
+                title={inMySetlist ? "已加入我的歌單（點擊移除）" : "加入我的歌單"}
+              >
+                <span aria-hidden="true">{inMySetlist ? "★" : "☆"}</span>
+              </button>
+            )}
             {onOpenGuide && (
               <button
                 type="button"
-                className="guide-trigger-btn"
+                className="guide-trigger-btn header-icon-btn"
                 onClick={onOpenGuide}
                 aria-label="開啟使用說明與圖例"
                 title="使用說明與應援圖例"
@@ -618,18 +651,32 @@ export function Player({
             {import.meta.env.DEV && (
               <button
                 type="button"
-                className={`dev-toggle-btn${devMode ? " active" : ""}`}
+                className={`dev-toggle-btn header-icon-btn${devMode ? " active" : ""}`}
                 onClick={onToggleDevMode}
+                aria-pressed={devMode}
+                aria-label={devMode ? "對齊模式：開" : "對齊模式"}
+                title={devMode ? "對齊模式：開" : "對齊模式"}
               >
-                {devMode ? "對齊模式：開" : "對齊模式"}
+                <svg className="header-btn-svg" viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M3 4h10M3 8h10M3 12h10"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="6" cy="4" r="1.5" fill="currentColor" />
+                  <circle cx="10.5" cy="8" r="1.5" fill="currentColor" />
+                  <circle cx="7.5" cy="12" r="1.5" fill="currentColor" />
+                </svg>
               </button>
             )}
             <button
               type="button"
-              className="setlist-btn"
+              className="setlist-btn header-icon-btn"
               onClick={() => setSetlistOpen(true)}
               aria-expanded={setlistOpen}
               aria-label="開啟曲目清單"
+              title="開啟曲目清單"
             >
               <svg className="setlist-btn-icon" viewBox="0 0 16 12" aria-hidden="true">
                 <path
@@ -639,8 +686,6 @@ export function Player({
                   strokeLinecap="round"
                 />
               </svg>
-              <span>曲目</span>
-              {songPositionLabel && <span className="setlist-btn-count">{songPositionLabel}</span>}
             </button>
           </div>
         </header>
@@ -679,26 +724,6 @@ export function Player({
             )}
             {ouenPoints.length === 0 && !devMode && (
               <span className="status-chip wip-ouen">應援編寫中</span>
-            )}
-            {!devMode && onTogglePracticed && (
-              <button
-                type="button"
-                className={`pref-chip-btn${isPracticed ? " active" : ""}`}
-                onClick={onTogglePracticed}
-                aria-pressed={isPracticed}
-              >
-                {isPracticed ? "✓ 已練熟" : "標記已練熟"}
-              </button>
-            )}
-            {!devMode && onToggleMySetlist && (
-              <button
-                type="button"
-                className={`pref-chip-btn${inMySetlist ? " active" : ""}`}
-                onClick={onToggleMySetlist}
-                aria-pressed={inMySetlist}
-              >
-                {inMySetlist ? "✓ 我的歌單" : "+ 我的歌單"}
-              </button>
             )}
             {devMode && !effectiveAudioMissing && <span className="status-chip">音檔就緒</span>}
             {devMode && (

@@ -170,7 +170,16 @@ export const Controls = memo(function Controls({
           aria-label={isPlaying ? "暫停" : "播放"}
           title={isPlaying ? "暫停 (空白鍵)" : "播放 (空白鍵)"}
         >
-          {isPlaying ? "⏸" : "▶"}
+          {isPlaying ? (
+            <svg className="controls-play-svg" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="4" y="3" width="2.8" height="10" rx="0.6" fill="currentColor" />
+              <rect x="9.2" y="3" width="2.8" height="10" rx="0.6" fill="currentColor" />
+            </svg>
+          ) : (
+            <svg className="controls-play-svg" viewBox="0 0 16 16" aria-hidden="true">
+              <polygon points="4.5,3 13,8 4.5,13" fill="currentColor" />
+            </svg>
+          )}
         </button>
         <button
           type="button"
