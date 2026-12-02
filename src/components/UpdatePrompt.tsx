@@ -1,8 +1,20 @@
 import { useEffect, useState } from "react";
 
+function isDevPreviewEnabled(): boolean {
+  if (!import.meta.env.DEV || typeof window === "undefined") {
+    return false;
+  }
+  if (new URLSearchParams(window.location.search).get("previewUpdate") === "1") {
+    return true;
+  }
+  const hashQuery = window.location.hash.split("?")[1] ?? "";
+  return new URLSearchParams(hashQuery).get("previewUpdate") === "1";
+}
+
 export function UpdatePrompt() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const devPreview = isDevPreviewEnabled();
 
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) {
@@ -48,67 +60,36 @@ export function UpdatePrompt() {
     };
   }, []);
 
-  if (!waitingWorker || dismissed) {
+  if ((!waitingWorker && !devPreview) || dismissed) {
     return null;
   }
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      style={{
-        position: "fixed",
-        left: "50%",
-        bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
-        transform: "translateX(-50%)",
-        zIndex: 60,
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        padding: "10px 14px",
-        borderRadius: "9999px",
-        background: "#f8f7f4",
-        border: "1px solid rgba(209, 159, 0, 0.45)",
-        boxShadow: "0 8px 24px rgba(0, 0, 0, 0.14)",
-        color: "#1f1d18",
-        fontSize: "13px",
-        fontWeight: 600,
-        whiteSpace: "nowrap",
-      }}
-    >
-      <span>發現新版本歌詞與網站更新</span>
-      <button
-        type="button"
-        onClick={() => waitingWorker.postMessage({ type: "SKIP_WAITING" })}
-        style={{
-          padding: "4px 12px",
-          borderRadius: "9999px",
-          border: "none",
-          background: "#d19f00",
-          color: "#fff",
-          fontSize: "12px",
-          fontWeight: 700,
-          cursor: "pointer",
-        }}
-      >
-        立即更新
-      </button>
-      <button
-        type="button"
-        aria-label="稍後再說"
-        onClick={() => setDismissed(true)}
-        style={{
-          padding: "2px 6px",
-          border: "none",
-          background: "transparent",
-          color: "#767168",
-          fontSize: "14px",
-          lineHeight: 1,
-          cursor: "pointer",
-        }}
-      >
-        ×
-      </button>
+    <div role="status" aria-live="polite" className="update-prompt">
+      <span className="update-prompt-text">發現新版本歌詞與網站更新</span>
+      <div className="update-prompt-actions">
+        <button
+          type="button"
+          className="update-prompt-btn"
+          onClick={() => {
+            if (waitingWorker) {
+              waitingWorker.postMessage({ type: "SKIP_WAITING" });
+            } else {
+              setDismissed(true);
+            }
+          }}
+        >
+          立即更新
+        </button>
+        <button
+          type="button"
+          className="update-prompt-close"
+          aria-label="稍後再說"
+          onClick={() => setDismissed(true)}
+        >
+          ×
+        </button>
+      </div>
     </div>
   );
 }

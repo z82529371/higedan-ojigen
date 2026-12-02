@@ -3,6 +3,7 @@
 ## Navigation
 
 - Domain glossary & UI concepts: `CONTEXT.md`
+- UI & styling conventions: `CODING_STANDARDS.md`, `src/index.css`
 - Architecture decisions: `docs/adr/README.md` (status index, then the ADR files)
 - Song entry data: `public/songs.json`, `public/gestures.json`; per-song files: `public/data/<id>.json`
 - Dev save API and PWA precache injection: `vite.config.ts`
@@ -10,7 +11,7 @@
 - Lyrics alignment & line modal: `src/lyrics/alignment.ts`, `src/components/LyricLineModal.tsx`
 - Lyrics projection & rendering: `src/lyrics/projection.ts`, `src/components/LyricsArea.tsx`
 - Ouen editor & post-line echo sync: `src/lyrics/ouenEditor.ts`, `src/components/OuenEditorPanel.tsx`, `src/components/Player.tsx`
-- PWA Service Worker: `public/sw.js`
+- PWA Service Worker & update prompt: `public/sw.js`, `src/components/UpdatePrompt.tsx`
 - Audio byte-range Worker: `src/worker.ts`
 - CI check & build workflow: `.github/workflows/check.yml`
 

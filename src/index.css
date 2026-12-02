@@ -2756,3 +2756,113 @@ a {
   font-weight: 700;
   line-height: 1.2;
 }
+
+/* ==========================================================
+   PWA 版本更新提示（UpdatePrompt）
+   ========================================================== */
+
+.update-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px 10px 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-top: 4px solid var(--brand);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-slip);
+  color: var(--text);
+}
+
+.update-prompt-text {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.update-prompt-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.update-prompt-btn {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--brand);
+  box-shadow: var(--shadow-btn);
+  color: var(--brand-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.update-prompt-btn:hover {
+  filter: brightness(0.92);
+}
+
+.update-prompt-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #000000;
+}
+
+.update-prompt-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.update-prompt-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.update-prompt-close:hover {
+  background: var(--brand-soft);
+}
+
+.update-prompt-close:active {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.update-prompt-close:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .update-prompt {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 16px);
+    gap: 10px;
+    padding: 9px 10px 9px 12px;
+  }
+
+  .update-prompt-text {
+    font-size: 12.5px;
+  }
+}

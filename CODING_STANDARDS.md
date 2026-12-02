@@ -5,7 +5,8 @@ Judgement-call conventions for `higedan-ojigen` (checked during review). Domain 
 ## UI & Styling
 
 - **Custom modals only**: Use `.ouen-editor-panel.ouen-modal` (see `src/components/LyricLineModal.tsx` and `src/components/OuenEditorPanel.tsx`) for all confirmations, prompts, and forms. Replace browser-native `window.alert`, `window.confirm`, and `window.prompt` with themed modals.
-- **Reuse ticket design tokens**: Use existing CSS variables (`--bg`, `--surface`, `--brand`, `--brand-ink`, `--border-strong`, `--radius`) in `src/index.css` instead of hardcoding new hex palettes or rounded pill styles for dev modals.
+- **Reuse ticket design tokens**: Use CSS classes and variables (`--bg`, `--surface`, `--brand`, `--brand-ink`, `--border-strong`, `--radius`, `--shadow-slip`, `--shadow-btn`) in `src/index.css` across all UI components (production banners, drawers, and dev modals) instead of hardcoding new hex palettes, blur shadows, or rounded pill styles.
+- **Respect fixed-layer `z-index` hierarchy**: Floating/fixed UI (toasts, update prompts, drawers) must check `src/index.css` `z-index` layers so they are not covered by `.song-bottom-bar` (`90`) or overlap modals (`100`/`120`).
 - **Input sizing inside flex-column modals**: `.ouen-text-input` sets `flex: 1 1 180px` for horizontal toolbars; any vertical modal container must override `flex: none; width: 100%;` so single-line `<input>` elements keep normal height.
 - **Clean user-facing copy**: Keep dev-mode labels and checkboxes in plain Traditional Chinese without raw markdown backticks or internal field names.
 

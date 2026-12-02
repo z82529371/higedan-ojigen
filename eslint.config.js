@@ -15,6 +15,17 @@ export default tseslint.config(
       "react-hooks/exhaustive-deps": "warn",
       "no-irregular-whitespace": ["error", { skipStrings: true, skipTemplates: true, skipJSXText: true }],
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='style'] Property[key.name='borderRadius'][value.value='9999px']",
+          message: "Use CSS classes with var(--radius) in src/index.css instead of inline pill borderRadius.",
+        },
+        {
+          selector: "JSXAttribute[name.name='style'] Property[key.name='boxShadow']",
+          message: "Use var(--shadow-slip) or var(--shadow-btn) in src/index.css instead of inline boxShadow.",
+        },
+      ],
     },
   },
 );
