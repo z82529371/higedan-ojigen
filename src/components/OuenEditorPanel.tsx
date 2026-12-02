@@ -14,6 +14,7 @@ interface OuenEditorPanelProps {
     point: ResolvedOuenPoint,
     appendToLyric?: boolean,
     editedLyric?: { lineIndex: number; text: string },
+    appendClapToLyric?: boolean,
   ) => string | null;
   onRemoveOuen: (start: number, end: number) => void;
   onUpdateOuen: (
@@ -22,6 +23,7 @@ interface OuenEditorPanelProps {
     updated: ResolvedOuenPoint,
     editedLyric?: { lineIndex: number; text: string },
     appendToLyric?: boolean,
+    appendClapToLyric?: boolean,
   ) => string | null;
   onUpdateOuenTime: (oldStart: number, oldEnd: number, newStart: number, newEnd: number) => string | null;
   onUpdateLyricText?: (lineIndex: number, newText: string) => void;
@@ -163,6 +165,14 @@ function OuenPointRow({
   );
 }
 
+function isWrappedEcho(text: string): boolean {
+  return /^[(\uFF08].*[)\uFF09]$/.test(text);
+}
+
+function wrapEcho(text: string): string {
+  return isWrappedEcho(text) ? text : `(${text})`;
+}
+
 function analyzeChorusAppend(chorusText: string, activeLyricText: string) {
   const parts = chorusText
     .trim()
@@ -211,6 +221,7 @@ export function OuenEditorPanel({
   const [clapText, setClapText] = useState("");
   const [appendToLyric, setAppendToLyric] = useState(true);
   const [appendEchoToLyric, setAppendEchoToLyric] = useState(false);
+  const [appendClapToLyric, setAppendClapToLyric] = useState(false);
   const [lyricDraft, setLyricDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -220,6 +231,7 @@ export function OuenEditorPanel({
     setGestureText("");
     setClapText("");
     setAppendEchoToLyric(false);
+    setAppendClapToLyric(false);
   };
 
   useEffect(() => {
@@ -227,6 +239,7 @@ export function OuenEditorPanel({
       setLyricDraft(draftRange.text ?? "");
       setAppendToLyric(true);
       setAppendEchoToLyric(false);
+      setAppendClapToLyric(false);
       const matching = ouenPoints.find(
         (p) => p.start < draftRange.end && p.end > draftRange.start,
       );
@@ -306,8 +319,10 @@ export function OuenEditorPanel({
     if (clapAction) {
       setClapValue(clapAction.pattern);
       setClapText(clapAction.text ?? "");
+      setAppendClapToLyric(Boolean(clapAction.text && isWrappedEcho(clapAction.text)));
     } else {
       setClapText("");
+      setAppendClapToLyric(false);
     }
 
     setError(null);
@@ -390,13 +405,26 @@ export function OuenEditorPanel({
     const shouldAppendEcho = echoableParts.length > 0 && appendEchoToLyric;
     const shouldAppend = (appendToLyric && missingChorusParts.length > 0) || shouldAppendEcho;
 
-    const finalActions = shouldAppendEcho
-      ? actions.map((a) =>
-          a.type === "chorus" && a.text && echoableParts.includes(a.text)
-            ? { ...a, text: `(${a.text})` }
-            : a,
-        )
-      : actions;
+    const trimmedClap = clapValue.trim();
+    const wrappedClap = trimmedClap ? wrapEcho(trimmedClap) : "";
+    const trimmedClapText = clapText.trim();
+    const shouldAppendClap =
+      enabledTypes.has("clap") &&
+      Boolean(wrappedClap) &&
+      Boolean(activeLyricText) &&
+      (!trimmedClapText || trimmedClapText === wrappedClap || isWrappedEcho(trimmedClapText)) &&
+      !activeLyricText.includes(wrappedClap) &&
+      appendClapToLyric;
+
+    const finalActions = actions.map((a) => {
+      if (shouldAppendEcho && a.type === "chorus" && a.text && echoableParts.includes(a.text)) {
+        return { ...a, text: wrapEcho(a.text) };
+      }
+      if (shouldAppendClap && a.type === "clap") {
+        return { ...a, text: wrappedClap };
+      }
+      return a;
+    });
 
     const editedLyric =
       draftRange?.lineIndex !== undefined &&
@@ -406,8 +434,15 @@ export function OuenEditorPanel({
         : undefined;
 
     const err = editingTarget
-      ? onUpdateOuen(editingTarget.start, editingTarget.end, { start, end, actions: finalActions }, editedLyric, shouldAppend)
-      : onAddOuen({ start, end, actions: finalActions }, shouldAppend, editedLyric);
+      ? onUpdateOuen(
+          editingTarget.start,
+          editingTarget.end,
+          { start, end, actions: finalActions },
+          editedLyric,
+          shouldAppend,
+          shouldAppendClap,
+        )
+      : onAddOuen({ start, end, actions: finalActions }, shouldAppend, editedLyric, shouldAppendClap);
     if (err) {
       setError(err);
       return;
@@ -430,9 +465,22 @@ export function OuenEditorPanel({
     const start = parseTimestampInput(startStr) ?? draftRange.start;
     const end = parseTimestampInput(endStr) ?? draftRange.end;
     const clonedActions = pt.actions.map((a) => ({ ...a }));
+    const hasWrappedChorus = clonedActions.some(
+      (a) => a.type === "chorus" && Boolean(a.text) && isWrappedEcho(a.text!),
+    );
+    const hasWrappedClap = clonedActions.some(
+      (a) => a.type === "clap" && Boolean(a.text) && isWrappedEcho(a.text!),
+    );
     const err = editingTarget
-      ? onUpdateOuen(editingTarget.start, editingTarget.end, { start, end, actions: clonedActions })
-      : onAddOuen({ start, end, actions: clonedActions });
+      ? onUpdateOuen(
+          editingTarget.start,
+          editingTarget.end,
+          { start, end, actions: clonedActions },
+          undefined,
+          hasWrappedChorus,
+          hasWrappedClap,
+        )
+      : onAddOuen({ start, end, actions: clonedActions }, hasWrappedChorus, undefined, hasWrappedClap);
     if (err) {
       setError(err);
       return;
@@ -707,6 +755,27 @@ export function OuenEditorPanel({
                 );
               }
               return null;
+            })()}
+
+            {enabledTypes.has("clap") && (() => {
+              const activeText = lyricDraft.trim() || draftRange?.text || "";
+              const p = clapValue.trim();
+              if (!activeText || !p) return null;
+              const wrapped = wrapEcho(p);
+              const trimmedClapText = clapText.trim();
+              if ((trimmedClapText && trimmedClapText !== wrapped && !isWrappedEcho(trimmedClapText)) || activeText.includes(wrapped)) {
+                return null;
+              }
+              return (
+                <label className="ouen-append-check">
+                  <input
+                    type="checkbox"
+                    checked={appendClapToLyric}
+                    onChange={(e) => setAppendClapToLyric(e.target.checked)}
+                  />
+                  <span>將「{wrapped}」加在歌詞後方</span>
+                </label>
+              );
             })()}
 
             {error && <div className="ouen-editor-error">{error}</div>}

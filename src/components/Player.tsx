@@ -13,7 +13,15 @@ import {
   toggleLock,
   type AlignmentState,
 } from "../lyrics/alignment";
-import { addOuenPoint, removeOuenPoint, updateOuenPoint, updateOuenPointTime } from "../lyrics/ouenEditor";
+import {
+  addOuenPoint,
+  applyOuenLyricUpdates,
+  extractEchoParts,
+  removeOuenPoint,
+  stripEchoesFromAlignment,
+  updateOuenPoint,
+  updateOuenPointTime,
+} from "../lyrics/ouenEditor";
 import { activeLineIndices, currentLineIndex, shouldHandlePlaybackShortcut, useAudioPlayer } from "../time/playback";
 import { Controls } from "./Controls";
 import { LyricLineModal, type LyricLineModalState } from "./LyricLineModal";
@@ -33,33 +41,6 @@ interface PlayerProps {
   onNext?: () => void;
   onSelectSong: (id: string) => void;
   onBack: () => void;
-}
-
-function insertChorusEchoes(lyricText: string, chorusParts: readonly string[]): string {
-  let result = lyricText;
-  for (const part of chorusParts) {
-    if (!part || result.includes(part)) continue;
-    const inner = part.replace(/^[(\uFF08]\s*|\s*[)\uFF09]$/g, "").trim();
-    if (inner && result.includes(inner)) {
-      result = result.split(inner).join(`${inner} ${part}`);
-    } else {
-      result = `${result} ${part}`;
-    }
-  }
-  return result;
-}
-
-function removeChorusEchoes(lyricText: string, echoParts: readonly string[]): string {
-  let result = lyricText;
-  for (const part of echoParts) {
-    if (!part || !result.includes(part)) continue;
-    const escaped = part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    result = result
-      .replace(new RegExp(`\\s*${escaped}`, "g"), "")
-      .replace(/\s{2,}/g, " ")
-      .trim();
-  }
-  return result;
 }
 
 export function Player({
@@ -160,39 +141,12 @@ export function Player({
       point: ResolvedOuenPoint,
       appendToLyric?: boolean,
       editedLyric?: { lineIndex: number; text: string },
+      appendClapToLyric?: boolean,
     ): string | null => {
       const res = addOuenPoint(ouenPoints, point);
       if (!res.ok) return res.error;
 
-      let nextAlignment = alignment;
-      if (editedLyric && editedLyric.text.trim() && alignment.lyrics[editedLyric.lineIndex]) {
-        const trimmedLyric = editedLyric.text.trim();
-        const updatedLyrics = alignment.lyrics.map((l, idx) =>
-          idx === editedLyric.lineIndex ? { ...l, text: trimmedLyric } : l,
-        );
-        nextAlignment = { ...alignment, lyrics: updatedLyrics };
-      }
-
-      const chorusParts = point.actions
-        .filter((a): a is Extract<ResolvedOuenPoint["actions"][number], { type: "chorus" }> => a.type === "chorus" && Boolean(a.text))
-        .map((a) => a.text!);
-      if (appendToLyric && chorusParts.length > 0) {
-        const targetIdx =
-          editedLyric &&
-          nextAlignment.lyrics[editedLyric.lineIndex] &&
-          chorusParts.some((p) => !nextAlignment.lyrics[editedLyric.lineIndex].text.includes(p))
-            ? editedLyric.lineIndex
-            : nextAlignment.lyrics.findIndex(
-                (l) => l.start < point.end && l.end > point.start && chorusParts.some((p) => !l.text.includes(p)),
-              );
-        if (targetIdx >= 0) {
-          const updatedLyrics = nextAlignment.lyrics.map((l, idx) =>
-            idx === targetIdx ? { ...l, text: insertChorusEchoes(l.text, chorusParts) } : l,
-          );
-          nextAlignment = { ...nextAlignment, lyrics: updatedLyrics };
-        }
-      }
-
+      const nextAlignment = applyOuenLyricUpdates(alignment, point, editedLyric, appendToLyric, appendClapToLyric);
       if (nextAlignment !== alignment) {
         setAlignment(nextAlignment);
       }
@@ -209,25 +163,11 @@ export function Player({
       const next = removeOuenPoint(ouenPoints, start, end);
       setOuenPoints(next);
 
-      let nextAlignment = alignment;
-      if (removed) {
-        const echoParts = removed.actions
-          .map((a) => a.text)
-          .filter((t): t is string => typeof t === "string" && /^[(\uFF08].*[)\uFF09]$/.test(t));
-        if (echoParts.length > 0) {
-          let changed = false;
-          const updatedLyrics = alignment.lyrics.map((l) => {
-            if (!(l.start < removed.end && l.end > removed.start)) return l;
-            const cleaned = removeChorusEchoes(l.text, echoParts);
-            if (cleaned === l.text) return l;
-            changed = true;
-            return { ...l, text: cleaned };
-          });
-          if (changed) {
-            nextAlignment = { ...alignment, lyrics: updatedLyrics };
-            setAlignment(nextAlignment);
-          }
-        }
+      const nextAlignment = removed
+        ? stripEchoesFromAlignment(alignment, removed, extractEchoParts(removed))
+        : alignment;
+      if (nextAlignment !== alignment) {
+        setAlignment(nextAlignment);
       }
 
       persist(nextAlignment, next);
@@ -253,39 +193,20 @@ export function Player({
       updated: ResolvedOuenPoint,
       editedLyric?: { lineIndex: number; text: string },
       appendToLyric?: boolean,
+      appendClapToLyric?: boolean,
     ): string | null => {
+      const oldPoint = ouenPoints.find((p) => p.start === oldStart && p.end === oldEnd);
       const res = updateOuenPoint(ouenPoints, oldStart, oldEnd, updated);
       if (!res.ok) return res.error;
 
-      let nextAlignment = alignment;
-      if (editedLyric && editedLyric.text.trim() && alignment.lyrics[editedLyric.lineIndex]) {
-        const trimmedLyric = editedLyric.text.trim();
-        const updatedLyrics = alignment.lyrics.map((l, idx) =>
-          idx === editedLyric.lineIndex ? { ...l, text: trimmedLyric } : l,
-        );
-        nextAlignment = { ...alignment, lyrics: updatedLyrics };
-      }
-
-      const chorusParts = updated.actions
-        .filter((a): a is Extract<ResolvedOuenPoint["actions"][number], { type: "chorus" }> => a.type === "chorus" && Boolean(a.text))
-        .map((a) => a.text!);
-      if (appendToLyric && chorusParts.length > 0) {
-        const targetIdx =
-          editedLyric &&
-          nextAlignment.lyrics[editedLyric.lineIndex] &&
-          chorusParts.some((p) => !nextAlignment.lyrics[editedLyric.lineIndex].text.includes(p))
-            ? editedLyric.lineIndex
-            : nextAlignment.lyrics.findIndex(
-                (l) => l.start < updated.end && l.end > updated.start && chorusParts.some((p) => !l.text.includes(p)),
-              );
-        if (targetIdx >= 0) {
-          const updatedLyrics = nextAlignment.lyrics.map((l, idx) =>
-            idx === targetIdx ? { ...l, text: insertChorusEchoes(l.text, chorusParts) } : l,
-          );
-          nextAlignment = { ...nextAlignment, lyrics: updatedLyrics };
-        }
-      }
-
+      const nextAlignment = applyOuenLyricUpdates(
+        alignment,
+        updated,
+        editedLyric,
+        appendToLyric,
+        appendClapToLyric,
+        oldPoint,
+      );
       if (nextAlignment !== alignment) {
         setAlignment(nextAlignment);
       }
@@ -596,13 +517,15 @@ export function Player({
             ‹ 返回歌單
           </button>
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-            <button
-              type="button"
-              className={`dev-toggle-btn${devMode ? " active" : ""}`}
-              onClick={onToggleDevMode}
-            >
-              {devMode ? "對齊模式：開" : "對齊模式"}
-            </button>
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                className={`dev-toggle-btn${devMode ? " active" : ""}`}
+                onClick={onToggleDevMode}
+              >
+                {devMode ? "對齊模式：開" : "對齊模式"}
+              </button>
+            )}
             <button
               type="button"
               className="setlist-btn"

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ResolvedOuenPoint } from "../types";
-import { addOuenPoint, removeOuenPoint, updateOuenPoint, updateOuenPointTime } from "./ouenEditor";
+import { addOuenPoint, applyOuenLyricUpdates, extractEchoParts, removeOuenPoint, stripEchoesFromAlignment, updateOuenPoint, updateOuenPointTime } from "./ouenEditor";
+import type { AlignmentState } from "./alignment";
 
 const BASE: ResolvedOuenPoint[] = [
   { start: 10, end: 20, actions: [{ type: "chorus" }] },
@@ -76,5 +77,63 @@ describe("updateOuenPoint", () => {
       expect(res.ouenPoints[1].start).toBe(41);
       expect(res.ouenPoints[1].actions[0]).toEqual({ type: "gesture", gesture: "🙌 舉手", text: "君だけ" });
     }
+  });
+});
+
+describe("post-line echo and clap sync", () => {
+  const alignment: AlignmentState = {
+    lyrics: [
+      { start: 78.27, end: 81.41, text: "記憶のど真ん中に" },
+      { start: 81.41, end: 85.3, text: "色濃く焼き付いたんだ" },
+    ],
+    lockedLines: [],
+  };
+
+  it("appends parenthesized clap to the covered lyric line", () => {
+    const point: ResolvedOuenPoint = {
+      start: 81,
+      end: 81.41,
+      actions: [{ type: "chorus" }, { type: "clap", pattern: "👏 👏", text: "(👏 👏)" }],
+    };
+    const next = applyOuenLyricUpdates(alignment, point, undefined, false, true);
+    expect(next.lyrics[0].text).toBe("記憶のど真ん中に (👏 👏)");
+  });
+
+  it("replaces stale parenthesized clap when editing without leaving duplicates", () => {
+    const withOldClap: AlignmentState = {
+      lyrics: [
+        { start: 78.27, end: 81.41, text: "記憶のど真ん中に (👏 👏)" },
+        { start: 81.41, end: 85.3, text: "色濃く焼き付いたんだ" },
+      ],
+      lockedLines: [],
+    };
+    const oldPoint: ResolvedOuenPoint = {
+      start: 81,
+      end: 81.41,
+      actions: [{ type: "chorus" }, { type: "clap", pattern: "👏 👏", text: "(👏 👏)" }],
+    };
+    const updatedPoint: ResolvedOuenPoint = {
+      start: 81,
+      end: 81.41,
+      actions: [{ type: "chorus" }, { type: "clap", pattern: "👏👏", text: "(👏👏)" }],
+    };
+
+    const next = applyOuenLyricUpdates(withOldClap, updatedPoint, undefined, false, true, oldPoint);
+    expect(next.lyrics[0].text).toBe("記憶のど真ん中に (👏👏)");
+  });
+
+  it("strips parenthesized clap/chorus on point removal", () => {
+    const withClap: AlignmentState = {
+      lyrics: [{ start: 78.27, end: 81.41, text: "記憶のど真ん中に (👏👏)" }],
+      lockedLines: [],
+    };
+    const point: ResolvedOuenPoint = {
+      start: 81,
+      end: 81.41,
+      actions: [{ type: "clap", pattern: "👏👏", text: "(👏👏)" }],
+    };
+
+    const next = stripEchoesFromAlignment(withClap, point, extractEchoParts(point));
+    expect(next.lyrics[0].text).toBe("記憶のど真ん中に");
   });
 });
