@@ -12,11 +12,12 @@
 - Ouen editor & post-line echo sync: `src/lyrics/ouenEditor.ts`, `src/components/OuenEditorPanel.tsx`, `src/components/Player.tsx`
 - PWA Service Worker: `public/sw.js`
 - Audio byte-range Worker: `src/worker.ts`
+- CI check & build workflow: `.github/workflows/check.yml`
 
 ## Environment & Commands
 
 - Run typecheck, lint, and tests via `.\node_modules\.bin\tsc.cmd -b`, `.\node_modules\.bin\eslint.cmd src`, and `.\node_modules\.bin\vitest.cmd run` when `pnpm` hits sandbox `.npmrc` permissions on Windows.
-- `pnpm check` (in `package.json`) and `.githooks/pre-commit` run `tsc -b`, `eslint src`, and `vitest run`; `pnpm install` points `core.hooksPath` at `.githooks/` via `prepare`.
+- `pnpm install` points `core.hooksPath` at `.githooks/` via `prepare`.
 - Windows PowerShell 5.1 does not support `&&`; run commands separately or with `;`.
 - Prefer `read_file` and `git grep` (or Node with `'utf8'`) for repo text: Windows PowerShell `Get-Content`/`Select-String` mangle UTF-8 Chinese unless `-Encoding utf8` is passed, and `public/audio/` should never be scanned.
 - Production audio is served remotely (`Range` / `206` requests); keep `preload`, `pendingSeek`, and `seeking` guards intact when changing `src/time/playback.ts`.
