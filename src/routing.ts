@@ -12,7 +12,10 @@ export function parseSongIdFromHash(hash: string): string | null {
   }
 }
 
-export function parseDevMode(search: string, hash: string): boolean {
+export function parseDevMode(search: string, hash: string, isDev = import.meta.env.DEV): boolean {
+  if (!isDev) {
+    return false;
+  }
   if (new URLSearchParams(search).get("dev") === "1") {
     return true;
   }
@@ -47,6 +50,9 @@ export function useRouteState() {
   }, []);
 
   const toggleDevMode = useCallback(() => {
+    if (!import.meta.env.DEV) {
+      return;
+    }
     const next = !devMode;
     setDevMode(next);
     const baseHash = window.location.hash.split("?")[0] || "#/";

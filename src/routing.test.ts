@@ -22,6 +22,11 @@ describe("parseDevMode", () => {
     expect(parseDevMode("?dev=0", "#/song/pretender")).toBe(false);
     expect(parseDevMode("", "#/")).toBe(false);
   });
+
+  it("always returns false when not in dev environment", () => {
+    expect(parseDevMode("?dev=1", "#/song/pretender", false)).toBe(false);
+    expect(parseDevMode("", "#/song/pretender?dev=1", false)).toBe(false);
+  });
 });
 
 describe("buildSongHash", () => {

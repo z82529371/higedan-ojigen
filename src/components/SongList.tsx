@@ -133,13 +133,15 @@ export function SongList({ songs, devMode, lastSelectedId, onToggleDevMode, onSe
               >
                 隨機一首
               </button>
-              <button
-                type="button"
-                className={`dev-toggle-btn${devMode ? " active" : ""}`}
-                onClick={onToggleDevMode}
-              >
-                {devMode ? "對齊模式：開" : "對齊模式"}
-              </button>
+              {import.meta.env.DEV && (
+                <button
+                  type="button"
+                  className={`dev-toggle-btn${devMode ? " active" : ""}`}
+                  onClick={onToggleDevMode}
+                >
+                  {devMode ? "對齊模式：開" : "對齊模式"}
+                </button>
+              )}
             </div>
           </div>
           <h1>Official髭男dism 完整歌單</h1>
