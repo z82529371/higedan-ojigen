@@ -9,8 +9,15 @@ interface ControlsProps {
   duration: number;
   speed: number;
   disabled: boolean;
+  hasOuen?: boolean;
+  ouenCount?: number;
+  activeOuenNumber?: number | null;
+  isLoopingOuen?: boolean;
   onPrev?: () => void;
   onNext?: () => void;
+  onPrevOuen?: () => void;
+  onNextOuen?: () => void;
+  onToggleLoopOuen?: () => void;
   onTogglePlay: () => void;
   onSeekTo: (time: number) => void;
   onSeekBy: (delta: number) => void;
@@ -29,8 +36,15 @@ export const Controls = memo(function Controls({
   duration,
   speed,
   disabled,
+  hasOuen = false,
+  ouenCount = 0,
+  activeOuenNumber = null,
+  isLoopingOuen = false,
   onPrev,
   onNext,
+  onPrevOuen,
+  onNextOuen,
+  onToggleLoopOuen,
   onTogglePlay,
   onSeekTo,
   onSeekBy,
@@ -38,8 +52,89 @@ export const Controls = memo(function Controls({
   onSpeedChange,
 }: ControlsProps) {
   const max = duration || 0;
+  const ouenStatusLabel =
+    ouenCount > 0 && activeOuenNumber !== null
+      ? isLoopingOuen
+        ? `重複第 ${activeOuenNumber}/${ouenCount} 個應援`
+        : `第 ${activeOuenNumber}/${ouenCount} 個應援`
+      : "跳到應援處";
+
   return (
     <nav className="song-bottom-bar">
+      {hasOuen && (
+        <div className="controls-ouen-bar" role="group" aria-label="應援練習">
+          <span className={`controls-ouen-label${isLoopingOuen ? " looping" : ""}`}>
+            {ouenStatusLabel}
+          </span>
+          <div className="controls-ouen-actions">
+            <button
+              type="button"
+              className="controls-ouen-btn"
+              onClick={onPrevOuen}
+              disabled={disabled || !onPrevOuen}
+              aria-label="上個應援"
+              title="跳到上個應援前 3 秒開始準備"
+            >
+              <svg className="controls-ouen-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M10 3.5L5.5 8L10 12.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={`controls-ouen-btn${isLoopingOuen ? " active" : ""}`}
+              aria-pressed={isLoopingOuen}
+              aria-label={isLoopingOuen ? "重複中" : "重複這段"}
+              onClick={onToggleLoopOuen}
+              disabled={disabled || !onToggleLoopOuen}
+              title="反覆重播目前這個應援點（含前 3 秒準備）"
+            >
+              <svg className="controls-ouen-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M12.5 5.5A4.8 4.8 0 0 0 3.7 5M3.5 10.5A4.8 4.8 0 0 0 12.3 11"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M10.5 5.8H13V3.3M5.5 10.2H3V12.7"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="controls-ouen-btn"
+              onClick={onNextOuen}
+              disabled={disabled || !onNextOuen}
+              aria-label="下個應援"
+              title="跳到下個應援前 3 秒開始準備"
+            >
+              <svg className="controls-ouen-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M6 3.5L10.5 8L6 12.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
       <div className="controls-progress-row">
         <input
           type="range"

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Player } from "./Player";
 import type { Song, SongMeta } from "../types";
 
@@ -67,5 +67,62 @@ describe("Player", () => {
     );
 
     expect(screen.getByRole("button", { name: "對齊模式" })).toBeTruthy();
+  });
+
+  it("renders local audio picker when missing and ouen practice controls when song has ouenPoints", () => {
+    vi.stubEnv("DEV", false);
+    const onOpenGuide = vi.fn();
+
+    const songWithOuen: Song = {
+      ...sampleSong,
+      ouenPoints: [{ start: 1, end: 4, actions: [{ type: "chorus", text: "Hey" }] }],
+    };
+
+    render(
+      <Player
+        song={songWithOuen}
+        meta={sampleMeta}
+        gestures={[]}
+        devMode={false}
+        onToggleDevMode={vi.fn()}
+        audioMissing={true}
+        songList={[{ id: "pretender", title: "Pretender", audioMissing: true, hasOuen: true }]}
+        onOpenGuide={onOpenGuide}
+        onSelectSong={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "選擇本機音檔" })).toBeTruthy();
+    expect(screen.getByText("第 1/1 個應援")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "重複這段" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "開啟使用說明與圖例" }));
+    expect(onOpenGuide).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles repeat-segment state when audio is ready", () => {
+    vi.stubEnv("DEV", false);
+    const songWithOuen: Song = {
+      ...sampleSong,
+      ouenPoints: [{ start: 1, end: 4, actions: [{ type: "chorus", text: "Hey" }] }],
+    };
+
+    render(
+      <Player
+        song={songWithOuen}
+        meta={sampleMeta}
+        gestures={[]}
+        devMode={false}
+        onToggleDevMode={vi.fn()}
+        audioMissing={false}
+        songList={[{ id: "pretender", title: "Pretender", audioMissing: false, hasOuen: true }]}
+        onSelectSong={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    const repeatBtn = screen.getByRole("button", { name: "重複這段" });
+    fireEvent.click(repeatBtn);
+    expect(screen.getByRole("button", { name: "重複中" })).toBeTruthy();
   });
 });

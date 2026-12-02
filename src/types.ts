@@ -78,20 +78,11 @@ export interface SetlistEntry {
   themeColor?: string;
   themeInk?: string;
   audioMissing: boolean;
+  hasOuen?: boolean;
 }
 
 export interface SongsFile {
   songs: SongMeta[];
-}
-
-export interface SetlistEntry {
-  id: string;
-  title: string;
-  alias?: string;
-  coverUrl?: string;
-  themeColor?: string;
-  themeInk?: string;
-  audioMissing: boolean;
 }
 
 export interface GesturesFile {

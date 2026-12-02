@@ -1,5 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadAppData, probeAllAudio, type AppData } from "./data/load";
+import {
+  loadPreferences,
+  moveMySetlistId,
+  resolveOrderedSongs,
+  savePreferences,
+  toggleMySetlistId,
+  togglePracticedId,
+  type SetlistMode,
+  type UserPreferences,
+} from "./data/preferences";
+import { GuideModal } from "./components/GuideModal";
 import { Player } from "./components/Player";
 import { SongList } from "./components/SongList";
 import { UpdatePrompt } from "./components/UpdatePrompt";
@@ -10,7 +21,51 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const { selectedId, devMode, navigateSong, toggleDevMode } = useRouteState();
   const [lastSongId, setLastSongId] = useState<string | null>(null);
+  const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
+  const [guideOpen, setGuideOpen] = useState(() => !loadPreferences().hasSeenGuide);
   const initialSelectedIdRef = useRef(selectedId);
+
+  const updatePrefs = useCallback((updater: (prev: UserPreferences) => UserPreferences) => {
+    setPrefs((prev) => {
+      const next = updater(prev);
+      savePreferences(next);
+      return next;
+    });
+  }, []);
+
+  const handleCloseGuide = useCallback(() => {
+    setGuideOpen(false);
+    updatePrefs((prev) => (prev.hasSeenGuide ? prev : { ...prev, hasSeenGuide: true }));
+  }, [updatePrefs]);
+
+  const handleTogglePracticed = useCallback(
+    (songId: string) => updatePrefs((prev) => togglePracticedId(prev, songId)),
+    [updatePrefs],
+  );
+
+  const handleToggleMySetlist = useCallback(
+    (songId: string) => updatePrefs((prev) => toggleMySetlistId(prev, songId)),
+    [updatePrefs],
+  );
+
+  const handleMoveMySetlist = useCallback(
+    (songId: string, direction: -1 | 1) => updatePrefs((prev) => moveMySetlistId(prev, songId, direction)),
+    [updatePrefs],
+  );
+
+  const handleSetSetlistMode = useCallback(
+    (mode: SetlistMode) =>
+      updatePrefs((prev) => ({
+        ...prev,
+        activeSetlistMode: mode === "my" && prev.mySetlistIds.length > 0 ? "my" : "default",
+      })),
+    [updatePrefs],
+  );
+
+  const activeSongs = useMemo(
+    () => (data ? resolveOrderedSongs(data.songs, prefs) : []),
+    [data, prefs],
+  );
 
   useEffect(() => {
     if (selectedId) {
@@ -134,7 +189,8 @@ export default function App() {
 
   const selected = data.songs.find((s) => s.meta.id === selectedId);
   if (selected) {
-    const index = data.songs.findIndex((s) => s.meta.id === selectedId);
+    const navSongs = activeSongs.some((s) => s.meta.id === selectedId) ? activeSongs : data.songs;
+    const index = navSongs.findIndex((s) => s.meta.id === selectedId);
     return (
       <>
         <Player
@@ -145,7 +201,7 @@ export default function App() {
           devMode={devMode}
           onToggleDevMode={toggleDevMode}
           audioMissing={selected.audioMissing}
-          songList={data.songs.map(({ meta, audioMissing: missing }) => ({
+          songList={navSongs.map(({ meta, song: entrySong, audioMissing: missing }) => ({
             id: meta.id,
             title: meta.title,
             alias: meta.alias,
@@ -153,12 +209,19 @@ export default function App() {
             themeColor: meta.themeColor,
             themeInk: meta.themeInk,
             audioMissing: missing,
+            hasOuen: entrySong.ouenPoints.length > 0,
           }))}
-          onPrev={index > 0 ? () => navigateSong(data.songs[index - 1].meta.id) : undefined}
-          onNext={index < data.songs.length - 1 ? () => navigateSong(data.songs[index + 1].meta.id) : undefined}
+          isPracticed={prefs.practicedIds.includes(selected.meta.id)}
+          inMySetlist={prefs.mySetlistIds.includes(selected.meta.id)}
+          onTogglePracticed={() => handleTogglePracticed(selected.meta.id)}
+          onToggleMySetlist={() => handleToggleMySetlist(selected.meta.id)}
+          onOpenGuide={() => setGuideOpen(true)}
+          onPrev={index > 0 ? () => navigateSong(navSongs[index - 1].meta.id) : undefined}
+          onNext={index < navSongs.length - 1 ? () => navigateSong(navSongs[index + 1].meta.id) : undefined}
           onSelectSong={(id) => navigateSong(id)}
           onBack={() => navigateSong(null)}
         />
+        <GuideModal open={guideOpen} onClose={handleCloseGuide} />
         <UpdatePrompt />
       </>
     );
@@ -170,9 +233,16 @@ export default function App() {
         songs={data.songs}
         devMode={devMode}
         lastSelectedId={lastSongId}
+        prefs={prefs}
+        onTogglePracticed={handleTogglePracticed}
+        onToggleMySetlist={handleToggleMySetlist}
+        onMoveMySetlist={handleMoveMySetlist}
+        onSetSetlistMode={handleSetSetlistMode}
+        onOpenGuide={() => setGuideOpen(true)}
         onToggleDevMode={toggleDevMode}
         onSelect={(id) => navigateSong(id)}
       />
+      <GuideModal open={guideOpen} onClose={handleCloseGuide} />
       <UpdatePrompt />
     </>
   );

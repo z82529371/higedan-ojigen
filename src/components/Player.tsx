@@ -22,6 +22,12 @@ import {
   updateOuenPoint,
   updateOuenPointTime,
 } from "../lyrics/ouenEditor";
+import {
+  findNextOuenTarget,
+  findPrevOuenTarget,
+  findTargetOuenIndex,
+  getOuenLoopBounds,
+} from "../lyrics/ouenPractice";
 import { activeLineIndices, currentLineIndex, shouldHandlePlaybackShortcut, useAudioPlayer } from "../time/playback";
 import { Controls } from "./Controls";
 import { LyricLineModal, type LyricLineModalState } from "./LyricLineModal";
@@ -37,6 +43,11 @@ interface PlayerProps {
   onToggleDevMode: () => void;
   audioMissing: boolean;
   songList: SetlistEntry[];
+  isPracticed?: boolean;
+  inMySetlist?: boolean;
+  onTogglePracticed?: () => void;
+  onToggleMySetlist?: () => void;
+  onOpenGuide?: () => void;
   onPrev?: () => void;
   onNext?: () => void;
   onSelectSong: (id: string) => void;
@@ -51,11 +62,29 @@ export function Player({
   onToggleDevMode,
   audioMissing,
   songList,
+  isPracticed = false,
+  inMySetlist = false,
+  onTogglePracticed,
+  onToggleMySetlist,
+  onOpenGuide,
   onPrev,
   onNext,
   onSelectSong,
   onBack,
 }: PlayerProps) {
+  const [localAudio, setLocalAudio] = useState<{ url: string; name: string } | null>(null);
+  const [isDraggingAudio, setIsDraggingAudio] = useState(false);
+  const localAudioInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const url = localAudio?.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [localAudio?.url]);
+
+  const effectiveAudioMissing = audioMissing && !localAudio;
+
   const {
     isPlaying,
     currentTime,
@@ -67,9 +96,10 @@ export function Player({
     seekBy,
     replay,
     getExactTime,
-  } = useAudioPlayer(song.audio);
+  } = useAudioPlayer(localAudio?.url ?? song.audio);
 
   const [setlistOpen, setSetlistOpen] = useState(false);
+  const [loopOuenIndex, setLoopOuenIndex] = useState<number | null>(null);
 
   const [alignment, setAlignment] = useState<AlignmentState>(() => ({
     lyrics: song.lyrics,
@@ -115,6 +145,63 @@ export function Player({
     () => activeLineIndices(currentTime, alignment.lyrics),
     [currentTime, alignment.lyrics],
   );
+
+  useEffect(() => {
+    if (loopOuenIndex === null || !isPlaying) return;
+    const point = ouenPoints[loopOuenIndex];
+    if (!point) {
+      setLoopOuenIndex(null);
+      return;
+    }
+    const bounds = getOuenLoopBounds(point);
+    if (currentTime >= bounds.end) {
+      seekTo(bounds.start);
+    }
+  }, [loopOuenIndex, isPlaying, currentTime, ouenPoints, seekTo]);
+
+  const handlePrevOuen = useCallback(() => {
+    const target = findPrevOuenTarget(ouenPoints, currentTime);
+    if (target !== null) {
+      setLoopOuenIndex(null);
+      seekTo(target);
+    }
+  }, [ouenPoints, currentTime, seekTo]);
+
+  const handleNextOuen = useCallback(() => {
+    const target = findNextOuenTarget(ouenPoints, currentTime);
+    if (target !== null) {
+      setLoopOuenIndex(null);
+      seekTo(target);
+    }
+  }, [ouenPoints, currentTime, seekTo]);
+
+  const handleToggleLoopOuen = useCallback(() => {
+    if (loopOuenIndex !== null) {
+      setLoopOuenIndex(null);
+      return;
+    }
+    const idx = findTargetOuenIndex(ouenPoints, currentTime);
+    if (idx === null) return;
+    setLoopOuenIndex(idx);
+    const bounds = getOuenLoopBounds(ouenPoints[idx]);
+    if (currentTime < bounds.start || currentTime >= bounds.end) {
+      seekTo(bounds.start);
+    }
+  }, [loopOuenIndex, ouenPoints, currentTime, seekTo]);
+
+  const activeOuenNumber = useMemo(() => {
+    if (loopOuenIndex !== null && ouenPoints[loopOuenIndex]) {
+      return loopOuenIndex + 1;
+    }
+    const idx = findTargetOuenIndex(ouenPoints, currentTime);
+    return idx !== null ? idx + 1 : null;
+  }, [loopOuenIndex, ouenPoints, currentTime]);
+
+  const handleLocalAudioFile = useCallback((file: File | null | undefined) => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setLocalAudio({ url, name: file.name });
+  }, []);
 
   const persist = useCallback(
     (next: AlignmentState, nextOuen: readonly ResolvedOuenPoint[] = ouenPoints) => {
@@ -517,6 +604,17 @@ export function Player({
             ‹ 返回歌單
           </button>
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            {onOpenGuide && (
+              <button
+                type="button"
+                className="guide-trigger-btn"
+                onClick={onOpenGuide}
+                aria-label="開啟使用說明與圖例"
+                title="使用說明與應援圖例"
+              >
+                ?
+              </button>
+            )}
             {import.meta.env.DEV && (
               <button
                 type="button"
@@ -564,8 +662,45 @@ export function Player({
             </div>
           </div>
           <div className="song-title-meta">
-            {audioMissing && <span className="status-chip missing">缺音檔</span>}
-            {devMode && !audioMissing && <span className="status-chip">音檔就緒</span>}
+            {effectiveAudioMissing && <span className="status-chip missing">缺音檔</span>}
+            {localAudio && (
+              <span className="status-chip local-audio">
+                本機音檔：{localAudio.name}
+                <button
+                  type="button"
+                  className="status-chip-clear"
+                  onClick={() => setLocalAudio(null)}
+                  aria-label="移除本機音檔"
+                  title="移除本機音檔"
+                >
+                  ×
+                </button>
+              </span>
+            )}
+            {ouenPoints.length === 0 && !devMode && (
+              <span className="status-chip wip-ouen">應援編寫中</span>
+            )}
+            {!devMode && onTogglePracticed && (
+              <button
+                type="button"
+                className={`pref-chip-btn${isPracticed ? " active" : ""}`}
+                onClick={onTogglePracticed}
+                aria-pressed={isPracticed}
+              >
+                {isPracticed ? "✓ 已練熟" : "標記已練熟"}
+              </button>
+            )}
+            {!devMode && onToggleMySetlist && (
+              <button
+                type="button"
+                className={`pref-chip-btn${inMySetlist ? " active" : ""}`}
+                onClick={onToggleMySetlist}
+                aria-pressed={inMySetlist}
+              >
+                {inMySetlist ? "✓ 我的歌單" : "+ 我的歌單"}
+              </button>
+            )}
+            {devMode && !effectiveAudioMissing && <span className="status-chip">音檔就緒</span>}
             {devMode && (
               <span className="status-chip" style={{ background: "#e3f2fd", color: "#0288d1" }}>
                 已鎖定 {lockedSet.size}/{alignment.lyrics.length} 句 (完成率{" "}
@@ -661,35 +796,62 @@ export function Player({
           <p className="song-note">{song.note}</p>
         </div>
       )}
-      {audioMissing && (
-        <div className="song-notice">
+      {effectiveAudioMissing && (
+        <div
+          className={`song-notice${isDraggingAudio ? " dragging" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDraggingAudio(true);
+          }}
+          onDragLeave={() => setIsDraggingAudio(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDraggingAudio(false);
+            handleLocalAudioFile(e.dataTransfer.files?.[0]);
+          }}
+        >
           <div>
-            找不到本機音檔：<code>{song.audio}</code>（可先透過官方影音對照練習）
+            找不到預載音檔：<code>{song.audio}</code>（可選取或拖放本機 <code>.m4a</code>／<code>.mp3</code> 即時播放，或透過官方影音對照）
           </div>
-          {(meta.youtubeId || meta.spotifyTrackId) && (
-            <div className="song-notice-links">
-              {meta.youtubeId && (
-                <a
-                  href={`https://www.youtube.com/watch?v=${meta.youtubeId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="media-link-btn"
-                >
-                  前往 YouTube 官方影音 ↗
-                </a>
-              )}
-              {meta.spotifyTrackId && (
-                <a
-                  href={`https://open.spotify.com/track/${meta.spotifyTrackId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="media-link-btn"
-                >
-                  前往 Spotify 聆聽 ↗
-                </a>
-              )}
-            </div>
-          )}
+          <div className="song-notice-links">
+            <input
+              ref={localAudioInputRef}
+              type="file"
+              accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg"
+              style={{ display: "none" }}
+              onChange={(e) => {
+                handleLocalAudioFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              className="media-link-btn local-audio-pick-btn"
+              onClick={() => localAudioInputRef.current?.click()}
+            >
+              選擇本機音檔
+            </button>
+            {meta.youtubeId && (
+              <a
+                href={`https://www.youtube.com/watch?v=${meta.youtubeId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="media-link-btn"
+              >
+                前往 YouTube 官方影音 ↗
+              </a>
+            )}
+            {meta.spotifyTrackId && (
+              <a
+                href={`https://open.spotify.com/track/${meta.spotifyTrackId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="media-link-btn"
+              >
+                前往 Spotify 聆聽 ↗
+              </a>
+            )}
+          </div>
         </div>
       )}
 
@@ -745,9 +907,16 @@ export function Player({
         currentTime={currentTime}
         duration={duration}
         speed={speed}
-        disabled={audioMissing}
+        disabled={effectiveAudioMissing}
+        hasOuen={ouenPoints.length > 0}
+        ouenCount={ouenPoints.length}
+        activeOuenNumber={activeOuenNumber}
+        isLoopingOuen={loopOuenIndex !== null}
         onPrev={onPrev}
         onNext={onNext}
+        onPrevOuen={handlePrevOuen}
+        onNextOuen={handleNextOuen}
+        onToggleLoopOuen={handleToggleLoopOuen}
         onTogglePlay={togglePlay}
         onSeekTo={seekTo}
         onSeekBy={seekBy}
