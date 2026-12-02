@@ -7,7 +7,7 @@ Official髭男dism 演唱會應援歌詞練習 Web App，在歌曲播放時提�
 - **單一閱讀播放介面**：歌詞行與應援標記依時間交錯排列，播放時高亮目前行並自動捲動，支援常駐應援染色與 `⏳3` 入場倒數。
 - **三類應援視覺**：合唱（藍 `#0057d9`）、手勢（黃 `#f59e0b`，支援片段錨定）、拍手（綠 `#047857`），間奏或未命中段落以獨立標記列呈現。
 - **重疊歌詞支援**：支援主唱獨白／和聲與大合唱重疊（`overlap: true`）同時亮起。
-- **Setlist 與快速操作**：清單頁支援搜尋與缺檔提示；播放頁支援 `Space` 暫停/播放、`←`/`→` 前後 5 秒跳轉、點擊歌詞跳轉、倍速練習與 Setlist 側拉選單。
+- **歌單與練習控制**：清單頁支援搜尋、`全部 / 有應援 / ★ 我的歌單` 篩選與「應援編寫中」標示；播放頁支援 `Space` 暫停/播放、`←`/`→` 前後 5 秒跳轉、點擊歌詞跳轉、倍速練習、上／下個應援跳轉與單段重複、首次開啟使用說明彈窗，以及缺音檔時本機音檔選取／拖放備援。
 - **開發對齊模式（`?dev=1`）**：提供句尾時間微調、開頭秒數直接輸入、歌詞行切分／合併／新增／刪除、行鎖定、應援點編輯器（`OuenEditorPanel`），並直接透過本機 dev server API 寫回 `public/data/<id>.json`。
 - **PWA 離線瀏覽與更新提示**：支援安裝為 PWA；頁面與歌詞資料採 Network-First、雜湊資源採 Cache-First，並刻意繞過音檔與 `/api/`。正式環境偵測到新版時會跳出更新提示由使用者手動重新整理。
 
@@ -20,12 +20,13 @@ pnpm install        # 安裝相依套件
 pnpm dev            # 啟動本機開發伺服器（含 /api/save-song-data 寫回介面）
 pnpm test           # 執行 Vitest 單元測試
 pnpm typecheck      # TypeScript 型別檢查
-pnpm check          # 型別檢查＋單元測試（pre-commit 使用）
+pnpm lint           # ESLint 檢查（--max-warnings=0）
+pnpm check          # 型別檢查＋Lint＋單元測試（pre-commit 使用）
 pnpm build          # 建置純靜態輸出至 dist/
 pnpm preview        # 預覽建置結果
 ```
 
-`pnpm install` 會執行 `prepare`，把 git hooks 指向 `.githooks/`；commit 前會自動跑 `tsc -b` 與 `vitest run`，失敗即中止。
+`pnpm install` 會執行 `prepare`，把 git hooks 指向 `.githooks/`；commit 前會自動跑 `tsc -b`、`eslint src --max-warnings=0` 與 `vitest run`，失敗即中止。
 
 ## 音檔準備
 
