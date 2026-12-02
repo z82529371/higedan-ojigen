@@ -5,12 +5,14 @@
 - Domain glossary & UI concepts: `CONTEXT.md`
 - UI & styling conventions: `CODING_STANDARDS.md`, `src/index.css`
 - Architecture decisions: `docs/adr/README.md` (status index, then the ADR files)
-- Song entry data: `public/songs.json`, `public/gestures.json`; per-song files: `public/data/<id>.json`
+- Song entry data: `public/songs.json`, `public/gestures.json`; per-song files: `public/data/<id>.json`; data completeness audit: `node scripts/audit-songs.mjs`
+- User preferences & My Setlist: `src/data/preferences.ts`
 - Dev save API and PWA precache injection: `vite.config.ts`
 - Playback & seek controller: `src/time/playback.ts`
 - Lyrics alignment & line modal: `src/lyrics/alignment.ts`, `src/components/LyricLineModal.tsx`
 - Lyrics projection & rendering: `src/lyrics/projection.ts`, `src/components/LyricsArea.tsx`
-- Ouen editor & post-line echo sync: `src/lyrics/ouenEditor.ts`, `src/components/OuenEditorPanel.tsx`, `src/components/Player.tsx`
+- Ouen editor, practice jump/loop & post-line echo sync: `src/lyrics/ouenEditor.ts`, `src/lyrics/ouenPractice.ts`, `src/components/OuenEditorPanel.tsx`, `src/components/Player.tsx`
+- Usage guide modal: `src/components/GuideModal.tsx`
 - PWA Service Worker & update prompt: `public/sw.js`, `src/components/UpdatePrompt.tsx`
 - Audio byte-range Worker: `src/worker.ts`
 - CI check & build workflow: `.github/workflows/check.yml`
@@ -21,6 +23,7 @@
 - `pnpm install` points `core.hooksPath` at `.githooks/` via `prepare`.
 - Windows PowerShell 5.1 does not support `&&`; run commands separately or with `;`.
 - Prefer `read_file` and `git grep` (or Node with `'utf8'`) for repo text: Windows PowerShell `Get-Content`/`Select-String` mangle UTF-8 Chinese unless `-Encoding utf8` is passed, and `public/audio/` should never be scanned.
-- Production audio is served remotely (`Range` / `206` requests); keep `preload`, `pendingSeek`, and `seeking` guards intact when changing `src/time/playback.ts`.
+- Production audio is bundled from `public/audio/` and served via `src/worker.ts` (`Range` / `206` requests), with browser local-file import as a fallback; keep `preload`, `pendingSeek`, and `seeking` guards intact when changing `src/time/playback.ts`.
+- After changing `src/index.css` or component layout, visually inspect rendered `375px` mobile and `1280px` desktop views in a real browser before finishing.
 - The Service Worker (`public/sw.js`) only registers in production builds; verify PWA behavior with `pnpm build` + `pnpm preview`, never `pnpm dev`. It intentionally bypasses audio files and `/api/`, and the build injects the precache list in `vite.config.ts`.
 - Deployment is Cloudflare Workers static assets (`wrangler.jsonc`); there is no GitHub Pages workflow, and dev-mode saves only exist on the local Vite server.

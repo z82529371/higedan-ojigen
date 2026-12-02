@@ -4,7 +4,7 @@ Index of the decisions in this folder. Update the **Status** column when a decis
 
 | # | Title | Status |
 |---|---|---|
-| [0001](0001-user-provided-audio.md) | 音檔由使用者自備、App 內播放 | Active |
+| [0001](0001-user-provided-audio.md) | 音檔由使用者自備、App 內播放 | Active (updated with bundled audio & Object URL fallback) |
 | [0002](0002-ouen-points-anchored-to-absolute-time.md) | 應援點錨定絕對時間而非歌詞 | Active |
 | [0003](0003-data-format.md) | 資料檔格式：索引 + 每歌一檔的英文 JSON | Active |
 | [0004](0004-tech-stack.md) | 技術棧：Vite + React + TypeScript + Tailwind + HTML5 audio 的純前端 | Active |
