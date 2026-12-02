@@ -14,8 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b",
-    "lint": "eslint src",
-    "check": "tsc -b && eslint src && vitest run",
+    "lint": "eslint src --max-warnings=0",
+    "check": "tsc -b && eslint src --max-warnings=0 && vitest run",
     "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
