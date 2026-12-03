@@ -3435,3 +3435,38 @@ a {
     height: 28px;
   }
 }
+
+.site-footer {
+  margin-top: 20px;
+  padding: 12px 8px 4px;
+  text-align: center;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer a,
+.guide-footer-note a {
+  color: var(--text);
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.guide-footer-note {
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--border-soft);
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.guide-footer-note p {
+  margin: 0;
+}

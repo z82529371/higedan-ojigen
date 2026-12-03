@@ -390,6 +390,20 @@ export function SongList({
           })}
         </div>
       )}
+
+      <footer className="site-footer">
+        <p>Official 髭男 dism 歌迷非官方非營利應援練習工具 · 資料整理自演出現場一手記錄與公開查證</p>
+        <p>
+          資料勘誤與作者 IG：
+          <a
+            href="https://www.instagram.com/higedan_live/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            @higedan_live
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }

@@ -75,3 +75,8 @@ curl -s -o /dev/null -w '%{http_code}\n' -H 'Range: bytes=0-1' https://higedan-o
 - 架構決策紀錄：[docs/adr/](docs/adr/)
 - 程式風格與資料不變量：[CODING_STANDARDS.md](CODING_STANDARDS.md)
 - 長歌詞盤點報告（一次性資料盤點）：[docs/long-lyrics-audit.md](docs/long-lyrics-audit.md)
+
+---
+
+Official 髭男 dism 歌迷非官方非營利應援練習工具 · 資料整理自演出現場一手記錄與公開查證
+資料勘誤與作者 IG：[@higedan_live](https://www.instagram.com/higedan_live/)
