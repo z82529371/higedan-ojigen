@@ -1,6 +1,16 @@
 # 髭男應援歌詞工具 (higedan-ojigen)
 
-Official髭男dism 演唱會應援歌詞練習 Web App，在歌曲播放時提供同步歌詞，並標示需要應援（合唱、手勢、拍手）的段落、3 秒入場倒數與羅馬拼音。
+Official髭男dism 演唱會應援歌詞練習 Web App，在歌曲播放時提供同步歌詞，並標示需要應援（合唱、手勢、拍手）的段落、3 秒倒數與羅馬拼音。
+
+- **Live Demo**：https://higedan-ojigen.higedan-live.workers.dev/
+
+## 工程架構亮點
+
+- **Edge Worker HTTP Range 串流**（[`src/worker.ts`](src/worker.ts)）：Cloudflare Workers 靜態資源預設對 Range 請求回傳完整 `200` 導致 `<audio>` 無法 seek；針對 `/audio/*` 實作 `run_worker_first` 切片並回傳 `206 Partial Content`。
+- **音訊播放與對時控制**（[`src/time/playback.ts`](src/time/playback.ts)）：封裝 `HTMLAudioElement` 生命週期，處理 metadata 載入前的 `pendingSeek`、`seeking` 防護與 `requestAnimationFrame` 逐幀同步。
+- **時間軸投影與連鎖對齊引擎**（[`src/lyrics/projection.ts`](src/lyrics/projection.ts)、[`src/lyrics/alignment.ts`](src/lyrics/alignment.ts)）：將歌詞與絕對時間應援點解耦投影，支援 `overlap: true` 雙軌顯示、句內切分／合併／鎖定與不重疊不變量保護。
+- **衝突安全的開發期寫回**（[`vite.config.ts`](vite.config.ts)、[`src/data/save.ts`](src/data/save.ts)）：本機開發模式送出內容雜湊 `expectedHash`，偵測外部異動即回傳 `409 Conflict` 避免靜默覆蓋。
+- **品質防線與領域文件**：TypeScript strict、ESLint `--max-warnings=0`、14 檔 119 項 Vitest 測試（含歌詞結構與 Glossary 禁用詞檢查），並以 [`CONTEXT.md`](CONTEXT.md) 與 19 篇 ADR 維持設計一致性。
 
 ## 功能特色
 
@@ -30,7 +40,7 @@ pnpm preview        # 預覽建置結果
 
 ## 音檔準備
 
-App 不內含也不散佈有版權的音檔。請自行準備對應歌曲音檔並放置於 `public/audio/` 目錄下（檔名對應各曲 `public/data/<id>.json` 中的 `audio` 欄位；載入時優先讀取 `.m4a`，缺失時自動嘗試 `.mp3` 備援）。
+每首歌曲對應 `public/audio/` 下的音檔（優先讀取 `.m4a`，缺失時自動嘗試 `.mp3` 備援）。目前靜態部署環境隨附曲目音檔並由 Worker 提供 `Range` 串流；若遇特定曲目缺音檔時，播放頁亦支援於瀏覽器選取或拖放本機音檔（`Object URL` 單次載入）即時播放，並保留 YouTube / Spotify 外部連結對照（見 [ADR 0001](docs/adr/0001-user-provided-audio.md)）。
 
 ## 安裝為 App
 
