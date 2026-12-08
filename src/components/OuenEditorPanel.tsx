@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import type { OuenAction, OuenActionType, ResolvedOuenPoint } from "../types";
+import type { OuenActionType, ResolvedOuenPoint } from "../types";
+import {
+  analyzeChorusAppend,
+  buildOuenPointFromForm,
+  isWrappedEcho,
+  pointToFormValues,
+  prepareDuplicateOuenPoint,
+  wrapEcho,
+  type OuenLyricSyncOptions,
+} from "../lyrics/ouenEditor";
 import { ACTION_LABEL, actionLabel } from "../lyrics/projection";
 import { formatTimestampInput, parseTimestampInput } from "../time/format";
 
@@ -10,20 +19,13 @@ interface OuenEditorPanelProps {
   currentTime: number;
   draftRange: { start: number; end: number; lineIndex?: number; text?: string } | null;
   onClose: () => void;
-  onAddOuen: (
-    point: ResolvedOuenPoint,
-    appendToLyric?: boolean,
-    editedLyric?: { lineIndex: number; text: string },
-    appendClapToLyric?: boolean,
-  ) => string | null;
+  onAddOuen: (point: ResolvedOuenPoint, options?: OuenLyricSyncOptions) => string | null;
   onRemoveOuen: (start: number, end: number) => void;
   onUpdateOuen: (
     oldStart: number,
     oldEnd: number,
     updated: ResolvedOuenPoint,
-    editedLyric?: { lineIndex: number; text: string },
-    appendToLyric?: boolean,
-    appendClapToLyric?: boolean,
+    options?: OuenLyricSyncOptions,
   ) => string | null;
   onUpdateOuenTime: (oldStart: number, oldEnd: number, newStart: number, newEnd: number) => string | null;
   onUpdateLyricText?: (lineIndex: number, newText: string) => void;
@@ -165,36 +167,6 @@ function OuenPointRow({
   );
 }
 
-function isWrappedEcho(text: string): boolean {
-  return /^[(\uFF08].*[)\uFF09]$/.test(text);
-}
-
-function wrapEcho(text: string): string {
-  return isWrappedEcho(text) ? text : `(${text})`;
-}
-
-function analyzeChorusAppend(chorusText: string, activeLyricText: string) {
-  const parts = chorusText
-    .trim()
-    .split("、")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (!activeLyricText || parts.length === 0) {
-    return { missing: [] as string[], echoable: [] as string[] };
-  }
-  const missing = parts.filter((p) => !activeLyricText.includes(p));
-  if (missing.length > 0) {
-    return { missing, echoable: [] as string[] };
-  }
-  const echoable = parts.filter(
-    (p) =>
-      activeLyricText.includes(p) &&
-      !/^[(\uFF08].*[)\uFF09]$/.test(p) &&
-      !activeLyricText.includes(`(${p})`),
-  );
-  return { missing: [] as string[], echoable };
-}
-
 export function OuenEditorPanel({
   open,
   ouenPoints,
@@ -283,7 +255,8 @@ export function OuenEditorPanel({
   };
 
   const loadPointToForm = (point: ResolvedOuenPoint, asEdit: boolean) => {
-    if (point.actions.length === 0) return;
+    const values = pointToFormValues(point);
+    if (!values) return;
     if (asEdit) {
       setEditingTarget({ start: point.start, end: point.end });
       setStartStr(formatTimestampInput(point.start));
@@ -292,39 +265,18 @@ export function OuenEditorPanel({
       setEditingTarget(null);
     }
 
-    const types = new Set(point.actions.map((a) => a.type));
-    setEnabledTypes(types);
-
-    const chorusActions = point.actions.filter(
-      (a): a is Extract<OuenAction, { type: "chorus" }> => a.type === "chorus",
-    );
-    const chorusTexts = chorusActions.filter((a) => Boolean(a.text)).map((a) => a.text!);
-    const chorusRomajis = chorusActions.filter((a) => Boolean(a.romaji)).map((a) => a.romaji!);
-    setChorusText(chorusTexts.join("、"));
-    setRomaji(chorusRomajis.join("、"));
-
-    const gestureAction = point.actions.find(
-      (a): a is Extract<OuenAction, { type: "gesture" }> => a.type === "gesture",
-    );
-    if (gestureAction) {
-      setGestureValue(gestureAction.gesture);
-      setGestureText(gestureAction.text ?? "");
-    } else {
-      setGestureText("");
+    setEnabledTypes(values.enabledTypes);
+    setChorusText(values.chorusText);
+    setRomaji(values.romaji);
+    if (values.gestureValue !== undefined) {
+      setGestureValue(values.gestureValue);
     }
-
-    const clapAction = point.actions.find(
-      (a): a is Extract<OuenAction, { type: "clap" }> => a.type === "clap",
-    );
-    if (clapAction) {
-      setClapValue(clapAction.pattern);
-      setClapText(clapAction.text ?? "");
-      setAppendClapToLyric(Boolean(clapAction.text && isWrappedEcho(clapAction.text)));
-    } else {
-      setClapText("");
-      setAppendClapToLyric(false);
+    setGestureText(values.gestureText);
+    if (values.clapValue !== undefined) {
+      setClapValue(values.clapValue);
     }
-
+    setClapText(values.clapText);
+    setAppendClapToLyric(values.appendClapToLyric);
     setError(null);
   };
 
@@ -337,112 +289,35 @@ export function OuenEditorPanel({
       return;
     }
 
-    const trimmedChorus = chorusText.trim();
-    const actions: OuenAction[] = [];
-
-    if (enabledTypes.has("chorus")) {
-      const chorusParts = trimmedChorus
-        ? trimmedChorus
-            .split("、")
-            .map((p) => p.trim())
-            .filter(Boolean)
-        : [];
-      if (chorusParts.length > 1) {
-        const romajiParts = romaji.trim()
-          ? romaji
-              .trim()
-              .split("、")
-              .map((r) => r.trim())
-          : [];
-        actions.push(
-          ...chorusParts.map((part, idx) => ({
-            type: "chorus" as const,
-            text: part,
-            ...(romajiParts[idx] ? { romaji: romajiParts[idx] } : {}),
-          })),
-        );
-      } else {
-        actions.push({
-          type: "chorus",
-          ...(trimmedChorus ? { text: trimmedChorus } : {}),
-          ...(romaji.trim() ? { romaji: romaji.trim() } : {}),
-        });
-      }
-    }
-
-    if (enabledTypes.has("gesture")) {
-      const g = gestureValue.trim();
-      if (!g) {
-        setError("請選擇或輸入手勢");
-        return;
-      }
-      const gText = gestureText.trim();
-      actions.push({
-        type: "gesture",
-        gesture: g,
-        ...(gText ? { text: gText } : {}),
-      });
-    }
-
-    if (enabledTypes.has("clap")) {
-      const p = clapValue.trim();
-      if (!p) {
-        setError("請輸入拍手樣式");
-        return;
-      }
-      const cText = clapText.trim();
-      actions.push({
-        type: "clap",
-        pattern: p,
-        ...(cText ? { text: cText } : {}),
-      });
-    }
-
-    const activeLyricText = lyricDraft.trim() || draftRange?.text || "";
-    const { missing: missingChorusParts, echoable: echoableParts } = enabledTypes.has("chorus")
-      ? analyzeChorusAppend(trimmedChorus, activeLyricText)
-      : { missing: [], echoable: [] };
-    const shouldAppendEcho = echoableParts.length > 0 && appendEchoToLyric;
-    const shouldAppend = (appendToLyric && missingChorusParts.length > 0) || shouldAppendEcho;
-
-    const trimmedClap = clapValue.trim();
-    const wrappedClap = trimmedClap ? wrapEcho(trimmedClap) : "";
-    const trimmedClapText = clapText.trim();
-    const shouldAppendClap =
-      enabledTypes.has("clap") &&
-      Boolean(wrappedClap) &&
-      Boolean(activeLyricText) &&
-      (!trimmedClapText || trimmedClapText === wrappedClap || isWrappedEcho(trimmedClapText)) &&
-      !activeLyricText.includes(wrappedClap) &&
-      appendClapToLyric;
-
-    const finalActions = actions.map((a) => {
-      if (shouldAppendEcho && a.type === "chorus" && a.text && echoableParts.includes(a.text)) {
-        return { ...a, text: wrapEcho(a.text) };
-      }
-      if (shouldAppendClap && a.type === "clap") {
-        return { ...a, text: wrappedClap };
-      }
-      return a;
+    const built = buildOuenPointFromForm({
+      start,
+      end,
+      enabledTypes,
+      chorusText,
+      romaji,
+      gestureValue,
+      gestureText,
+      clapValue,
+      clapText,
+      appendToLyric,
+      appendEchoToLyric,
+      appendClapToLyric,
+      lyricDraft,
+      draftRange,
     });
+    if (!built.ok) {
+      setError(built.error);
+      return;
+    }
 
-    const editedLyric =
-      draftRange?.lineIndex !== undefined &&
-      lyricDraft.trim() &&
-      lyricDraft.trim() !== draftRange.text
-        ? { lineIndex: draftRange.lineIndex, text: lyricDraft.trim() }
-        : undefined;
-
+    const syncOptions: OuenLyricSyncOptions = {
+      editedLyric: built.editedLyric,
+      appendChorus: built.appendChorus,
+      appendClap: built.appendClap,
+    };
     const err = editingTarget
-      ? onUpdateOuen(
-          editingTarget.start,
-          editingTarget.end,
-          { start, end, actions: finalActions },
-          editedLyric,
-          shouldAppend,
-          shouldAppendClap,
-        )
-      : onAddOuen({ start, end, actions: finalActions }, shouldAppend, editedLyric, shouldAppendClap);
+      ? onUpdateOuen(editingTarget.start, editingTarget.end, built.point, syncOptions)
+      : onAddOuen(built.point, syncOptions);
     if (err) {
       setError(err);
       return;
@@ -464,23 +339,14 @@ export function OuenEditorPanel({
     }
     const start = parseTimestampInput(startStr) ?? draftRange.start;
     const end = parseTimestampInput(endStr) ?? draftRange.end;
-    const clonedActions = pt.actions.map((a) => ({ ...a }));
-    const hasWrappedChorus = clonedActions.some(
-      (a) => a.type === "chorus" && Boolean(a.text) && isWrappedEcho(a.text!),
-    );
-    const hasWrappedClap = clonedActions.some(
-      (a) => a.type === "clap" && Boolean(a.text) && isWrappedEcho(a.text!),
-    );
+    const prepared = prepareDuplicateOuenPoint(pt, start, end);
+    const syncOptions: OuenLyricSyncOptions = {
+      appendChorus: prepared.appendChorus,
+      appendClap: prepared.appendClap,
+    };
     const err = editingTarget
-      ? onUpdateOuen(
-          editingTarget.start,
-          editingTarget.end,
-          { start, end, actions: clonedActions },
-          undefined,
-          hasWrappedChorus,
-          hasWrappedClap,
-        )
-      : onAddOuen({ start, end, actions: clonedActions }, hasWrappedChorus, undefined, hasWrappedClap);
+      ? onUpdateOuen(editingTarget.start, editingTarget.end, prepared.point, syncOptions)
+      : onAddOuen(prepared.point, syncOptions);
     if (err) {
       setError(err);
       return;

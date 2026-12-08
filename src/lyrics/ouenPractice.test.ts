@@ -3,7 +3,10 @@ import {
   findNextOuenTarget,
   findPrevOuenTarget,
   findTargetOuenIndex,
+  getActiveOuenNumber,
   getOuenLoopBounds,
+  stepOuenLoop,
+  toggleOuenLoop,
 } from "./ouenPractice";
 import type { ResolvedOuenPoint } from "../types";
 
@@ -36,5 +39,21 @@ describe("ouenPractice", () => {
     expect(findNextOuenTarget(points, 0)).toBe(7);
     expect(findNextOuenTarget(points, 7)).toBe(27);
     expect(findNextOuenTarget(points, 58)).toBeNull();
+  });
+
+  it("steps loop auto-seek and clears missing loop indices", () => {
+    expect(stepOuenLoop(points, 0, true, 14.9)).toEqual({ nextLoopIndex: 0, seekTarget: null });
+    expect(stepOuenLoop(points, 0, true, 15)).toEqual({ nextLoopIndex: 0, seekTarget: 7 });
+    expect(stepOuenLoop(points, 9, true, 15)).toEqual({ nextLoopIndex: null, seekTarget: null });
+    expect(stepOuenLoop(points, 0, false, 15)).toEqual({ nextLoopIndex: 0, seekTarget: null });
+  });
+
+  it("toggles loop and computes active ouen number", () => {
+    expect(toggleOuenLoop(points, null, 20)).toEqual({ nextLoopIndex: 1, seekTarget: 27 });
+    expect(toggleOuenLoop(points, null, 28)).toEqual({ nextLoopIndex: 1, seekTarget: null });
+    expect(toggleOuenLoop(points, 1, 28)).toEqual({ nextLoopIndex: null, seekTarget: null });
+    expect(getActiveOuenNumber(points, 2, 0)).toBe(3);
+    expect(getActiveOuenNumber(points, null, 20)).toBe(2);
+    expect(getActiveOuenNumber([], null, 0)).toBeNull();
   });
 });

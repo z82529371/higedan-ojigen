@@ -1,4 +1,5 @@
 import type { ChorusAction, LyricLine, OuenAction, OuenActionType, ResolvedOuenPoint } from "../types";
+import { isWrappedEcho } from "./ouenEditor";
 
 export const ACTION_COLOR: Record<OuenActionType, string> = {
   chorus: "#0057d9",
@@ -58,6 +59,7 @@ export interface ProjectedLineRow {
   coloring: LyricColoring;
   romaji?: string;
   actionTypes: OuenActionType[];
+  isOverlapEcho: boolean;
   typeLabel: string;
   countdownPoints: ResolvedOuenPoint[];
 }
@@ -345,6 +347,7 @@ export function buildOuenRows(
       coloring: buildLineColoring(line, covering),
       ...(wholeLineRomaji ? { romaji: wholeLineRomaji } : {}),
       actionTypes,
+      isOverlapEcho: Boolean(line.overlap && isWrappedEcho(line.text.trim())),
       typeLabel: formatTypeLabel(actionTypes),
       countdownPoints: firstCoveredLinePoints[i],
     };
@@ -361,6 +364,13 @@ export function buildOuenRows(
   });
 
   return rows;
+}
+
+export function isOuenPointActive(
+  point: Pick<ResolvedOuenPoint, "start" | "end">,
+  currentTime: number,
+): boolean {
+  return point.start <= currentTime && currentTime < point.end;
 }
 
 export function getCountdownSeconds(row: ProjectedRow, currentTime: number): number | null {

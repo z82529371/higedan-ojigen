@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
 import type { ResolvedOuenPoint } from "../types";
-import { addOuenPoint, applyOuenLyricUpdates, extractEchoParts, removeOuenPoint, stripEchoesFromAlignment, updateOuenPoint, updateOuenPointTime } from "./ouenEditor";
+import {
+  addOuenPoint,
+  addOuenWithLyrics,
+  analyzeChorusAppend,
+  applyOuenLyricUpdates,
+  buildOuenPointFromForm,
+  extractEchoParts,
+  pointToFormValues,
+  prepareDuplicateOuenPoint,
+  removeOuenPoint,
+  removeOuenWithLyrics,
+  stripEchoesFromAlignment,
+  updateOuenPoint,
+  updateOuenPointTime,
+  updateOuenWithLyrics,
+  validateOuenActions,
+} from "./ouenEditor";
 import type { AlignmentState } from "./alignment";
 
 const BASE: ResolvedOuenPoint[] = [
@@ -135,5 +151,95 @@ describe("post-line echo and clap sync", () => {
 
     const next = stripEchoesFromAlignment(withClap, point, extractEchoParts(point));
     expect(next.lyrics[0].text).toBe("記憶のど真ん中に");
+  });
+});
+
+describe("form draft mapping, validation, and composite song updates", () => {
+  it("splits '、' chorus parts with romaji and wraps echoable parts on buildOuenPointFromForm", () => {
+    const built = buildOuenPointFromForm({
+      start: 10,
+      end: 14,
+      enabledTypes: new Set(["chorus", "clap"]),
+      chorusText: "Oh、Yeah",
+      romaji: "o、ye",
+      gestureValue: "🙌",
+      gestureText: "",
+      clapValue: "👏 👏",
+      clapText: "",
+      appendToLyric: false,
+      appendEchoToLyric: true,
+      appendClapToLyric: true,
+      lyricDraft: "Oh Yeah",
+      draftRange: { lineIndex: 0, text: "Oh Yeah" },
+    });
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.appendChorus).toBe(true);
+    expect(built.appendClap).toBe(true);
+    expect(built.point.actions).toEqual([
+      { type: "chorus", text: "(Oh)", romaji: "o" },
+      { type: "chorus", text: "(Yeah)", romaji: "ye" },
+      { type: "clap", pattern: "👏 👏", text: "(👏 👏)" },
+    ]);
+
+    const values = pointToFormValues(built.point);
+    expect(values).not.toBeNull();
+    expect(values!.chorusText).toBe("(Oh)、(Yeah)");
+    expect(values!.romaji).toBe("o、ye");
+    expect(values!.appendClapToLyric).toBe(true);
+  });
+
+  it("validates gesture catalog membership and empty pattern/gesture", () => {
+    expect(validateOuenActions([])).not.toBeNull();
+    expect(validateOuenActions([{ type: "gesture", gesture: "   " }])).not.toBeNull();
+    expect(validateOuenActions([{ type: "gesture", gesture: "🔥" }], ["🙌"])).toContain("不在手勢目錄內");
+    expect(validateOuenActions([{ type: "clap", pattern: "  " }])).not.toBeNull();
+    expect(validateOuenActions([{ type: "gesture", gesture: "🙌" }], ["🙌"])).toBeNull();
+  });
+
+  it("analyzes chorus append missing vs echoable parts and prepares duplicates", () => {
+    expect(analyzeChorusAppend("Oh、Yeah", "Oh Yeah")).toEqual({ missing: [], echoable: ["Oh", "Yeah"] });
+    expect(analyzeChorusAppend("Oh、Missing", "Oh Yeah")).toEqual({ missing: ["Missing"], echoable: [] });
+
+    const dup = prepareDuplicateOuenPoint(
+      { start: 1, end: 2, actions: [{ type: "chorus", text: "(Oh)" }] },
+      10,
+      12,
+    );
+    expect(dup.point.start).toBe(10);
+    expect(dup.appendChorus).toBe(true);
+    expect(dup.appendClap).toBe(false);
+  });
+
+  it("applies composite add, update, and remove with lyric echo sync", () => {
+    const baseAlign: AlignmentState = {
+      lyrics: [{ start: 10, end: 15, text: "Sing along" }],
+      lockedLines: [],
+    };
+    const added = addOuenWithLyrics(
+      baseAlign,
+      [],
+      { start: 10, end: 15, actions: [{ type: "chorus", text: "(Whoa)" }] },
+      { appendChorus: true },
+    );
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    expect(added.alignment.lyrics[0].text).toBe("Sing along (Whoa)");
+
+    const updated = updateOuenWithLyrics(
+      added.alignment,
+      added.ouenPoints,
+      10,
+      15,
+      { start: 10, end: 15, actions: [{ type: "chorus", text: "(Hey)" }] },
+      { appendChorus: true },
+    );
+    expect(updated.ok).toBe(true);
+    if (!updated.ok) return;
+    expect(updated.alignment.lyrics[0].text).toBe("Sing along (Hey)");
+
+    const removed = removeOuenWithLyrics(updated.alignment, updated.ouenPoints, 10, 15);
+    expect(removed.ouenPoints).toHaveLength(0);
+    expect(removed.alignment.lyrics[0].text).toBe("Sing along");
   });
 });

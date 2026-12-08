@@ -5,22 +5,31 @@ export interface AlignmentState {
   lockedLines: number[];
 }
 
+export interface InsertLineNeighbor {
+  text: string;
+  start: number;
+  end: number;
+  canAllocate: boolean;
+}
+
+export interface InsertLineContext {
+  anchorIndex: number;
+  anchorText: string;
+  anchorRange: { start: number; end: number };
+  beforeRange: { start: number; end: number };
+  afterRange: { start: number; end: number };
+  hasBeforeGap: boolean;
+  hasAfterGap: boolean;
+  prevNeighbor?: InsertLineNeighbor;
+  nextNeighbor?: InsertLineNeighbor;
+  defaultPosition: "before" | "after";
+  defaultOverlap?: boolean;
+}
+
 const MIN_LINE_DURATION = 0.1;
 
 function sortUnique(indices: Iterable<number>): number[] {
   return Array.from(new Set(indices)).sort((a, b) => a - b);
-}
-
-export function getSplitParts(text: string): string[] {
-  return text.split(/[ \u3000]+/).filter((p) => p !== "");
-}
-
-export function canSplitLine(line: LyricLine, currentTime: number, isLocked: boolean): boolean {
-  if (isLocked) return false;
-  if (currentTime < line.start + MIN_LINE_DURATION || currentTime >= line.end - MIN_LINE_DURATION) {
-    return false;
-  }
-  return getSplitParts(line.text).length >= 2;
 }
 
 export function toggleLock(state: AlignmentState, lineIndex: number): AlignmentState {
@@ -34,6 +43,172 @@ export function toggleLock(state: AlignmentState, lineIndex: number): AlignmentS
     lyrics: state.lyrics,
     lockedLines: sortUnique(next),
   };
+}
+
+export function updateLyricText(
+  state: AlignmentState,
+  lineIndex: number,
+  newText: string,
+): AlignmentState {
+  const trimmed = newText.trim();
+  if (!trimmed || !state.lyrics[lineIndex]) return state;
+  if (state.lyrics[lineIndex].text === trimmed) return state;
+  const lyrics = state.lyrics.map((l, idx) => (idx === lineIndex ? { ...l, text: trimmed } : l));
+  return { ...state, lyrics };
+}
+
+export function toggleOverlap(state: AlignmentState, lineIndex: number): AlignmentState {
+  const target = state.lyrics[lineIndex];
+  if (!target) return state;
+  const lyrics = state.lyrics.map((line, i) => {
+    if (i !== lineIndex) return line;
+    if (!line.overlap) {
+      return { ...line, overlap: true };
+    }
+    const { overlap: _removed, ...rest } = line;
+    const nextMain = state.lyrics.slice(i + 1).find((l) => !l.overlap);
+    if (nextMain && rest.end > nextMain.start) {
+      return { ...rest, end: Number(Math.max(rest.start + MIN_LINE_DURATION, nextMain.start).toFixed(2)) };
+    }
+    return rest;
+  });
+  return { ...state, lyrics };
+}
+
+export function suggestSplitText(raw: string): string {
+  const text = raw.trim();
+  const spaces: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === " " || text[i] === "\u3000") {
+      spaces.push(i);
+    }
+  }
+  if (spaces.length === 0) return text;
+  const mid = text.length / 2;
+  let best = spaces[0];
+  let bestDist = Math.abs(best - mid);
+  for (const idx of spaces) {
+    const dist = Math.abs(idx - mid);
+    if (dist < bestDist) {
+      best = idx;
+      bestDist = dist;
+    }
+  }
+  return `${text.slice(0, best).trimEnd()}\n${text.slice(best + 1).trimStart()}`;
+}
+
+export function computeProportionalCut(start: number, end: number, left: string, right: string): number {
+  const l = left.trim().length;
+  const r = right.trim().length;
+  if (l <= 0 || r <= 0) {
+    return Number(((start + end) / 2).toFixed(2));
+  }
+  const cut = start + ((end - start) * l) / (l + r);
+  const clamped = Math.min(end - MIN_LINE_DURATION, Math.max(start + MIN_LINE_DURATION, cut));
+  return Number(clamped.toFixed(2));
+}
+
+export function buildInsertLineContext(
+  state: AlignmentState,
+  anchorIndex: number,
+  defaultPosition: "before" | "after" = "after",
+): InsertLineContext | null {
+  const anchor = state.lyrics[anchorIndex];
+  if (!anchor) return null;
+  const lockedSet = new Set(state.lockedLines);
+  const prev = state.lyrics[anchorIndex - 1];
+  const nextLine = state.lyrics[anchorIndex + 1];
+
+  const beforeStart = prev ? prev.end : anchor.start > 0.6 ? 0.5 : 0;
+  const beforeEnd =
+    anchor.start - beforeStart >= MIN_LINE_DURATION
+      ? anchor.start
+      : Number((beforeStart + 3).toFixed(2));
+
+  const afterStart = anchor.end;
+  const afterEnd =
+    nextLine && nextLine.start - afterStart >= MIN_LINE_DURATION
+      ? nextLine.start
+      : Number((afterStart + 3).toFixed(2));
+
+  let prevMainIdx = -1;
+  for (let i = anchorIndex - 1; i >= 0; i--) {
+    if (!state.lyrics[i].overlap) {
+      prevMainIdx = i;
+      break;
+    }
+  }
+  let nextMainIdx = -1;
+  for (let i = anchorIndex + 1; i < state.lyrics.length; i++) {
+    if (!state.lyrics[i].overlap) {
+      nextMainIdx = i;
+      break;
+    }
+  }
+  const prevMain = prevMainIdx >= 0 ? state.lyrics[prevMainIdx] : undefined;
+  const nextMain = nextMainIdx >= 0 ? state.lyrics[nextMainIdx] : undefined;
+
+  const hasBeforeGap = prevMain ? anchor.start - prevMain.end >= MIN_LINE_DURATION : anchor.start >= MIN_LINE_DURATION;
+  const hasAfterGap = nextMain ? nextMain.start - anchor.end >= MIN_LINE_DURATION : true;
+
+  return {
+    anchorIndex,
+    anchorText: anchor.text,
+    anchorRange: { start: anchor.start, end: anchor.end },
+    beforeRange: { start: Number(beforeStart.toFixed(2)), end: Number(beforeEnd.toFixed(2)) },
+    afterRange: { start: Number(afterStart.toFixed(2)), end: Number(afterEnd.toFixed(2)) },
+    hasBeforeGap,
+    hasAfterGap,
+    prevNeighbor: prevMain
+      ? {
+          text: prevMain.text,
+          start: prevMain.start,
+          end: prevMain.end,
+          canAllocate: !lockedSet.has(prevMainIdx) && anchor.start - prevMain.start >= MIN_LINE_DURATION * 2,
+        }
+      : undefined,
+    nextNeighbor: nextMain
+      ? {
+          text: nextMain.text,
+          start: nextMain.start,
+          end: nextMain.end,
+          canAllocate: !lockedSet.has(nextMainIdx) && nextMain.end - anchor.end >= MIN_LINE_DURATION * 2,
+        }
+      : undefined,
+    defaultPosition,
+  };
+}
+
+export function computeInsertRange(
+  context: Pick<
+    InsertLineContext,
+    "anchorRange" | "beforeRange" | "afterRange" | "hasBeforeGap" | "hasAfterGap" | "prevNeighbor" | "nextNeighbor"
+  >,
+  pos: "before" | "after",
+  text: string,
+  isOverlap: boolean,
+): { start: number; end: number } {
+  if (!isOverlap) {
+    if (pos === "after" && !context.hasAfterGap && context.nextNeighbor?.canAllocate) {
+      const cut = computeProportionalCut(
+        context.anchorRange.end,
+        context.nextNeighbor.end,
+        text,
+        context.nextNeighbor.text,
+      );
+      return { start: context.anchorRange.end, end: cut };
+    }
+    if (pos === "before" && !context.hasBeforeGap && context.prevNeighbor?.canAllocate) {
+      const cut = computeProportionalCut(
+        context.prevNeighbor.start,
+        context.anchorRange.start,
+        context.prevNeighbor.text,
+        text,
+      );
+      return { start: cut, end: context.anchorRange.start };
+    }
+  }
+  return pos === "before" ? context.beforeRange : context.afterRange;
 }
 
 export function adjustLineEnd(
@@ -227,49 +402,6 @@ export function setLineStart(state: AlignmentState, lineIndex: number, targetSta
   return {
     lyrics: next,
     lockedLines: state.lockedLines,
-  };
-}
-
-export function splitLine(
-  state: AlignmentState,
-  lineIndex: number,
-  spaceIndex: number,
-  currentTime: number,
-): AlignmentState | null {
-  const locked = new Set(state.lockedLines);
-  const line = state.lyrics[lineIndex];
-  if (!line || !canSplitLine(line, currentTime, locked.has(lineIndex))) {
-    return null;
-  }
-
-  const parts = getSplitParts(line.text);
-  if (spaceIndex < 0 || spaceIndex >= parts.length - 1) {
-    return null;
-  }
-
-  const leftText = parts.slice(0, spaceIndex + 1).join(" ");
-  const rightText = parts.slice(spaceIndex + 1).join(" ");
-  if (!leftText || !rightText) {
-    return null;
-  }
-
-  // romaji 不繼承：切後拼音已不對應片段，清空由後續手動補回
-  const cutTime = Number(currentTime.toFixed(2));
-  const leftLine: LyricLine = { start: line.start, end: cutTime, text: leftText };
-  const rightLine: LyricLine = { start: cutTime, end: line.end, text: rightText };
-
-  const nextLyrics = [...state.lyrics];
-  nextLyrics.splice(lineIndex, 1, leftLine, rightLine);
-
-  const nextLocked: number[] = [lineIndex];
-  for (const v of state.lockedLines) {
-    if (v < lineIndex) nextLocked.push(v);
-    else if (v > lineIndex) nextLocked.push(v + 1);
-  }
-
-  return {
-    lyrics: nextLyrics,
-    lockedLines: sortUnique(nextLocked),
   };
 }
 

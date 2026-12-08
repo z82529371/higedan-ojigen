@@ -1,4 +1,10 @@
 import { useEffect, useState } from "react";
+import {
+  computeInsertRange,
+  computeProportionalCut,
+  suggestSplitText,
+  type InsertLineContext,
+} from "../lyrics/alignment";
 import type { LyricLine } from "../types";
 
 export type LyricLineModalState =
@@ -13,22 +19,16 @@ export type LyricLineModalState =
       firstLine: LyricLine;
       secondLine: LyricLine;
     }
-  | {
+  | ({
       mode: "insert";
-      anchorIndex: number;
-      anchorText: string;
-      anchorRange: { start: number; end: number };
-      beforeRange: { start: number; end: number };
-      afterRange: { start: number; end: number };
-      hasBeforeGap: boolean;
-      hasAfterGap: boolean;
-      prevNeighbor?: { text: string; start: number; end: number; canAllocate: boolean };
-      nextNeighbor?: { text: string; start: number; end: number; canAllocate: boolean };
-      defaultPosition: "before" | "after";
-      defaultOverlap?: boolean;
-    }
+    } & InsertLineContext)
   | {
       mode: "confirm-delete";
+      lineIndex: number;
+      line: LyricLine;
+    }
+  | {
+      mode: "edit";
       lineIndex: number;
       line: LyricLine;
     };
@@ -37,83 +37,24 @@ interface LyricLineModalProps {
   modal: LyricLineModalState | null;
   currentTime: number;
   onClose: () => void;
+  onConfirmEdit?: (lineIndex: number, newText: string) => string | null;
   onConfirmSplit: (lineIndex: number, leftText: string, rightText: string, cutTime: number) => string | null;
   onConfirmMerge: (lineIndex: number, mergedText: string) => string | null;
   onConfirmInsert: (insertIndex: number, line: LyricLine, shrinkAdjacent?: boolean) => string | null;
   onConfirmDelete: (lineIndex: number) => void;
 }
 
-function suggestSplitText(raw: string): string {
-  const text = raw.trim();
-  const spaces: number[] = [];
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === " " || text[i] === "\u3000") {
-      spaces.push(i);
-    }
-  }
-  if (spaces.length === 0) return text;
-  const mid = text.length / 2;
-  let best = spaces[0];
-  let bestDist = Math.abs(best - mid);
-  for (const idx of spaces) {
-    const dist = Math.abs(idx - mid);
-    if (dist < bestDist) {
-      best = idx;
-      bestDist = dist;
-    }
-  }
-  return `${text.slice(0, best).trimEnd()}\n${text.slice(best + 1).trimStart()}`;
-}
-
-function computeProportionalCut(start: number, end: number, left: string, right: string): number {
-  const l = left.trim().length;
-  const r = right.trim().length;
-  if (l <= 0 || r <= 0) {
-    return Number(((start + end) / 2).toFixed(2));
-  }
-  const cut = start + ((end - start) * l) / (l + r);
-  const clamped = Math.min(end - 0.1, Math.max(start + 0.1, cut));
-  return Number(clamped.toFixed(2));
-}
-
-function computeInsertRange(
-  modal: Extract<LyricLineModalState, { mode: "insert" }>,
-  pos: "before" | "after",
-  text: string,
-  isOverlap: boolean,
-): { start: number; end: number } {
-  if (!isOverlap) {
-    if (pos === "after" && !modal.hasAfterGap && modal.nextNeighbor?.canAllocate) {
-      const cut = computeProportionalCut(
-        modal.anchorRange.end,
-        modal.nextNeighbor.end,
-        text,
-        modal.nextNeighbor.text,
-      );
-      return { start: modal.anchorRange.end, end: cut };
-    }
-    if (pos === "before" && !modal.hasBeforeGap && modal.prevNeighbor?.canAllocate) {
-      const cut = computeProportionalCut(
-        modal.prevNeighbor.start,
-        modal.anchorRange.start,
-        modal.prevNeighbor.text,
-        text,
-      );
-      return { start: cut, end: modal.anchorRange.start };
-    }
-  }
-  return pos === "before" ? modal.beforeRange : modal.afterRange;
-}
-
 export function LyricLineModal({
   modal,
   currentTime,
   onClose,
+  onConfirmEdit,
   onConfirmSplit,
   onConfirmMerge,
   onConfirmInsert,
   onConfirmDelete,
 }: LyricLineModalProps) {
+  const [editText, setEditText] = useState("");
   const [splitText, setSplitText] = useState("");
   const [cutTimeStr, setCutTimeStr] = useState("");
   const [manualCutTime, setManualCutTime] = useState(false);
@@ -131,7 +72,9 @@ export function LyricLineModal({
   useEffect(() => {
     if (!modal) return;
     setError(null);
-    if (modal.mode === "split") {
+    if (modal.mode === "edit") {
+      setEditText(modal.line.text);
+    } else if (modal.mode === "split") {
       const initial = suggestSplitText(modal.line.text);
       setSplitText(initial);
       const lines = initial.split("\n");
@@ -167,6 +110,90 @@ export function LyricLineModal({
   }, [modal, onClose]);
 
   if (!modal) return null;
+
+  if (modal.mode === "edit") {
+    const handleEditSubmit = (e: React.FormEvent) => {
+      e.preventDefault();
+      const trimmed = editText.trim();
+      if (!trimmed) {
+        setError("請輸入歌詞內容");
+        return;
+      }
+      const err = onConfirmEdit?.(modal.lineIndex, trimmed) ?? null;
+      if (err) {
+        setError(err);
+        return;
+      }
+      onClose();
+    };
+
+    return (
+      <div className="ouen-modal-backdrop" onClick={onClose}>
+        <div
+          className="ouen-editor-panel ouen-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="編輯歌詞文字"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="ouen-modal-header">
+            <div className="ouen-modal-header-main">
+              <h2>✎ 編輯歌詞文字</h2>
+              <span className="ouen-modal-target">
+                第 {modal.lineIndex + 1} 行（{modal.line.start.toFixed(1)}s ~ {modal.line.end.toFixed(1)}s）
+              </span>
+            </div>
+            <button type="button" className="dev-btn" onClick={onClose} aria-label="關閉">
+              ✕
+            </button>
+          </div>
+
+          <form onSubmit={handleEditSubmit} className="lyric-modal-body">
+            <div className="lyric-modal-section">
+              <span className="lyric-modal-label">歌詞文字</span>
+              <input
+                type="text"
+                className="ouen-text-input"
+                value={editText}
+                onChange={(e) => {
+                  setEditText(e.target.value);
+                  setError(null);
+                }}
+                autoFocus
+              />
+            </div>
+
+            {error && <div className="ouen-editor-error">{error}</div>}
+
+            <div className="lyric-modal-footer">
+              <button
+                type="button"
+                className="dev-btn"
+                onClick={() => {
+                  const trimmed = editText.trim();
+                  if (!trimmed) return;
+                  if (/^[(\uFF08].*[)\uFF09]$/.test(trimmed)) {
+                    setEditText(trimmed.slice(1, -1));
+                  } else {
+                    setEditText(`(${trimmed})`);
+                  }
+                  setError(null);
+                }}
+              >
+                切換括號 ()
+              </button>
+              <button type="button" className="dev-btn" onClick={onClose}>
+                取消
+              </button>
+              <button type="submit" className="dev-btn dev-btn-primary" disabled={!editText.trim()}>
+                確認修改
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   if (modal.mode === "confirm-delete") {
     return (

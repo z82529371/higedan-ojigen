@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LyricLineModal } from "./LyricLineModal";
-import { LyricsArea } from "./LyricsArea";
+import { DevLineToolbar, LyricsArea } from "./LyricsArea";
 
 afterEach(() => {
   cleanup();
@@ -119,11 +119,44 @@ describe("LyricLineModal", () => {
     );
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("edits lyric text and toggles parentheses in edit mode", () => {
+    const onClose = vi.fn();
+    const onConfirmEdit = vi.fn(() => null);
+
+    render(
+      <LyricLineModal
+        modal={{
+          mode: "edit",
+          lineIndex: 2,
+          line: { start: 121.79, end: 128.3, text: "ずっとこのままでいようよ", overlap: true },
+        }}
+        currentTime={122}
+        onClose={onClose}
+        onConfirmEdit={onConfirmEdit}
+        onConfirmSplit={vi.fn(() => null)}
+        onConfirmMerge={vi.fn(() => null)}
+        onConfirmInsert={vi.fn(() => null)}
+        onConfirmDelete={vi.fn()}
+      />,
+    );
+
+    const input = screen.getByRole("textbox") as HTMLInputElement;
+    expect(input.value).toBe("ずっとこのままでいようよ");
+
+    fireEvent.click(screen.getByRole("button", { name: "切換括號 ()" }));
+    expect(input.value).toBe("(ずっとこのままでいようよ)");
+
+    fireEvent.click(screen.getByRole("button", { name: "確認修改" }));
+    expect(onConfirmEdit).toHaveBeenCalledWith(2, "(ずっとこのままでいようよ)");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("LyricsArea dev merge button", () => {
-  it("renders merge button on non-last lines only", () => {
+  it("renders merge button on non-last lines only and edit button on all lines", () => {
     const onOpenMergeModal = vi.fn();
+    const onOpenEditModal = vi.fn();
 
     render(
       <LyricsArea
@@ -135,11 +168,27 @@ describe("LyricsArea dev merge button", () => {
         currentIndex={null}
         currentTime={0}
         onSeek={vi.fn()}
-        onAdjustLineTime={vi.fn()}
-        onOpenMergeModal={onOpenMergeModal}
         devMode
+        renderDevLineToolbar={({ line, lineIndex, isLocked, hasOuen }) => (
+          <DevLineToolbar
+            line={line}
+            lineIndex={lineIndex}
+            currentTime={0}
+            isLocked={isLocked}
+            onAdjustLineTime={vi.fn()}
+            onOpenEditModal={onOpenEditModal}
+            onOpenMergeModal={onOpenMergeModal}
+            canMergeNext={lineIndex + 1 < 2}
+            hasOuen={hasOuen}
+          />
+        )}
       />,
     );
+
+    const editButtons = screen.getAllByRole("button", { name: "編輯這行歌詞文字" });
+    expect(editButtons).toHaveLength(2);
+    fireEvent.click(editButtons[1]);
+    expect(onOpenEditModal).toHaveBeenCalledWith(1);
 
     const mergeButtons = screen.getAllByRole("button", { name: "與下一行合併為一行" });
     expect(mergeButtons).toHaveLength(1);

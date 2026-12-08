@@ -2,16 +2,19 @@ import { describe, expect, it } from "vitest";
 import { parseSong } from "../data/validate";
 import {
   adjustLineEnd,
-  canSplitLine,
-  getSplitParts,
+  buildInsertLineContext,
+  computeInsertRange,
+  computeProportionalCut,
   insertLyricLine,
   mergeLyricLines,
   removeLyricLine,
   setLineEnd,
   setLineStart,
-  splitLine,
   splitLineCustom,
+  suggestSplitText,
   toggleLock,
+  toggleOverlap,
+  updateLyricText,
   type AlignmentState,
 } from "./alignment";
 
@@ -115,29 +118,57 @@ describe("setLineStart", () => {
   });
 });
 
-describe("splitLine", () => {
-  it("splits on half-width and full-width spaces, clears romaji, and auto-locks + shifts lockedLines", () => {
-    const state: AlignmentState = {
-      ...sampleState(),
-      lockedLines: [0, 2],
-    };
-    expect(getSplitParts(state.lyrics[1].text)).toEqual(["hello", "world", "again"]);
-    expect(canSplitLine(state.lyrics[1], 5.5, false)).toBe(true);
-
-    const next = splitLine(state, 1, 1, 5.5);
-    expect(next).not.toBeNull();
-    expect(next!.lyrics).toHaveLength(5);
-    expect(next!.lyrics[1]).toEqual({ start: 4, end: 5.5, text: "hello world" });
-    expect(next!.lyrics[2]).toEqual({ start: 5.5, end: 8, text: "again" });
-    expect(next!.lockedLines).toEqual([0, 1, 3]);
+describe("suggestSplitText / computeProportionalCut / buildInsertLineContext / toggleOverlap", () => {
+  it("suggests splitting at the space closest to midpoint and computes proportional cut", () => {
+    expect(suggestSplitText("hello world　again")).toBe("hello world\nagain");
+    expect(suggestSplitText("nospace")).toBe("nospace");
+    expect(computeProportionalCut(4, 8, "ab", "cd")).toBe(6);
+    expect(computeProportionalCut(4, 8, "a", "bbbbbbbbb")).toBe(4.4);
+    expect(computeProportionalCut(4, 4.3, "a", "bbbbbbbbbbbbbbbb")).toBe(4.1);
   });
 
-  it("returns null when currentTime is within 0.1s of line boundaries or line is locked", () => {
+  it("builds insert context skipping overlap lines for main-line gap & neighbor checks", () => {
+    const state: AlignmentState = {
+      lyrics: [
+        { start: 0, end: 4, text: "main 0" },
+        { start: 2, end: 5, text: "(echo)", overlap: true },
+        { start: 4, end: 8, text: "main 1" },
+      ],
+      lockedLines: [],
+    };
+    const ctx = buildInsertLineContext(state, 2, "before");
+    expect(ctx).not.toBeNull();
+    expect(ctx!.hasBeforeGap).toBe(false);
+    expect(ctx!.prevNeighbor?.canAllocate).toBe(true);
+
+    const range = computeInsertRange(ctx!, "before", "new", false);
+    expect(range.end).toBe(4);
+    expect(range.start).toBeGreaterThan(0);
+    expect(range.start).toBeLessThan(4);
+  });
+
+  it("toggles overlap and clamps end to next main line when turning overlap off", () => {
+    const state: AlignmentState = {
+      lyrics: [
+        { start: 0, end: 4, text: "main 0" },
+        { start: 2, end: 9, text: "(aside)", overlap: true },
+        { start: 6, end: 10, text: "main 1" },
+      ],
+      lockedLines: [],
+    };
+    const unoverlapped = toggleOverlap(state, 1);
+    expect(unoverlapped.lyrics[1].overlap).toBeUndefined();
+    expect(unoverlapped.lyrics[1].end).toBe(6);
+
+    const reoverlapped = toggleOverlap(unoverlapped, 1);
+    expect(reoverlapped.lyrics[1].overlap).toBe(true);
+  });
+
+  it("updates lyric text with trimming and ignores blank text", () => {
     const state = sampleState();
-    expect(canSplitLine(state.lyrics[1], 4.05, false)).toBe(false);
-    expect(splitLine(state, 1, 0, 4.05)).toBeNull();
-    expect(splitLine(state, 1, 0, 7.95)).toBeNull();
-    expect(splitLine({ ...state, lockedLines: [1] }, 1, 0, 5.5)).toBeNull();
+    expect(updateLyricText(state, 0, "   ")).toBe(state);
+    const updated = updateLyricText(state, 0, "  new zero  ");
+    expect(updated.lyrics[0].text).toBe("new zero");
   });
 });
 

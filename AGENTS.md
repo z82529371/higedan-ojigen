@@ -7,7 +7,7 @@
 - Architecture decisions: `docs/adr/README.md` (status index, then the ADR files)
 - Song entry data: `public/songs.json`, `public/gestures.json`; per-song files: `public/data/<id>.json`; data completeness audit: `node scripts/audit-songs.mjs`
 - User preferences & My Setlist: `src/data/preferences.ts`
-- Dev save API and PWA precache injection: `vite.config.ts`
+- Dev save API, song editing session & PWA precache injection: `src/data/save.ts`, `vite.config.ts`
 - Playback & seek controller: `src/time/playback.ts`
 - Lyrics alignment & line modal: `src/lyrics/alignment.ts`, `src/components/LyricLineModal.tsx`
 - Lyrics projection & rendering: `src/lyrics/projection.ts`, `src/components/LyricsArea.tsx`
@@ -19,7 +19,7 @@
 
 ## Environment & Commands
 
-- Run typecheck, lint, and tests via `.\node_modules\.bin\tsc.cmd -b`, `.\node_modules\.bin\eslint.cmd src`, and `.\node_modules\.bin\vitest.cmd run` when `pnpm` hits sandbox `.npmrc` permissions on Windows.
+- Run typecheck, lint, and tests via `.\node_modules\.bin\tsc.cmd -b`, `.\node_modules\.bin\eslint.cmd src --max-warnings=0`, and `.\node_modules\.bin\vitest.cmd run` when `pnpm` hits sandbox `.npmrc` permissions on Windows.
 - `pnpm install` points `core.hooksPath` at `.githooks/` via `prepare`.
 - Windows PowerShell 5.1 does not support `&&`; run commands separately or with `;`.
 - Prefer `read_file` and `git grep` (or Node with `'utf8'`) for repo text: Windows PowerShell `Get-Content`/`Select-String` mangle UTF-8 Chinese unless `-Encoding utf8` is passed, and `public/audio/` should never be scanned.

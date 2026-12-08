@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ResolvedOuenPoint } from "../types";
 
 export const OUEN_LEAD_IN_SECONDS = 3;
@@ -87,4 +88,114 @@ export function findNextOuenTarget(
   }
 
   return null;
+}
+
+export interface OuenLoopTransition {
+  nextLoopIndex: number | null;
+  seekTarget: number | null;
+}
+
+export function stepOuenLoop(
+  points: readonly ResolvedOuenPoint[],
+  loopOuenIndex: number | null,
+  isPlaying: boolean,
+  currentTime: number,
+): OuenLoopTransition {
+  if (loopOuenIndex === null || !isPlaying) {
+    return { nextLoopIndex: loopOuenIndex, seekTarget: null };
+  }
+  const point = points[loopOuenIndex];
+  if (!point) {
+    return { nextLoopIndex: null, seekTarget: null };
+  }
+  const bounds = getOuenLoopBounds(point);
+  if (currentTime >= bounds.end) {
+    return { nextLoopIndex: loopOuenIndex, seekTarget: bounds.start };
+  }
+  return { nextLoopIndex: loopOuenIndex, seekTarget: null };
+}
+
+export function toggleOuenLoop(
+  points: readonly ResolvedOuenPoint[],
+  loopOuenIndex: number | null,
+  currentTime: number,
+): OuenLoopTransition {
+  if (loopOuenIndex !== null) {
+    return { nextLoopIndex: null, seekTarget: null };
+  }
+  const idx = findTargetOuenIndex(points, currentTime);
+  if (idx === null) {
+    return { nextLoopIndex: null, seekTarget: null };
+  }
+  const bounds = getOuenLoopBounds(points[idx]);
+  const seekTarget = currentTime < bounds.start || currentTime >= bounds.end ? bounds.start : null;
+  return { nextLoopIndex: idx, seekTarget };
+}
+
+export function getActiveOuenNumber(
+  points: readonly ResolvedOuenPoint[],
+  loopOuenIndex: number | null,
+  currentTime: number,
+): number | null {
+  if (loopOuenIndex !== null && points[loopOuenIndex]) {
+    return loopOuenIndex + 1;
+  }
+  const idx = findTargetOuenIndex(points, currentTime);
+  return idx !== null ? idx + 1 : null;
+}
+
+export function useOuenPracticeLoop(
+  ouenPoints: readonly ResolvedOuenPoint[],
+  currentTime: number,
+  isPlaying: boolean,
+  seekTo: (time: number) => void,
+) {
+  const [loopOuenIndex, setLoopOuenIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    const transition = stepOuenLoop(ouenPoints, loopOuenIndex, isPlaying, currentTime);
+    if (transition.nextLoopIndex !== loopOuenIndex) {
+      setLoopOuenIndex(transition.nextLoopIndex);
+    }
+    if (transition.seekTarget !== null) {
+      seekTo(transition.seekTarget);
+    }
+  }, [loopOuenIndex, isPlaying, currentTime, ouenPoints, seekTo]);
+
+  const prevOuen = useCallback(() => {
+    const target = findPrevOuenTarget(ouenPoints, currentTime);
+    if (target !== null) {
+      setLoopOuenIndex(null);
+      seekTo(target);
+    }
+  }, [ouenPoints, currentTime, seekTo]);
+
+  const nextOuen = useCallback(() => {
+    const target = findNextOuenTarget(ouenPoints, currentTime);
+    if (target !== null) {
+      setLoopOuenIndex(null);
+      seekTo(target);
+    }
+  }, [ouenPoints, currentTime, seekTo]);
+
+  const toggleLoopOuen = useCallback(() => {
+    const transition = toggleOuenLoop(ouenPoints, loopOuenIndex, currentTime);
+    setLoopOuenIndex(transition.nextLoopIndex);
+    if (transition.seekTarget !== null) {
+      seekTo(transition.seekTarget);
+    }
+  }, [loopOuenIndex, ouenPoints, currentTime, seekTo]);
+
+  const activeOuenNumber = useMemo(
+    () => getActiveOuenNumber(ouenPoints, loopOuenIndex, currentTime),
+    [ouenPoints, loopOuenIndex, currentTime],
+  );
+
+  return {
+    isLoopingOuen: loopOuenIndex !== null,
+    activeOuenNumber,
+    prevOuen,
+    nextOuen,
+    toggleLoopOuen,
+  };
 }

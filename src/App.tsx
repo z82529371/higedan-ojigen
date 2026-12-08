@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { LyricLine, ResolvedOuenPoint } from "./types";
 import { loadAppData, probeAllAudio, type AppData } from "./data/load";
 import {
   loadPreferences,
@@ -11,11 +12,29 @@ import { Player } from "./components/Player";
 import { SongList } from "./components/SongList";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { useRouteState } from "./routing";
+import { shouldHandlePlaybackShortcut } from "./time/playback";
 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { selectedId, devMode, navigateSong, toggleDevMode } = useRouteState();
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.isContentEditable || target?.tagName === "SELECT") return;
+      const inputType = target instanceof HTMLInputElement ? target.type : undefined;
+      if (!shouldHandlePlaybackShortcut(target?.tagName, inputType)) return;
+      if (e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        toggleDevMode();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggleDevMode]);
   const [lastSongId, setLastSongId] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
   const [guideOpen, setGuideOpen] = useState(() => !loadPreferences().hasSeenGuide);
@@ -38,6 +57,23 @@ export default function App() {
   const handleToggleMySetlist = useCallback(
     (songId: string) => updatePrefs((prev) => toggleMySetlistId(prev, songId)),
     [updatePrefs],
+  );
+
+  const handleSongUpdated = useCallback(
+    (songId: string, lyrics: LyricLine[], lockedLines: number[], ouenPoints: ResolvedOuenPoint[]) => {
+      setData((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          songs: prev.songs.map((entry) =>
+            entry.meta.id === songId
+              ? { ...entry, song: { ...entry.song, lyrics, lockedLines, ouenPoints } }
+              : entry,
+          ),
+        };
+      });
+    },
+    [],
   );
 
   useEffect(() => {
@@ -194,6 +230,7 @@ export default function App() {
           onOpenGuide={() => setGuideOpen(true)}
           onPrev={index > 0 ? () => navigateSong(navSongs[index - 1].meta.id) : undefined}
           onNext={index < navSongs.length - 1 ? () => navigateSong(navSongs[index + 1].meta.id) : undefined}
+          onSongUpdated={handleSongUpdated}
           onSelectSong={(id) => navigateSong(id)}
           onBack={() => {
             setPlayFromMySetlist(false);

@@ -5,9 +5,17 @@ import {
   ACTION_LABEL,
   buildOuenRows,
   getCountdownSeconds,
+  isOuenPointActive,
   type LineMarker,
   type LyricFragment,
 } from "../lyrics/projection";
+
+export interface DevLineToolbarContext {
+  line: LyricLine;
+  lineIndex: number;
+  isLocked: boolean;
+  hasOuen: boolean;
+}
 
 interface LyricsAreaProps {
   lyrics: LyricLine[];
@@ -15,20 +23,10 @@ interface LyricsAreaProps {
   currentIndex: number | null;
   activeIndices?: Set<number>;
   currentTime: number;
-  isPlaying?: boolean;
   onSeek: (time: number) => void;
-  onAdjustLineTime?: (lineIndex: number, delta: number) => void;
-  onSetLineStart?: (lineIndex: number, targetStart: number) => void;
-  onSetLineEnd?: (lineIndex: number, targetEnd: number) => void;
-  onQuickAddOuen?: (lineIndex: number) => void;
-  onOpenSplitModal?: (lineIndex: number) => void;
-  onOpenMergeModal?: (lineIndex: number) => void;
-  onOpenInsertModal?: (insertIndex: number) => void;
-  onRemoveLine?: (lineIndex: number) => void;
   lockedLines?: Set<number>;
-  onToggleLock?: (lineIndex: number) => void;
-  onToggleOverlap?: (lineIndex: number) => void;
   devMode?: boolean;
+  renderDevLineToolbar?: (ctx: DevLineToolbarContext) => ReactNode;
 }
 
 const TIME_DELTAS = [-5, -1, -0.1, 0.1, 1, 5] as const;
@@ -56,7 +54,7 @@ function renderSingleFragment(
       {hasMarkers && (
         <span className="inline-anchored-markers">
           {f.attachedMarkers!.map((m, j) => {
-            const active = m.point.start <= currentTime && currentTime < m.point.end;
+            const active = isOuenPointActive(m.point, currentTime);
             return (
               <span
                 key={j}
@@ -119,7 +117,7 @@ function buildBarBackground(actionTypes: readonly OuenActionType[]): string | un
 
 function renderMarkerBadges(markers: readonly LineMarker[], currentTime: number) {
   return markers.map((m, j) => {
-    const active = m.point.start <= currentTime && currentTime < m.point.end;
+    const active = isOuenPointActive(m.point, currentTime);
     return (
       <span
         key={j}
@@ -145,6 +143,7 @@ interface DevLineToolbarProps {
   onSetLineStart?: (lineIndex: number, targetStart: number) => void;
   onSetLineEnd?: (lineIndex: number, targetEnd: number) => void;
   onQuickAddOuen?: (lineIndex: number) => void;
+  onOpenEditModal?: (lineIndex: number) => void;
   onOpenSplitModal?: (lineIndex: number) => void;
   onOpenMergeModal?: (lineIndex: number) => void;
   canMergeNext?: boolean;
@@ -154,7 +153,7 @@ interface DevLineToolbarProps {
   hasOuen?: boolean;
 }
 
-function DevLineToolbar({
+export function DevLineToolbar({
   line,
   lineIndex,
   currentTime,
@@ -165,6 +164,7 @@ function DevLineToolbar({
   onSetLineStart,
   onSetLineEnd,
   onQuickAddOuen,
+  onOpenEditModal,
   onOpenSplitModal,
   onOpenMergeModal,
   canMergeNext,
@@ -264,6 +264,17 @@ function DevLineToolbar({
               {line.overlap ? "✓ 重疊" : "重疊"}
             </button>
           )}
+          {onOpenEditModal && (
+            <button
+              type="button"
+              className="dev-btn"
+              title="編輯這行歌詞文字"
+              aria-label="編輯這行歌詞文字"
+              onClick={() => onOpenEditModal(lineIndex)}
+            >
+              ✎
+            </button>
+          )}
           {onOpenSplitModal && (
             <button
               type="button"
@@ -320,22 +331,11 @@ export const LyricsArea = memo(function LyricsArea({
   currentIndex,
   activeIndices,
   currentTime,
-  isPlaying: _isPlaying,
   onSeek,
-  onAdjustLineTime,
-  onSetLineStart,
-  onSetLineEnd,
-  onQuickAddOuen,
-  onOpenSplitModal,
-  onOpenMergeModal,
-  onOpenInsertModal,
-  onRemoveLine,
   lockedLines,
-  onToggleLock,
-  onToggleOverlap,
   devMode,
+  renderDevLineToolbar,
 }: LyricsAreaProps) {
-  void _isPlaying;
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const rows = useMemo(() => buildOuenRows(lyrics, ouenPoints), [lyrics, ouenPoints]);
 
@@ -354,7 +354,7 @@ export const LyricsArea = memo(function LyricsArea({
         ? activeIndices
           ? activeIndices.has(item.lineIndex)
           : item.lineIndex === currentIndex
-        : item.point.start <= currentTime && currentTime < item.point.end;
+        : isOuenPointActive(item.point, currentTime);
     if (active) activeRowIndices.add(idx);
   });
 
@@ -375,7 +375,7 @@ export const LyricsArea = memo(function LyricsArea({
               ref={(el) => {
                 rowRefs.current[i] = el;
               }}
-              className={`chant-line ${isActive ? "active" : "dimmed"}${countdown !== null ? " counting-down" : ""}${item.line.overlap && /^[(\uFF08].*[)\uFF09]$/.test(item.line.text.trim()) ? " overlap" : ""}${devMode && isLocked ? " locked" : ""} ${item.actionTypes.join(" ")}`}
+              className={`chant-line ${isActive ? "active" : "dimmed"}${countdown !== null ? " counting-down" : ""}${item.isOverlapEcho ? " overlap" : ""}${devMode && isLocked ? " locked" : ""} ${item.actionTypes.join(" ")}`}
               style={
                 item.actionTypes.length > 0
                   ? ({ "--bar-bg": buildBarBackground(item.actionTypes) } as CSSProperties)
@@ -412,27 +412,12 @@ export const LyricsArea = memo(function LyricsArea({
                     <span className="line-countdown-inline">⏳ {countdown}</span>
                   )}
                 </span>
-                {onAdjustLineTime && (
-                  <DevLineToolbar
-                    line={item.line}
-                    lineIndex={item.lineIndex}
-                    currentTime={currentTime}
-                    isLocked={isLocked}
-                    onToggleLock={onToggleLock}
-                    onToggleOverlap={onToggleOverlap}
-                    onAdjustLineTime={onAdjustLineTime}
-                    onSetLineStart={onSetLineStart}
-                    onSetLineEnd={onSetLineEnd}
-                    onQuickAddOuen={onQuickAddOuen}
-                    onOpenSplitModal={onOpenSplitModal}
-                    onOpenMergeModal={onOpenMergeModal}
-                    canMergeNext={item.lineIndex + 1 < lyrics.length}
-                    onOpenInsertModal={onOpenInsertModal}
-                    onRemoveLine={onRemoveLine}
-                    canRemoveLine={lyrics.length > 1}
-                    hasOuen={item.actionTypes.length > 0 || item.markers.length > 0}
-                  />
-                )}
+                {renderDevLineToolbar?.({
+                  line: item.line,
+                  lineIndex: item.lineIndex,
+                  isLocked,
+                  hasOuen,
+                })}
               </div>
               {!devMode && countdown !== null && (
                 <span className="line-countdown-inline">
@@ -453,7 +438,7 @@ export const LyricsArea = memo(function LyricsArea({
           );
         }
 
-        const isActive = item.point.start <= currentTime && currentTime < item.point.end;
+        const isActive = isOuenPointActive(item.point, currentTime);
         const countdown = getCountdownSeconds(item, currentTime);
         return (
           <div
