@@ -185,15 +185,36 @@ describe("LyricsArea dev merge button", () => {
       />,
     );
 
-    const editButtons = screen.getAllByRole("button", { name: "編輯這行歌詞文字" });
-    expect(editButtons).toHaveLength(2);
-    fireEvent.click(editButtons[1]);
+    const moreButtons = screen.getAllByRole("button", { name: "更多歌詞操作" });
+    expect(moreButtons).toHaveLength(2);
+
+    fireEvent.click(moreButtons[1]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "編輯這行歌詞文字" }));
     expect(onOpenEditModal).toHaveBeenCalledWith(1);
+    expect(screen.queryByRole("menuitem", { name: "與下一行合併為一行" })).toBeNull();
 
-    const mergeButtons = screen.getAllByRole("button", { name: "與下一行合併為一行" });
-    expect(mergeButtons).toHaveLength(1);
-
-    fireEvent.click(mergeButtons[0]);
+    fireEvent.click(moreButtons[0]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "與下一行合併為一行" }));
     expect(onOpenMergeModal).toHaveBeenCalledWith(0);
+  });
+
+  it("seeks slightly inside the clicked lyric line to avoid boundary rounding back to previous line", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const onSeek = vi.fn();
+    render(
+      <LyricsArea
+        lyrics={[
+          { start: 0, end: 2, text: "first" },
+          { start: 2, end: 5, text: "second" },
+        ]}
+        ouenPoints={[]}
+        currentIndex={0}
+        currentTime={1}
+        onSeek={onSeek}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("second"));
+    expect(onSeek).toHaveBeenCalledWith(2.02);
   });
 });

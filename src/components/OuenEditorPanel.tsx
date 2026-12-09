@@ -32,7 +32,7 @@ interface OuenEditorPanelProps {
   onSeek: (time: number) => void;
 }
 
-const CLAP_PRESETS = ["👏 👏", "👏 👏👏", "👏 👏 👏 👏", "👏 👏 👏 👏 👏 👏 👏 👏"];
+const CLAP_PRESETS = ["👏 👏", "👏 👏👏", "👏 👏 👏 👏", "👏   👏   👏👏   👏", "👏 👏 👏 👏 👏 👏 👏 👏"];
 
 function OuenPointRow({
   point,

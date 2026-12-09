@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { LyricLine, OuenActionType, ResolvedOuenPoint } from "../types";
 import {
   ACTION_COLOR,
@@ -30,6 +30,10 @@ interface LyricsAreaProps {
 }
 
 const TIME_DELTAS = [-5, -1, -0.1, 0.1, 1, 5] as const;
+
+function getLineSeekTarget(line: Pick<LyricLine, "start" | "end">): number {
+  return Math.min(line.start + 0.02, (line.start + line.end) / 2);
+}
 
 function renderSingleFragment(
   f: LyricFragment,
@@ -173,61 +177,102 @@ export function DevLineToolbar({
   canRemoveLine,
   hasOuen,
 }: DevLineToolbarProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuUp, setMenuUp] = useState(false);
+  const menuRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  const hasMoreMenu = Boolean(
+    onOpenEditModal ||
+      onToggleOverlap ||
+      onOpenSplitModal ||
+      (onOpenMergeModal && canMergeNext) ||
+      onOpenInsertModal ||
+      (onRemoveLine && canRemoveLine),
+  );
+
   return (
     <span className="dev-toolbar" onClick={(e) => e.stopPropagation()}>
-      {onQuickAddOuen && (
-        <button
-          type="button"
-          className="dev-btn"
-          title={hasOuen ? "編輯此句應援點" : "以此句時間區間新增應援點"}
-          onClick={() => onQuickAddOuen(lineIndex)}
-        >
-          {hasOuen ? "✎ 應援" : "+ 應援"}
-        </button>
-      )}
-      {onToggleLock && (
-        <button
-          type="button"
-          className={`dev-btn dev-btn-lock${isLocked ? " locked" : ""}`}
-          title={isLocked ? "已鎖定（點擊解鎖）" : "未鎖定（點擊鎖定）"}
-          onClick={() => onToggleLock(lineIndex)}
-        >
-          {isLocked ? "🔒" : "🔓"}
-        </button>
+      {(onQuickAddOuen || onToggleLock) && (
+        <span className="dev-toolbar-actions">
+          {onQuickAddOuen && (
+            <button
+              type="button"
+              className="dev-btn"
+              title={hasOuen ? "編輯此句應援點" : "以此句時間區間新增應援點"}
+              onClick={() => onQuickAddOuen(lineIndex)}
+            >
+              {hasOuen ? "✎ 應援" : "+ 應援"}
+            </button>
+          )}
+          {onToggleLock && (
+            <button
+              type="button"
+              className={`dev-btn dev-btn-lock${isLocked ? " locked" : ""}`}
+              title={isLocked ? "已鎖定（點擊解鎖）" : "未鎖定（點擊鎖定）"}
+              onClick={() => onToggleLock(lineIndex)}
+            >
+              {isLocked ? "🔒" : "🔓"}
+            </button>
+          )}
+        </span>
       )}
       {!isLocked && (
         <>
-          {onSetLineStart && (
-            <button
-              type="button"
-              className="dev-btn dev-btn-stamp"
-              title={`將本句開頭設為目前播放時間 ${currentTime.toFixed(2)}s`}
-              onClick={() => onSetLineStart(lineIndex, Number(currentTime.toFixed(2)))}
-            >
-              開頭
-            </button>
+          {(onSetLineStart || onSetLineEnd) && (
+            <span className="dev-btn-group" role="group" aria-label="時間戳記">
+              {onSetLineStart && (
+                <button
+                  type="button"
+                  className="dev-btn dev-btn-stamp"
+                  title={`將本句開頭設為目前播放時間 ${currentTime.toFixed(2)}s`}
+                  onClick={() => onSetLineStart(lineIndex, Number(currentTime.toFixed(2)))}
+                >
+                  開頭
+                </button>
+              )}
+              {onSetLineEnd && (
+                <button
+                  type="button"
+                  className="dev-btn dev-btn-stamp"
+                  title={`將本句結尾設為目前播放時間 ${currentTime.toFixed(2)}s（並自動接續下一句）`}
+                  onClick={() => onSetLineEnd(lineIndex, Number(currentTime.toFixed(2)))}
+                >
+                  結尾
+                </button>
+              )}
+            </span>
           )}
-          {onSetLineEnd && (
-            <button
-              type="button"
-              className="dev-btn dev-btn-stamp"
-              title={`將本句結尾設為目前播放時間 ${currentTime.toFixed(2)}s（並自動接續下一句）`}
-              onClick={() => onSetLineEnd(lineIndex, Number(currentTime.toFixed(2)))}
-            >
-              結尾
-            </button>
-          )}
-          {TIME_DELTAS.map((delta) => (
-            <button
-              key={delta}
-              type="button"
-              className="dev-btn"
-              title={`調整結束時間 ${delta > 0 ? `+${delta}` : delta} 秒`}
-              onClick={() => onAdjustLineTime(lineIndex, delta)}
-            >
-              {delta > 0 ? `+${delta}` : `${delta}`}
-            </button>
-          ))}
+          <span className="dev-btn-group" role="group" aria-label="結束時間微調">
+            {TIME_DELTAS.map((delta) => (
+              <button
+                key={delta}
+                type="button"
+                className="dev-btn"
+                title={`調整結束時間 ${delta > 0 ? `+${delta}` : delta} 秒`}
+                onClick={() => onAdjustLineTime(lineIndex, delta)}
+              >
+                {delta > 0 ? `+${delta}` : `${delta}`}
+              </button>
+            ))}
+          </span>
           {onSetLineStart && (
             <span className="dev-start-wrap">
               <span className="dev-start-label">起:</span>
@@ -254,73 +299,136 @@ export function DevLineToolbar({
               />
             </span>
           )}
-          {onToggleOverlap && (
-            <button
-              type="button"
-              className={`dev-btn${line.overlap ? " active" : ""}`}
-              title="允許與前後行時間重疊、微調不推擠前後句（加括號即顯示為副唱樣式）"
-              onClick={() => onToggleOverlap(lineIndex)}
-            >
-              {line.overlap ? "✓ 重疊" : "重疊"}
-            </button>
-          )}
-          {onOpenEditModal && (
-            <button
-              type="button"
-              className="dev-btn"
-              title="編輯這行歌詞文字"
-              aria-label="編輯這行歌詞文字"
-              onClick={() => onOpenEditModal(lineIndex)}
-            >
-              ✎
-            </button>
-          )}
-          {onOpenSplitModal && (
-            <button
-              type="button"
-              className="dev-btn"
-              title="切分這行歌詞為兩行"
-              aria-label="切分這行歌詞為兩行"
-              onClick={() => onOpenSplitModal(lineIndex)}
-            >
-              ✂
-            </button>
-          )}
-          {onOpenMergeModal && canMergeNext && (
-            <button
-              type="button"
-              className="dev-btn"
-              title="與下一行合併為一行"
-              aria-label="與下一行合併為一行"
-              onClick={() => onOpenMergeModal(lineIndex)}
-            >
-              ⇵
-            </button>
-          )}
-          {onOpenInsertModal && (
-            <button
-              type="button"
-              className="dev-btn"
-              title="在這行之前或之後新增一行歌詞（可設為重疊副唱）"
-              aria-label="在此行前後新增歌詞"
-              onClick={() => onOpenInsertModal(lineIndex)}
-            >
-              ＋
-            </button>
-          )}
-          {onRemoveLine && canRemoveLine && (
-            <button
-              type="button"
-              className="dev-btn"
-              title="刪除此行歌詞"
-              aria-label="刪除此行歌詞"
-              onClick={() => onRemoveLine(lineIndex)}
-            >
-              🗑
-            </button>
-          )}
         </>
       )}
+          {!isLocked && hasMoreMenu && (
+          <span className="dev-menu-wrap" ref={menuRef}>
+            <button
+              type="button"
+              className={`dev-btn dev-menu-trigger${line.overlap ? " active" : ""}`}
+              aria-label="更多歌詞操作"
+              aria-expanded={menuOpen}
+              title={line.overlap ? "更多歌詞操作（已開啟重疊副唱）" : "更多歌詞操作"}
+              onClick={() => {
+                if (!menuOpen) {
+                  const triggerRect = menuRef.current?.getBoundingClientRect();
+                  const bottomBarTop =
+                    document.querySelector(".song-bottom-bar")?.getBoundingClientRect().top ??
+                    window.innerHeight;
+                  const stickyBottom =
+                    document.querySelector(".player-sticky-wrap")?.getBoundingClientRect().bottom ?? 0;
+                  if (triggerRect) {
+                    const spaceBelow = bottomBarTop - triggerRect.bottom;
+                    const spaceAbove = triggerRect.top - stickyBottom;
+                    setMenuUp(spaceBelow < 230 && spaceAbove > spaceBelow);
+                  } else {
+                    setMenuUp(false);
+                  }
+                }
+                setMenuOpen((prev) => !prev);
+              }}
+            >
+              {line.overlap ? "重疊 ⋯" : "⋯"}
+            </button>
+            {menuOpen && (
+              <div className={`dev-menu${menuUp ? " is-up" : ""}`} role="menu">
+                {onOpenEditModal && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="dev-menu-item"
+                    aria-label="編輯這行歌詞文字"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenEditModal(lineIndex);
+                    }}
+                  >
+                    <span>✎</span>
+                    <span>編輯文字</span>
+                  </button>
+                )}
+                {onToggleOverlap && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`dev-menu-item${line.overlap ? " active" : ""}`}
+                    title="允許與前後行時間重疊、微調不推擠前後句（加括號即顯示為副唱樣式）"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onToggleOverlap(lineIndex);
+                    }}
+                  >
+                    <span>{line.overlap ? "✓" : "○"}</span>
+                    <span>重疊副唱</span>
+                  </button>
+                )}
+                {onOpenSplitModal && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="dev-menu-item"
+                    aria-label="切分這行歌詞為兩行"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenSplitModal(lineIndex);
+                    }}
+                  >
+                    <span>✂</span>
+                    <span>切分兩行</span>
+                  </button>
+                )}
+                {onOpenMergeModal && canMergeNext && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="dev-menu-item"
+                    aria-label="與下一行合併為一行"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenMergeModal(lineIndex);
+                    }}
+                  >
+                    <span>⇵</span>
+                    <span>與下句合併</span>
+                  </button>
+                )}
+                {onOpenInsertModal && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="dev-menu-item"
+                    aria-label="在此行前後新增歌詞"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenInsertModal(lineIndex);
+                    }}
+                  >
+                    <span>＋</span>
+                    <span>前後新增</span>
+                  </button>
+                )}
+                {onRemoveLine && canRemoveLine && (
+                  <>
+                    <div className="dev-menu-divider" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dev-menu-item danger"
+                      aria-label="刪除此行歌詞"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onRemoveLine(lineIndex);
+                      }}
+                    >
+                      <span>🗑</span>
+                      <span>刪除此行</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </span>
+        )}
     </span>
   );
 }
@@ -381,37 +489,39 @@ export const LyricsArea = memo(function LyricsArea({
                   ? ({ "--bar-bg": buildBarBackground(item.actionTypes) } as CSSProperties)
                   : undefined
               }
-              onClick={() => onSeek(item.line.start)}
+              onClick={(e) => {
+                if (e.detail > 0) {
+                  e.currentTarget.blur();
+                }
+                if (window.getSelection()?.toString()) return;
+                onSeek(getLineSeekTarget(item.line));
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  onSeek(item.line.start);
+                  onSeek(getLineSeekTarget(item.line));
                 }
               }}
             >
-              <div
-                className={`chant-time${hasOuen ? " has-ouen" : ""}`}
-                style={{ display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "space-between", alignItems: "center" }}
-              >
-                <span>
-                  {devMode && (
-                    <>
+              <div className={`chant-time${hasOuen ? " has-ouen" : ""}`}>
+                {devMode && (
+                  <div className="chant-time-meta">
+                    <span>
                       {item.line.start.toFixed(1)}s ~ {item.line.end.toFixed(1)}s
-                      <span style={{ fontSize: "11px", color: "#888", marginLeft: "6px" }}>
-                        (長度: {(item.line.end - item.line.start).toFixed(1)}秒)
+                    </span>
+                    <span className="chant-time-len">
+                      (長度: {(item.line.end - item.line.start).toFixed(1)}秒)
+                    </span>
+                    {isActive && (
+                      <span className="chant-time-live">
+                        ▶ 已唱 {(currentTime - item.line.start).toFixed(1)}s / 剩 {(item.line.end - currentTime).toFixed(1)}s
                       </span>
-                      {isActive && (
-                        <span style={{ fontSize: "11px", color: "#0071e3", fontWeight: "bold", marginLeft: "6px" }}>
-                          ▶ 已唱 {(currentTime - item.line.start).toFixed(1)}s / 剩 {(item.line.end - currentTime).toFixed(1)}s
-                        </span>
-                      )}
-                      {" · "}
-                    </>
-                  )}
-                  {devMode && countdown !== null && (
-                    <span className="line-countdown-inline">⏳ {countdown}</span>
-                  )}
-                </span>
+                    )}
+                    {countdown !== null && (
+                      <span className="line-countdown-inline">⏳ {countdown}</span>
+                    )}
+                  </div>
+                )}
                 {renderDevLineToolbar?.({
                   line: item.line,
                   lineIndex: item.lineIndex,

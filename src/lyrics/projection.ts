@@ -180,30 +180,36 @@ function buildLineColoring(line: LyricLine, coveringPoints: readonly ResolvedOue
   }
 
   const wholeLineTypes = [...new Set(coveringActions.filter((a) => a.text === undefined).map((a) => a.type))];
-  if (wholeLineTypes.length > 0) {
-    const winner = highestPriority(wholeLineTypes);
-    const base: LyricFragment[] = [{ text: line.text, color: ACTION_COLOR[winner] }];
+  const wholeLineWinner = wholeLineTypes.length > 0 ? highestPriority(wholeLineTypes) : null;
+
+  const matchedActions = coveringActions.filter(
+    (a): a is OuenAction & { text: string } => a.text !== undefined && line.text.includes(a.text),
+  );
+  const higherMatchedActions = wholeLineWinner
+    ? matchedActions.filter((a) => ACTION_PRIORITY[a.type] > ACTION_PRIORITY[wholeLineWinner])
+    : matchedActions;
+
+  if (wholeLineWinner && higherMatchedActions.length === 0) {
+    const base: LyricFragment[] = [{ text: line.text, color: ACTION_COLOR[wholeLineWinner] }];
     return {
       type: "whole-line",
       fragments: attachGestureMarkers(base, gestureMarkersMap),
     };
   }
 
-  const matchedActions = coveringActions.filter(
-    (a): a is OuenAction & { text: string } => a.text !== undefined && line.text.includes(a.text),
-  );
-  if (matchedActions.length > 0) {
-    const winner = highestPriority([...new Set(matchedActions.map((a) => a.type))]);
-    const texts = [...new Set(matchedActions.filter((a) => a.type === winner).map((a) => a.text))].sort(
+  if (higherMatchedActions.length > 0) {
+    const baseColor = wholeLineWinner ? ACTION_COLOR[wholeLineWinner] : null;
+    const winner = highestPriority([...new Set(higherMatchedActions.map((a) => a.type))]);
+    const texts = [...new Set(higherMatchedActions.filter((a) => a.type === winner).map((a) => a.text))].sort(
       (a, b) => b.length - a.length,
     );
 
-    let colored: LyricFragment[] = [{ text: line.text, color: null }];
+    let colored: LyricFragment[] = [{ text: line.text, color: baseColor }];
     for (const txt of texts) {
       colored = splitFragmentsOnText(
         colored,
         txt,
-        (f) => f.color !== null,
+        (f) => f.color !== baseColor,
         (f) => ({ ...f, color: ACTION_COLOR[winner] }),
       );
     }

@@ -107,6 +107,26 @@ describe("buildOuenRows", () => {
     ]);
   });
 
+  it("lets higher-priority partial chorus color and romaji override whole-line gesture", () => {
+    const line: LyricLine[] = [{ start: 117.8, end: 120.8, text: "果てを探そう (そう)" }];
+    const point: ResolvedOuenPoint = {
+      start: 117.8,
+      end: 120.8,
+      actions: [
+        { type: "chorus", text: "(そう)", romaji: "Sou OOO" },
+        { type: "gesture", gesture: "🙌➡️🙌⬅️🙌➡️🙌⬅️" },
+      ],
+    };
+    const rows = buildOuenRows(line, [point]);
+    const row = rows[0] as ProjectedLineRow;
+
+    expect(row.coloring.type).toBe("partial");
+    expect(row.coloring.fragments).toEqual([
+      { text: "果てを探そう ", color: ACTION_COLOR.gesture },
+      { text: "(そう)", color: ACTION_COLOR.chorus, romaji: "Sou OOO" },
+    ]);
+  });
+
   it("places lyric lines before same-timestamp standalone rows", () => {
     const line: LyricLine[] = [{ start: 10.0, end: 14.0, text: "hello" }];
     const point: ResolvedOuenPoint = { start: 10.0, end: 10.0, actions: [{ type: "clap", pattern: "👏" }] };
