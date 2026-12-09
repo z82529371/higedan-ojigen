@@ -2,287 +2,1057 @@
   "id": "brothers",
   "title": "ブラザーズ",
   "audio": "audio/brothers.m4a",
+  "note": "主歌接唱「(slide away)」，副歌舉起雙手左右揮並接唱「(そう)」，中段跟著「一・一・二・一」節奏拍手！",
   "lyrics": [
     {
-      "start": 10,
-      "end": 14.07,
+      "start": 0.9,
+      "end": 3.27,
       "text": "あっちもこっちもシュガーレス"
     },
     {
-      "start": 14.07,
-      "end": 17.26,
+      "start": 3.27,
+      "end": 5.68,
       "text": "ぬいぐるみの出来レース"
     },
     {
-      "start": 17.26,
-      "end": 24.52,
-      "text": "かき分ける人の波かき分けられながらただ進む"
+      "start": 18.2,
+      "end": 20.27,
+      "text": "かき分ける人の波"
     },
     {
-      "start": 24.52,
-      "end": 31.78,
-      "text": "手刀で切り込みを入れたらslide away"
+      "start": 20.27,
+      "end": 23.92,
+      "text": "かき分けられながらただ進む"
     },
     {
-      "start": 31.78,
-      "end": 39.04,
-      "text": "押しよせる人の「並」放置しながら我が道を行く"
+      "start": 23.92,
+      "end": 29.81,
+      "text": "手刀で切り込みを入れたらslide away (slide away)"
     },
     {
-      "start": 39.04,
-      "end": 46.3,
-      "text": "ちゃちなギャングみたいにふかしたらslide away"
+      "start": 29.81,
+      "end": 32.08,
+      "text": "押しよせる人の「並」"
     },
     {
-      "start": 46.3,
-      "end": 50.37,
+      "start": 32.08,
+      "end": 35.48,
+      "text": "放置しながら我が道を行く"
+    },
+    {
+      "start": 35.48,
+      "end": 41.13,
+      "text": "ちゃちなギャングみたいにふかしたらslide away (slide away)"
+    },
+    {
+      "start": 41.13,
+      "end": 43.44,
       "text": "あっちもこっちもシュガーレス"
     },
     {
-      "start": 50.37,
-      "end": 53.56,
+      "start": 43.44,
+      "end": 46.91,
       "text": "ぬいぐるみの出来レース"
     },
     {
-      "start": 53.56,
-      "end": 57.19,
+      "start": 46.91,
+      "end": 49.32,
       "text": "筋書き通りのサドンデス"
     },
     {
-      "start": 57.19,
-      "end": 60.82,
+      "start": 49.32,
+      "end": 51.75,
       "text": "しわ寄せからドロンする"
     },
     {
-      "start": 60.82,
-      "end": 64.12,
+      "start": 51.75,
+      "end": 54.53,
       "text": "真っ青に焼けるタイヤ"
     },
     {
-      "start": 64.12,
-      "end": 68.09,
+      "start": 54.53,
+      "end": 58.41,
       "text": "底のハゲたグリーンの下駄"
     },
     {
-      "start": 68.09,
-      "end": 71.55,
+      "start": 58.41,
+      "end": 60.9,
       "text": "吊り橋の上を走りだす"
     },
     {
-      "start": 71.55,
-      "end": 75.35,
+      "start": 60.9,
+      "end": 63.41,
       "text": "ハイセンスなブラザーズ"
     },
     {
-      "start": 75.35,
-      "end": 77.49,
+      "start": 64.79,
+      "end": 66.46,
       "text": "色あせた服"
     },
     {
-      "start": 77.49,
-      "end": 82.61,
+      "start": 66.46,
+      "end": 69.63,
       "text": "流行りの過ぎたサボりの車"
     },
     {
-      "start": 82.61,
-      "end": 89.87,
-      "text": "粋なザックにDJ任せてslide away"
+      "start": 69.63,
+      "end": 75.9,
+      "text": "粋なザックにDJ任せてslide away (slide away)"
     },
     {
-      "start": 89.87,
-      "end": 97.13,
-      "text": "押しよせる人の「並」ものともせず今夜も行こうよ"
+      "start": 75.9,
+      "end": 77.96,
+      "text": "押しよせる人の「並」"
     },
     {
-      "start": 97.13,
-      "end": 100.76,
+      "start": 77.96,
+      "end": 80.93,
+      "text": "ものともせず今夜も行こうよ"
+    },
+    {
+      "start": 80.93,
+      "end": 83.86,
+      "text": "with you (you)"
+    },
+    {
+      "start": 83.86,
+      "end": 87,
       "text": "with you"
     },
     {
-      "start": 100.76,
-      "end": 104.39,
-      "text": "with you"
-    },
-    {
-      "start": 104.39,
-      "end": 108.46,
+      "start": 87.06,
+      "end": 89.66,
       "text": "あっちもこっちもシュガーレス"
     },
     {
-      "start": 108.46,
-      "end": 111.65,
+      "start": 89.66,
+      "end": 92.77,
       "text": "ぬいぐるみの出来レース"
     },
     {
-      "start": 111.65,
-      "end": 115.75,
+      "start": 92.77,
+      "end": 95.39,
       "text": "マニュアル通りのドープネス"
     },
     {
-      "start": 115.75,
-      "end": 118.91,
+      "start": 95.39,
+      "end": 98,
       "text": "全部捨ててドローする"
     },
     {
-      "start": 118.91,
-      "end": 122.21,
+      "start": 98,
+      "end": 100.57,
       "text": "真っ青に焼けるタイヤ"
     },
     {
-      "start": 122.21,
-      "end": 126.17,
+      "start": 100.57,
+      "end": 104.26,
       "text": "底のハゲたグリーンの下駄"
     },
     {
-      "start": 126.17,
-      "end": 129.44,
+      "start": 104.26,
+      "end": 106.91,
       "text": "幹線道路を走りだす"
     },
     {
-      "start": 129.44,
-      "end": 133.43,
+      "start": 106.91,
+      "end": 109.38,
       "text": "しゃかりきなブラザーズ"
     },
     {
-      "start": 133.43,
-      "end": 136.73,
+      "start": 109.38,
+      "end": 111.99,
       "text": "真っ青に焼けるタイヤ"
     },
     {
-      "start": 136.73,
-      "end": 140.69,
+      "start": 111.99,
+      "end": 115.15,
       "text": "底のハゲたグリーンの下駄"
     },
     {
-      "start": 140.69,
-      "end": 145.23,
-      "text": "chasing thunder"
+      "start": 115.15,
+      "end": 117.8,
+      "text": "chasing thunder　共に"
     },
     {
-      "start": 145.23,
-      "end": 147.95,
-      "text": "共に　果てを探そう"
+      "start": 117.8,
+      "end": 120.8,
+      "text": "果てを探そう (そう)"
     },
     {
-      "start": 147.95,
-      "end": 152.02,
+      "start": 120.8,
+      "end": 123.41,
+      "text": "真っ青に焼けるタイヤ"
+    },
+    {
+      "start": 123.41,
+      "end": 126.57,
+      "text": "底のハゲたグリーンの下駄"
+    },
+    {
+      "start": 126.57,
+      "end": 129.22,
+      "text": "chasing thunder　共に"
+    },
+    {
+      "start": 129.22,
+      "end": 132.22,
+      "text": "果てを探そう (そう)"
+    },
+    {
+      "start": 132.22,
+      "end": 134.83,
+      "text": "真っ青に焼けるタイヤ"
+    },
+    {
+      "start": 134.83,
+      "end": 137.99,
+      "text": "底のハゲたグリーンの下駄"
+    },
+    {
+      "start": 137.99,
+      "end": 140.64,
+      "text": "chasing thunder　共に"
+    },
+    {
+      "start": 140.64,
+      "end": 143.64,
+      "text": "果てを探そう (そう)"
+    },
+    {
+      "start": 143.64,
+      "end": 146.25,
+      "text": "真っ青に焼けるタイヤ"
+    },
+    {
+      "start": 146.25,
+      "end": 149.41,
+      "text": "底のハゲたグリーンの下駄"
+    },
+    {
+      "start": 149.41,
+      "end": 152.06,
+      "text": "chasing thunder　共に"
+    },
+    {
+      "start": 152.06,
+      "end": 155.6,
+      "text": "果てを探そう"
+    },
+    {
+      "start": 173.43,
+      "end": 175.79,
       "text": "あっちもこっちもシュガーレス"
     },
     {
-      "start": 152.02,
-      "end": 155.21,
+      "start": 175.79,
+      "end": 179.02,
       "text": "ぬいぐるみの出来レース"
     },
     {
-      "start": 155.21,
-      "end": 158.84,
+      "start": 179.02,
+      "end": 181.61,
       "text": "筋書き通りのサドンデス"
     },
     {
-      "start": 158.84,
-      "end": 162.47,
+      "start": 181.61,
+      "end": 184.14,
       "text": "しわ寄せからドロンする"
     },
     {
-      "start": 162.47,
-      "end": 165.77,
+      "start": 184.14,
+      "end": 186.77,
       "text": "真っ青に焼けるタイヤ"
     },
     {
-      "start": 165.77,
-      "end": 169.73,
+      "start": 186.77,
+      "end": 190.66,
       "text": "底のハゲたグリーンの下駄"
     },
     {
-      "start": 169.73,
-      "end": 173.19,
+      "start": 190.66,
+      "end": 193.06,
       "text": "吊り橋の上を走りだす"
     },
     {
-      "start": 173.19,
-      "end": 176.99,
+      "start": 193.06,
+      "end": 196.4,
       "text": "ハイセンスなブラザーズ"
     },
     {
-      "start": 176.99,
-      "end": 181.06,
+      "start": 196.4,
+      "end": 198.95,
       "text": "あっちもこっちもシュガーレス"
     },
     {
-      "start": 181.06,
-      "end": 184.26,
+      "start": 198.95,
+      "end": 201.99,
       "text": "ぬいぐるみの出来レース"
     },
     {
-      "start": 184.26,
-      "end": 188.36,
+      "start": 201.99,
+      "end": 204.7,
       "text": "マニュアル通りのドープネス"
     },
     {
-      "start": 188.36,
-      "end": 191.52,
+      "start": 204.7,
+      "end": 207.11,
       "text": "全部捨ててドローする"
     },
     {
-      "start": 191.52,
-      "end": 194.82,
+      "start": 207.11,
+      "end": 209.85,
       "text": "真っ青に焼けるタイヤ"
     },
     {
-      "start": 194.82,
-      "end": 198.78,
+      "start": 209.85,
+      "end": 213.55,
       "text": "底のハゲたグリーンの下駄"
     },
     {
-      "start": 198.78,
-      "end": 202.05,
+      "start": 213.55,
+      "end": 216.03,
       "text": "幹線道路を走りだす"
     },
     {
-      "start": 202.05,
-      "end": 206.04,
+      "start": 216.03,
+      "end": 219.17,
       "text": "しゃかりきなブラザーズ"
     },
     {
-      "start": 206.04,
-      "end": 210.11,
+      "start": 219.17,
+      "end": 221.87,
       "text": "あっちもこっちもシュガーレス"
     },
     {
-      "start": 210.11,
-      "end": 213.3,
+      "start": 221.87,
+      "end": 224.3,
       "text": "ぬいぐるみの出来レース"
     },
     {
-      "start": 213.3,
-      "end": 217.84,
-      "text": "chasing thunder"
+      "start": 224.3,
+      "end": 226.93,
+      "text": "chasing thunder　共に"
     },
     {
-      "start": 217.84,
-      "end": 220.56,
-      "text": "共に　果てを探そう"
+      "start": 226.93,
+      "end": 230.16,
+      "text": "果てを探そう (そう)"
     },
     {
-      "start": 220.56,
-      "end": 223.86,
+      "start": 230.16,
+      "end": 232.82,
       "text": "真っ青に焼けるタイヤ"
     },
     {
-      "start": 223.86,
-      "end": 227.82,
+      "start": 232.82,
+      "end": 236.61,
       "text": "底のハゲたグリーンの下駄"
     },
     {
-      "start": 227.82,
-      "end": 231.09,
+      "start": 236.61,
+      "end": 238.93,
       "text": "幹線道路を走りだす"
     },
     {
-      "start": 231.09,
-      "end": 235.08,
+      "start": 238.93,
+      "end": 241.69,
       "text": "しゃかりきなブラザーズ"
     }
   ],
-  "ouenPoints": []
+  "ouenPoints": [
+    {
+      "start": 28.2,
+      "end": 29.81,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(slide away)"
+        }
+      ]
+    },
+    {
+      "start": 39.62,
+      "end": 41.13,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(slide away)"
+        }
+      ]
+    },
+    {
+      "start": 41.13,
+      "end": 43.44,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 43.44,
+      "end": 46.91,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 46.91,
+      "end": 49.32,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 49.32,
+      "end": 51.75,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 51.75,
+      "end": 54.53,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 54.53,
+      "end": 58.41,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 58.41,
+      "end": 60.9,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 60.9,
+      "end": 63.41,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 74.25,
+      "end": 75.9,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(slide away)"
+        }
+      ]
+    },
+    {
+      "start": 82.85,
+      "end": 83.86,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(you)"
+        }
+      ]
+    },
+    {
+      "start": 87.06,
+      "end": 89.66,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 89.66,
+      "end": 92.77,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 92.77,
+      "end": 95.39,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 95.39,
+      "end": 98,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 98,
+      "end": 100.57,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 100.57,
+      "end": 104.26,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 104.26,
+      "end": 106.91,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 106.91,
+      "end": 109.38,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 109.38,
+      "end": 111.99,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 111.99,
+      "end": 115.15,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 115.15,
+      "end": 117.8,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 119.94,
+      "end": 120.8,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(そう)",
+          "romaji": "Sou Oh oh oh"
+        },
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 120.8,
+      "end": 123.41,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 123.41,
+      "end": 126.57,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 126.57,
+      "end": 129.22,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 131.39,
+      "end": 132.22,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(そう)",
+          "romaji": "Sou Oh oh oh"
+        },
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 133.6,
+      "end": 134.83,
+      "actions": [
+        {
+          "type": "clap",
+          "pattern": "👏   👏   👏👏   👏"
+        }
+      ]
+    },
+    {
+      "start": 134.83,
+      "end": 137.99,
+      "actions": [
+        {
+          "type": "clap",
+          "pattern": "👏   👏   👏👏   👏"
+        }
+      ]
+    },
+    {
+      "start": 137.99,
+      "end": 140.64,
+      "actions": [
+        {
+          "type": "clap",
+          "pattern": "👏   👏   👏👏   👏"
+        }
+      ]
+    },
+    {
+      "start": 142.9,
+      "end": 143.64,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(そう)",
+          "romaji": "Sou Oh oh oh"
+        },
+        {
+          "type": "clap",
+          "pattern": "👏   👏   👏👏   👏"
+        }
+      ]
+    },
+    {
+      "start": 143.64,
+      "end": 146.25,
+      "actions": [
+        {
+          "type": "clap",
+          "pattern": "👏   👏   👏👏   👏"
+        }
+      ]
+    },
+    {
+      "start": 146.25,
+      "end": 149.41,
+      "actions": [
+        {
+          "type": "clap",
+          "pattern": "👏   👏   👏👏   👏"
+        }
+      ]
+    },
+    {
+      "start": 149.41,
+      "end": 152.06,
+      "actions": [
+        {
+          "type": "clap",
+          "pattern": "👏   👏   👏👏   👏"
+        }
+      ]
+    },
+    {
+      "start": 152.06,
+      "end": 155.6,
+      "actions": [
+        {
+          "type": "clap",
+          "pattern": "👏   👏"
+        }
+      ]
+    },
+    {
+      "start": 173.43,
+      "end": 175.79,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 175.79,
+      "end": 179.02,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 179.02,
+      "end": 181.61,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 181.61,
+      "end": 184.14,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 184.14,
+      "end": 186.77,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 186.77,
+      "end": 190.66,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 190.66,
+      "end": 193.06,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 193.06,
+      "end": 196.4,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 196.4,
+      "end": 198.95,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 198.95,
+      "end": 201.99,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 201.99,
+      "end": 204.7,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 204.7,
+      "end": 207.11,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 207.11,
+      "end": 209.85,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 209.85,
+      "end": 213.55,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 213.55,
+      "end": 216.03,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 216.03,
+      "end": 219.17,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 219.17,
+      "end": 221.87,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 221.87,
+      "end": 224.3,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 224.3,
+      "end": 226.93,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 229,
+      "end": 230.16,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(そう)",
+          "romaji": "Sou Oh oh oh"
+        },
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 230.16,
+      "end": 232.82,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 232.82,
+      "end": 236.61,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 236.61,
+      "end": 238.93,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    },
+    {
+      "start": 238.93,
+      "end": 241.69,
+      "actions": [
+        {
+          "type": "gesture",
+          "gesture": "🙌➡️🙌⬅️🙌➡️🙌⬅️"
+        }
+      ]
+    }
+  ],
+  "lockedLines": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70
+  ]
 }

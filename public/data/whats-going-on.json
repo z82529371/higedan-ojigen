@@ -2,307 +2,411 @@
   "id": "whats-going-on",
   "title": "What's Going On?",
   "audio": "audio/whats-going-on.m4a",
+  "note": "後段跟著接唱「(What's Going On？)」的合唱段落！",
   "lyrics": [
     {
-      "start": 10,
-      "end": 14.67,
+      "start": 3.02,
+      "end": 5.95,
       "text": "ああ神様　どうして"
     },
     {
-      "start": 14.67,
-      "end": 16.3,
+      "start": 5.95,
+      "end": 8.18,
       "text": "生きていく事は"
     },
     {
-      "start": 16.3,
-      "end": 19.34,
+      "start": 8.18,
+      "end": 13.2,
       "text": "こんなに辛い事なんだろう？"
     },
     {
-      "start": 19.34,
-      "end": 22.29,
+      "start": 13.2,
+      "end": 17.28,
       "text": "感情がなくなってしまえば"
     },
     {
-      "start": 22.29,
-      "end": 24.01,
+      "start": 17.28,
+      "end": 22.44,
       "text": "苦しくないのに"
     },
     {
-      "start": 24.01,
-      "end": 28.68,
+      "start": 22.44,
+      "end": 27.9,
       "text": "ねえどうして人は言葉で人を"
     },
     {
-      "start": 28.68,
-      "end": 33.35,
+      "start": 27.9,
+      "end": 32.84,
       "text": "殺せるようになってしまったんだろう？"
     },
     {
-      "start": 33.35,
-      "end": 38.02,
+      "start": 32.84,
+      "end": 42,
       "text": "画面から飛び出した文字はナイフみたいだ"
     },
     {
-      "start": 38.02,
-      "end": 40.02,
+      "start": 42,
+      "end": 43.83,
       "text": "過去にもこうやって"
     },
     {
-      "start": 40.02,
-      "end": 42.69,
+      "start": 43.83,
+      "end": 46.17,
       "text": "人生めちゃくちゃにされて"
     },
     {
-      "start": 42.69,
-      "end": 44.89,
+      "start": 46.17,
+      "end": 48.62,
       "text": "大切な仲間が1人"
     },
     {
-      "start": 44.89,
-      "end": 47.36,
+      "start": 48.62,
+      "end": 51.81,
       "text": "命を絶ってしまった"
     },
     {
-      "start": 47.36,
-      "end": 50.92,
+      "start": 51.81,
+      "end": 52.91,
       "text": "What's Going On？"
     },
     {
-      "start": 50.92,
-      "end": 52.03,
+      "start": 52.91,
+      "end": 54.16,
       "text": "僕らはもう"
     },
     {
-      "start": 52.03,
-      "end": 56.69,
+      "start": 54.16,
+      "end": 56.07,
       "text": "生き抜いてやろうよ"
     },
     {
-      "start": 56.69,
-      "end": 59.03,
+      "start": 56.07,
+      "end": 58.59,
       "text": "イヤホンつけたら"
     },
     {
-      "start": 59.03,
-      "end": 61.36,
+      "start": 58.59,
+      "end": 61.12,
       "text": "1人じゃないから"
     },
     {
-      "start": 61.36,
-      "end": 64.61,
-      "text": "What's Going On？"
+      "start": 61.12,
+      "end": 62.84,
+      "text": "Oh baby, What's goin on?"
     },
     {
-      "start": 64.61,
-      "end": 66.03,
+      "start": 62.84,
+      "end": 64.11,
       "text": "イメージしよう"
     },
     {
-      "start": 66.03,
-      "end": 70.7,
+      "start": 64.11,
+      "end": 65.99,
       "text": "最高の世界を"
     },
     {
-      "start": 70.7,
-      "end": 72.26,
+      "start": 65.99,
+      "end": 68.38,
       "text": "現実ばかりに"
     },
     {
-      "start": 72.26,
-      "end": 75.37,
+      "start": 68.38,
+      "end": 74.4,
       "text": "縛られなくてもいいんだよ"
     },
     {
-      "start": 75.37,
-      "end": 77.86,
+      "start": 81.76,
+      "end": 84.64,
       "text": "ああ神様　現状は"
     },
     {
-      "start": 77.86,
-      "end": 80.04,
+      "start": 84.64,
+      "end": 87.1,
       "text": "理不尽だらけだ"
     },
     {
-      "start": 80.04,
-      "end": 84.71,
+      "start": 87.1,
+      "end": 92.11,
       "text": "これじゃまるでサッカーボールだろう？"
     },
     {
-      "start": 84.71,
-      "end": 89.38,
+      "start": 92.11,
+      "end": 96.14,
       "text": "弾かれて　蹴りつけられ"
     },
     {
-      "start": 89.38,
-      "end": 94.05,
+      "start": 96.14,
+      "end": 101.31,
       "text": "ついてないよな　でも"
     },
     {
-      "start": 94.05,
-      "end": 95.83,
+      "start": 101.31,
+      "end": 102.94,
       "text": "それなら僕たちは"
     },
     {
-      "start": 95.83,
-      "end": 98.72,
+      "start": 102.94,
+      "end": 105.44,
       "text": "最後まで耐え抜いてやろうよ"
     },
     {
-      "start": 98.72,
-      "end": 101.17,
+      "start": 105.44,
+      "end": 107.91,
       "text": "奴らが飽きてしまうまで"
     },
     {
-      "start": 101.17,
-      "end": 103.39,
+      "start": 107.91,
+      "end": 110.87,
       "text": "遊び疲れてしまうまで"
     },
     {
-      "start": 103.39,
-      "end": 106.79,
+      "start": 110.87,
+      "end": 112.18,
       "text": "What's Going On？"
     },
     {
-      "start": 106.79,
-      "end": 108.06,
+      "start": 112.18,
+      "end": 113.41,
       "text": "いつかはそう"
     },
     {
-      "start": 108.06,
-      "end": 112.73,
+      "start": 113.41,
+      "end": 115.21,
       "text": "見返してやろうよ"
     },
     {
-      "start": 112.73,
-      "end": 114.73,
+      "start": 115.21,
+      "end": 117.84,
       "text": "口ずさめたら"
     },
     {
-      "start": 114.73,
-      "end": 117.4,
+      "start": 117.84,
+      "end": 120.34,
       "text": "1人じゃないから"
     },
     {
-      "start": 117.4,
-      "end": 120.65,
-      "text": "What's Going On？"
+      "start": 120.34,
+      "end": 122.08,
+      "text": "Oh baby, What's goin on?"
     },
     {
-      "start": 120.65,
-      "end": 122.07,
+      "start": 122.08,
+      "end": 123.33,
       "text": "イメージしよう"
     },
     {
-      "start": 122.07,
-      "end": 126.74,
+      "start": 123.33,
+      "end": 125.3,
       "text": "痛快な夜明けを"
     },
     {
-      "start": 126.74,
-      "end": 129.37,
+      "start": 125.3,
+      "end": 127.68,
       "text": "ボリューム上げたら"
     },
     {
-      "start": 129.37,
-      "end": 131.41,
+      "start": 127.68,
+      "end": 131.02,
       "text": "一緒にいこうよ"
     },
     {
-      "start": 131.41,
-      "end": 133.75,
-      "text": "What's Going On？"
+      "start": 131.02,
+      "end": 133.43,
+      "text": "What's Going On？ (What's Going On？)"
     },
     {
-      "start": 133.75,
-      "end": 136.08,
-      "text": "What's Going On？"
+      "start": 133.43,
+      "end": 135.97,
+      "text": "What's Going On？ (What's Going On？)"
     },
     {
-      "start": 136.08,
-      "end": 140.75,
+      "start": 135.97,
+      "end": 140.86,
       "text": "誰にも言えなくてもいいけれど"
     },
     {
-      "start": 140.75,
-      "end": 143.08,
-      "text": "What's Going On？"
+      "start": 140.86,
+      "end": 143.43,
+      "text": "What's Going On？ (What's Going On？)"
     },
     {
-      "start": 143.08,
-      "end": 145.41,
-      "text": "What's Going On？"
+      "start": 143.43,
+      "end": 145.96,
+      "text": "What's Going On？ (What's Going On？)"
     },
     {
-      "start": 145.41,
-      "end": 150.08,
+      "start": 145.96,
+      "end": 149.43,
       "text": "このままお別れはないだろ"
     },
     {
-      "start": 150.08,
-      "end": 153.93,
+      "start": 149.43,
+      "end": 153.23,
       "text": "待ってよ　ダメだよ　ダメだよ"
     },
     {
-      "start": 153.93,
-      "end": 154.75,
+      "start": 153.23,
+      "end": 155.56,
       "text": "辛いよ"
     },
     {
-      "start": 154.75,
-      "end": 158.31,
-      "text": "What's Going On？"
+      "start": 155.56,
+      "end": 158.28,
+      "text": "Oh baby, What's goin on?"
     },
     {
-      "start": 158.31,
-      "end": 159.42,
+      "start": 158.28,
+      "end": 160,
       "text": "愛してるよ"
     },
     {
-      "start": 159.42,
-      "end": 164.09,
+      "start": 160,
+      "end": 163.05,
       "text": "この手を掴んでよ"
     },
     {
-      "start": 164.09,
-      "end": 166.43,
+      "start": 163.05,
+      "end": 166.3,
       "text": "生き抜くことが"
     },
     {
-      "start": 166.43,
-      "end": 168.76,
+      "start": 166.3,
+      "end": 168.73,
       "text": "反撃のビートだ"
     },
     {
-      "start": 168.76,
-      "end": 173.43,
+      "start": 168.73,
+      "end": 171.35,
       "text": "傷は消えないけど"
     },
     {
-      "start": 173.43,
-      "end": 176.99,
+      "start": 171.35,
+      "end": 172.5,
       "text": "What's Going On？"
     },
     {
-      "start": 176.99,
-      "end": 178.1,
+      "start": 172.5,
+      "end": 174.12,
       "text": "愛してるよ"
     },
     {
-      "start": 178.1,
-      "end": 182.77,
+      "start": 174.12,
+      "end": 177.4,
       "text": "黒焦げた世界を"
     },
     {
-      "start": 182.77,
-      "end": 184.69,
+      "start": 177.4,
+      "end": 184.51,
       "text": "超えていこうよ"
     },
     {
-      "start": 184.69,
-      "end": 187.44,
+      "start": 184.51,
+      "end": 196.14,
       "text": "一緒に未来へいこうよ"
     }
   ],
-  "ouenPoints": []
+  "ouenPoints": [
+    {
+      "start": 132.31,
+      "end": 133.43,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(What's Going On？)"
+        }
+      ]
+    },
+    {
+      "start": 134.8,
+      "end": 135.97,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(What's Going On？)"
+        }
+      ]
+    },
+    {
+      "start": 142.17,
+      "end": 143.43,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(What's Going On？)"
+        }
+      ]
+    },
+    {
+      "start": 144.7,
+      "end": 145.96,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(What's Going On？)"
+        }
+      ]
+    }
+  ],
+  "lockedLines": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59
+  ]
 }

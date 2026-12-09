@@ -2,237 +2,570 @@
   "id": "rolling",
   "title": "Rolling",
   "audio": "audio/rolling.m4a",
+  "note": "前奏與段落間跟著喊「(Oh Yeah)」，並留意「(ミッドナイト)」與「(help me)」的接唱時機！",
   "lyrics": [
     {
-      "start": 10,
-      "end": 14.9,
+      "start": 2.13,
+      "end": 3.27,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 4.82,
+      "end": 6.57,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 7.7,
+      "end": 9.45,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 10.27,
+      "end": 13.06,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 13.06,
+      "end": 17.43,
       "text": "ねえミッドナイト、憂鬱を晴らしたいんだ"
     },
     {
-      "start": 14.9,
-      "end": 19.8,
+      "start": 17.43,
+      "end": 21.82,
       "text": "暴力ばっかの幼稚な行為はもう要らないんだ"
     },
     {
-      "start": 19.8,
-      "end": 24.71,
+      "start": 21.82,
+      "end": 24.04,
       "text": "少しは察してよ"
     },
     {
-      "start": 24.71,
-      "end": 29.61,
+      "start": 24.04,
+      "end": 28.5,
       "text": "ねえミッドナイト、随分と我慢したもんさ"
     },
     {
-      "start": 29.61,
-      "end": 34.51,
+      "start": 28.5,
+      "end": 32.86,
       "text": "面と向かって文句ひとつ言えないままで"
     },
     {
-      "start": 34.51,
-      "end": 39.41,
+      "start": 32.86,
+      "end": 37.9,
       "text": "落ちて落ちて落ちて落ちていくんだよ"
     },
     {
-      "start": 39.41,
-      "end": 44.31,
-      "text": "もうキャパオーバー！"
+      "start": 37.9,
+      "end": 46.18,
+      "text": "もうキャパオーバー！ (Yeah, yeah, yeah)"
     },
     {
-      "start": 44.31,
-      "end": 49.21,
+      "start": 46.18,
+      "end": 48.98,
       "text": "ああ皆Rolling and shout in the midnight"
     },
     {
-      "start": 49.21,
-      "end": 54.12,
+      "start": 48.98,
+      "end": 51.82,
       "text": "振り切れない片目のヘッドライト"
     },
     {
-      "start": 54.12,
-      "end": 59.02,
+      "start": 51.82,
+      "end": 55.1,
       "text": "うだる暗闇のど真ん中で"
     },
     {
-      "start": 59.02,
-      "end": 63.92,
+      "start": 55.1,
+      "end": 57.69,
       "text": "Rolling and shout in the midnight"
     },
     {
-      "start": 63.92,
-      "end": 67.6,
-      "text": "知らんふりでどこ吹く風のミッドナイト"
+      "start": 57.69,
+      "end": 63.42,
+      "text": "知らんふりでどこ吹く風のミッドナイト (ミッドナイト)"
     },
     {
-      "start": 67.6,
-      "end": 68.82,
-      "text": "ミッドナイト"
-    },
-    {
-      "start": 68.82,
-      "end": 73.72,
+      "start": 63.42,
+      "end": 65.68,
       "text": "Rolling and shout in the midnight"
     },
     {
-      "start": 73.72,
-      "end": 78.63,
+      "start": 65.68,
+      "end": 68.36,
       "text": "振り切れない片目のヘッドライト"
     },
     {
-      "start": 78.63,
-      "end": 83.53,
+      "start": 68.36,
+      "end": 71.72,
       "text": "うだる暗闇のど真ん中で"
     },
     {
-      "start": 83.53,
-      "end": 88.43,
+      "start": 71.72,
+      "end": 74.49,
       "text": "Rolling and shout in the midnight"
     },
     {
-      "start": 88.43,
-      "end": 90.88,
+      "start": 74.49,
+      "end": 75.87,
       "text": "逃げられない"
     },
     {
-      "start": 90.88,
-      "end": 93.33,
+      "start": 75.87,
+      "end": 77.27,
       "text": "待つしかない"
     },
     {
-      "start": 93.33,
-      "end": 98.23,
+      "start": 77.27,
+      "end": 79.82,
       "text": "Rolling and shout in the midnight"
     },
     {
-      "start": 98.23,
-      "end": 100.14,
+      "start": 79.82,
+      "end": 80.97,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 82.55,
+      "end": 84.02,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 85.41,
+      "end": 86.84,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 88.06,
+      "end": 91.83,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 91.83,
+      "end": 94.61,
       "text": "学園通りの街灯"
     },
     {
-      "start": 100.14,
-      "end": 103.13,
+      "start": 94.61,
+      "end": 97.41,
       "text": "酔いどれのサーチライト"
     },
     {
-      "start": 103.13,
-      "end": 108.04,
+      "start": 97.41,
+      "end": 102.81,
       "text": "浮かぶ逃走劇とその焦燥感の残像と"
     },
     {
-      "start": 108.04,
-      "end": 112.94,
+      "start": 102.81,
+      "end": 108.37,
       "text": "涙まじりのタイムラインにも"
     },
     {
-      "start": 112.94,
-      "end": 116.31,
+      "start": 108.37,
+      "end": 111.74,
       "text": "静かな狂気が　不条理が"
     },
     {
-      "start": 116.31,
-      "end": 117.84,
+      "start": 111.74,
+      "end": 113.13,
       "text": "溢れている"
     },
     {
-      "start": 117.84,
-      "end": 122.74,
+      "start": 113.13,
+      "end": 115.56,
       "text": "Rolling and shout in the midnight"
     },
     {
-      "start": 122.74,
-      "end": 127.64,
+      "start": 115.56,
+      "end": 118.25,
       "text": "誰もが待ち焦がれるヒッタイト"
     },
     {
-      "start": 127.64,
-      "end": 132.54,
+      "start": 118.25,
+      "end": 121.29,
       "text": "夜明けをもたらし得るヒーロー"
     },
     {
-      "start": 132.54,
-      "end": 137.45,
-      "text": "Help me Help me Help me Help me"
+      "start": 121.29,
+      "end": 124.51,
+      "text": "Oh, help me (help me) help me (help me)"
     },
     {
-      "start": 137.45,
-      "end": 142.35,
+      "start": 124.51,
+      "end": 127.68,
+      "text": "help me (help me) help me (help me)"
+    },
+    {
+      "start": 129.57,
+      "end": 132.11,
       "text": "ああ皆Rolling and shout in the midnight"
     },
     {
-      "start": 142.35,
-      "end": 147.25,
+      "start": 132.11,
+      "end": 134.98,
       "text": "振り切れない片目のヘッドライト"
     },
     {
-      "start": 147.25,
-      "end": 152.15,
+      "start": 134.98,
+      "end": 138.39,
       "text": "うだる暗闇のど真ん中で"
     },
     {
-      "start": 152.15,
-      "end": 157.05,
+      "start": 138.39,
+      "end": 140.85,
       "text": "Rolling and shout in the midnight"
     },
     {
-      "start": 157.05,
-      "end": 160.73,
+      "start": 140.85,
+      "end": 146.58,
       "text": "知らんふりでどこ吹く風のミッドナイト"
     },
     {
-      "start": 160.73,
-      "end": 161.96,
-      "text": "ミッドナイト"
-    },
-    {
-      "start": 161.96,
-      "end": 166.86,
+      "start": 146.58,
+      "end": 148.8,
       "text": "Rolling and shout in the midnight"
     },
     {
-      "start": 166.86,
-      "end": 171.76,
+      "start": 148.8,
+      "end": 151.64,
       "text": "振り切れない片目のヘッドライト"
     },
     {
-      "start": 171.76,
-      "end": 176.66,
+      "start": 151.64,
+      "end": 155.02,
       "text": "うだる暗闇のど真ん中で"
     },
     {
-      "start": 176.66,
-      "end": 181.56,
+      "start": 155.02,
+      "end": 157.59,
       "text": "Rolling and shout in the midnight"
     },
     {
-      "start": 181.56,
-      "end": 184.01,
+      "start": 157.59,
+      "end": 159.08,
       "text": "逃げられない"
     },
     {
-      "start": 184.01,
-      "end": 186.46,
+      "start": 159.08,
+      "end": 160.42,
       "text": "待つしかない"
     },
     {
-      "start": 186.46,
-      "end": 191.37,
+      "start": 160.42,
+      "end": 163.13,
       "text": "バチ振り回すミッドナイト"
     },
     {
-      "start": 191.37,
-      "end": 193.82,
+      "start": 163.13,
+      "end": 164.68,
       "text": "逃げられない"
     },
     {
-      "start": 193.82,
-      "end": 196.27,
+      "start": 164.68,
+      "end": 165.99,
       "text": "待つしかない"
     },
     {
-      "start": 196.27,
-      "end": 201.17,
+      "start": 165.99,
+      "end": 168.77,
       "text": "Rolling and shout in the midnight"
+    },
+    {
+      "start": 170.02,
+      "end": 171.42,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 172.87,
+      "end": 174.49,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 175.53,
+      "end": 177.15,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 178.27,
+      "end": 181.17,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 181.17,
+      "end": 182.41,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 183.79,
+      "end": 185.31,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 186.64,
+      "end": 188.21,
+      "text": "(Oh Yeah)"
+    },
+    {
+      "start": 189.47,
+      "end": 192.21,
+      "text": "(Oh Yeah)"
     }
   ],
-  "ouenPoints": []
+  "ouenPoints": [
+    {
+      "start": 2.13,
+      "end": 3.27,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 4.82,
+      "end": 6.57,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 7.7,
+      "end": 9.45,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 10.27,
+      "end": 13.06,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 40.69,
+      "end": 46.18,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(Yeah, yeah, yeah)"
+        }
+      ]
+    },
+    {
+      "start": 61.8,
+      "end": 63.42,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(ミッドナイト)",
+          "romaji": "Middonaito"
+        }
+      ]
+    },
+    {
+      "start": 79.82,
+      "end": 80.97,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 82.55,
+      "end": 84.02,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 85.41,
+      "end": 86.84,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 88.06,
+      "end": 91.83,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 122.55,
+      "end": 124.51,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(help me)"
+        },
+        {
+          "type": "chorus",
+          "text": "(help me)"
+        }
+      ]
+    },
+    {
+      "start": 124.51,
+      "end": 127.68,
+      "actions": [
+        {
+          "type": "chorus",
+          "text": "(help me)"
+        },
+        {
+          "type": "chorus",
+          "text": "(help me)"
+        }
+      ]
+    },
+    {
+      "start": 170.02,
+      "end": 171.42,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 172.87,
+      "end": 174.49,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 175.53,
+      "end": 177.15,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 178.27,
+      "end": 181.17,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 181.17,
+      "end": 182.41,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 183.79,
+      "end": 185.31,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 186.64,
+      "end": 188.21,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    },
+    {
+      "start": 189.47,
+      "end": 192.21,
+      "actions": [
+        {
+          "type": "chorus"
+        }
+      ]
+    }
+  ],
+  "lockedLines": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60
+  ]
 }
