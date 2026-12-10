@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LyricLineModal } from "./LyricLineModal";
-import { DevLineToolbar, LyricsArea } from "./LyricsArea";
+import { DevLineToolbar } from "./DevLineToolbar";
+import { LyricsArea } from "./LyricsArea";
 
 afterEach(() => {
   cleanup();

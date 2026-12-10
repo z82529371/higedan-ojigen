@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { LyricLine, ResolvedOuenPoint } from "./types";
-import { loadAppData, probeAllAudio, type AppData } from "./data/load";
+import { useCallback, useEffect, useState } from "react";
+import { useAppSongs } from "./data/useAppSongs";
 import {
   loadPreferences,
   savePreferences,
@@ -12,21 +11,16 @@ import { Player } from "./components/Player";
 import { SongList } from "./components/SongList";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { useRouteState } from "./routing";
-import { shouldHandlePlaybackShortcut } from "./time/playback";
+import { canHandleGlobalShortcut } from "./time/playback";
 
 export default function App() {
-  const [data, setData] = useState<AppData | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const { selectedId, devMode, navigateSong, toggleDevMode } = useRouteState();
+  const { data, error, updateSong: handleSongUpdated } = useAppSongs(selectedId);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      const target = e.target as HTMLElement | null;
-      if (target?.isContentEditable || target?.tagName === "SELECT") return;
-      const inputType = target instanceof HTMLInputElement ? target.type : undefined;
-      if (!shouldHandlePlaybackShortcut(target?.tagName, inputType)) return;
+      if (!canHandleGlobalShortcut(e, { allowRangeInput: true })) return;
       if (e.key.toLowerCase() === "d") {
         e.preventDefault();
         toggleDevMode();
@@ -39,7 +33,6 @@ export default function App() {
   const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
   const [guideOpen, setGuideOpen] = useState(() => !loadPreferences().hasSeenGuide);
   const [playFromMySetlist, setPlayFromMySetlist] = useState(false);
-  const initialSelectedIdRef = useRef(selectedId);
 
   const updatePrefs = useCallback((updater: (prev: UserPreferences) => UserPreferences) => {
     setPrefs((prev) => {
@@ -59,83 +52,12 @@ export default function App() {
     [updatePrefs],
   );
 
-  const handleSongUpdated = useCallback(
-    (songId: string, lyrics: LyricLine[], lockedLines: number[], ouenPoints: ResolvedOuenPoint[]) => {
-      setData((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          songs: prev.songs.map((entry) =>
-            entry.meta.id === songId
-              ? { ...entry, song: { ...entry.song, lyrics, lockedLines, ouenPoints } }
-              : entry,
-          ),
-        };
-      });
-    },
-    [],
-  );
-
   useEffect(() => {
     if (selectedId) {
       setLastSongId(selectedId);
       window.scrollTo(0, 0);
     }
   }, [selectedId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    loadAppData()
-      .then((loaded) => {
-        if (!cancelled) {
-          setData(loaded);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : String(err));
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const hasLoaded = data !== null;
-  useEffect(() => {
-    if (!hasLoaded) return;
-    let cancelled = false;
-    void probeAllAudio(
-      data.songs,
-      initialSelectedIdRef.current,
-      (results) => {
-        const byId = new Map(results.map((r) => [r.id, r]));
-        setData((prev) => {
-          if (!prev) return prev;
-          let changed = false;
-          const nextSongs = prev.songs.map((entry) => {
-            const res = byId.get(entry.meta.id);
-            if (!res) return entry;
-            if (entry.audioMissing === res.audioMissing && entry.song.audio === res.audio) {
-              return entry;
-            }
-            changed = true;
-            return {
-              ...entry,
-              audioMissing: res.audioMissing,
-              song: entry.song.audio === res.audio ? entry.song : { ...entry.song, audio: res.audio },
-            };
-          });
-          return changed ? { ...prev, songs: nextSongs } : prev;
-        });
-      },
-      () => cancelled,
-    );
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasLoaded]);
 
   if (error) {
     return (

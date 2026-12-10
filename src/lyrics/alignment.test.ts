@@ -179,11 +179,12 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
       lockedLines: [0, 3],
     };
     const next = splitLineCustom(state, 1, "hello", "world again", 5.2);
-    expect(next).not.toBeNull();
-    expect(next!.lyrics).toHaveLength(5);
-    expect(next!.lyrics[1]).toEqual({ start: 4, end: 5.2, text: "hello" });
-    expect(next!.lyrics[2]).toEqual({ start: 5.2, end: 8, text: "world again" });
-    expect(next!.lockedLines).toEqual([0, 4]);
+    expect(next.ok).toBe(true);
+    if (!next.ok) return;
+    expect(next.state.lyrics).toHaveLength(5);
+    expect(next.state.lyrics[1]).toEqual({ start: 4, end: 5.2, text: "hello" });
+    expect(next.state.lyrics[2]).toEqual({ start: 5.2, end: 8, text: "world again" });
+    expect(next.state.lockedLines).toEqual([0, 4]);
   });
 
   it("inserts an intro or overlap line and shifts lockedLines accordingly", () => {
@@ -194,13 +195,15 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
       ],
       lockedLines: [0, 2],
     };
-    expect(insertLyricLine(state, 0, { start: 0, end: 2.5, text: "(Overlap)" })).toBeNull();
+    const badOverlap = insertLyricLine(state, 0, { start: 0, end: 2.5, text: "(Overlap)" });
+    expect(badOverlap.ok).toBe(false);
 
     const intro = insertLyricLine(state, 0, { start: 0, end: 1.5, text: "(Yeah)" });
-    expect(intro).not.toBeNull();
-    expect(intro!.lyrics).toHaveLength(5);
-    expect(intro!.lyrics[0]).toEqual({ start: 0, end: 1.5, text: "(Yeah)" });
-    expect(intro!.lockedLines).toEqual([1, 3]);
+    expect(intro.ok).toBe(true);
+    if (!intro.ok) return;
+    expect(intro.state.lyrics).toHaveLength(5);
+    expect(intro.state.lyrics[0]).toEqual({ start: 0, end: 1.5, text: "(Yeah)" });
+    expect(intro.state.lockedLines).toEqual([1, 3]);
 
     const overlapInserted = insertLyricLine(state, 2, {
       start: 6,
@@ -208,8 +211,10 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
       text: "(echo)",
       overlap: true,
     });
-    expect(overlapInserted!.lyrics[2].overlap).toBe(true);
-    expect(overlapInserted!.lockedLines).toEqual([0, 3]);
+    expect(overlapInserted.ok).toBe(true);
+    if (!overlapInserted.ok) return;
+    expect(overlapInserted.state.lyrics[2].overlap).toBe(true);
+    expect(overlapInserted.state.lockedLines).toEqual([0, 3]);
 
     const shrinkAfter = insertLyricLine(
       state,
@@ -217,14 +222,15 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
       { start: 6.5, end: 8, text: "added after" },
       { shrinkAdjacent: true },
     );
-    expect(shrinkAfter).not.toBeNull();
-    expect(shrinkAfter!.lyrics[1]).toEqual({
+    expect(shrinkAfter.ok).toBe(true);
+    if (!shrinkAfter.ok) return;
+    expect(shrinkAfter.state.lyrics[1]).toEqual({
       start: 4,
       end: 6.5,
       text: "hello world\u3000again",
       romaji: "hello",
     });
-    expect(shrinkAfter!.lyrics[2]).toEqual({ start: 6.5, end: 8, text: "added after" });
+    expect(shrinkAfter.state.lyrics[2]).toEqual({ start: 6.5, end: 8, text: "added after" });
 
     const shrinkBefore = insertLyricLine(
       state,
@@ -232,9 +238,10 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
       { start: 4, end: 5.5, text: "added before" },
       { shrinkAdjacent: true },
     );
-    expect(shrinkBefore).not.toBeNull();
-    expect(shrinkBefore!.lyrics[1]).toEqual({ start: 4, end: 5.5, text: "added before" });
-    expect(shrinkBefore!.lyrics[2]).toEqual({
+    expect(shrinkBefore.ok).toBe(true);
+    if (!shrinkBefore.ok) return;
+    expect(shrinkBefore.state.lyrics[1]).toEqual({ start: 4, end: 5.5, text: "added before" });
+    expect(shrinkBefore.state.lyrics[2]).toEqual({
       start: 5.5,
       end: 8,
       text: "hello world\u3000again",
@@ -242,9 +249,8 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
     });
 
     // Locked neighbor cannot be shrunk
-    expect(
-      insertLyricLine(state, 1, { start: 2, end: 4, text: "blocked" }, { shrinkAdjacent: true }),
-    ).toBeNull();
+    const blocked = insertLyricLine(state, 1, { start: 2, end: 4, text: "blocked" }, { shrinkAdjacent: true });
+    expect(blocked.ok).toBe(false);
   });
 
   it("removes an unlocked line and shifts lockedLines", () => {
@@ -302,16 +308,18 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
     assertValid(state);
 
     const split = splitLineCustom(state, 1, "hello", "world again", 7.1);
-    expect(split).not.toBeNull();
-    state = split!;
+    expect(split.ok).toBe(true);
+    if (!split.ok) return;
+    state = split.state;
     assertValid(state);
 
     state = setLineStart(state, 0, 1.5);
     assertValid(state);
 
     const inserted = insertLyricLine(state, 0, { start: 0, end: 1.0, text: "(intro)" });
-    expect(inserted).not.toBeNull();
-    state = inserted!;
+    expect(inserted.ok).toBe(true);
+    if (!inserted.ok) return;
+    state = inserted.state;
     assertValid(state);
 
     const removed = removeLyricLine(state, 0);
@@ -319,8 +327,9 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
     assertValid(removed!);
 
     const merged = mergeLyricLines(removed!, 0);
-    expect(merged).not.toBeNull();
-    assertValid(merged!);
+    expect(merged.ok).toBe(true);
+    if (!merged.ok) return;
+    assertValid(merged.state);
 
     const overlap: AlignmentState = {
       lyrics: [
@@ -334,8 +343,9 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
     assertValid(setLineEnd(overlap, 2, 3.5, 10));
 
     const overlapSplit = splitLineCustom(overlap, 1, "(aside)", "still aside", 1.8);
-    expect(overlapSplit).not.toBeNull();
-    assertValid(overlapSplit!);
+    expect(overlapSplit.ok).toBe(true);
+    if (!overlapSplit.ok) return;
+    assertValid(overlapSplit.state);
 
     const overlapInsert = insertLyricLine(overlap, 2, {
       start: 2,
@@ -343,8 +353,9 @@ describe("splitLineCustom / insertLyricLine / removeLyricLine", () => {
       text: "(new)",
       overlap: true,
     });
-    expect(overlapInsert).not.toBeNull();
-    assertValid(overlapInsert!);
+    expect(overlapInsert.ok).toBe(true);
+    if (!overlapInsert.ok) return;
+    assertValid(overlapInsert.state);
 
     const overlapRemoved = removeLyricLine(overlap, 1);
     expect(overlapRemoved).not.toBeNull();
@@ -365,19 +376,21 @@ describe("mergeLyricLines", () => {
     };
 
     const next = mergeLyricLines(state, 1);
-    expect(next).not.toBeNull();
-    expect(next!.lyrics).toHaveLength(3);
-    expect(next!.lyrics[1]).toEqual({
+    expect(next.ok).toBe(true);
+    if (!next.ok) return;
+    expect(next.state.lyrics).toHaveLength(3);
+    expect(next.state.lyrics[1]).toEqual({
       start: 4,
       end: 8,
       text: "hello\u3000world",
       romaji: "ha ro wa ru do",
     });
-    expect(next!.lockedLines).toEqual([0, 2]);
+    expect(next.state.lockedLines).toEqual([0, 2]);
 
     const custom = mergeLyricLines(state, 1, "helloworld");
-    expect(custom).not.toBeNull();
-    expect(custom!.lyrics[1]).toEqual({
+    expect(custom.ok).toBe(true);
+    if (!custom.ok) return;
+    expect(custom.state.lyrics[1]).toEqual({
       start: 4,
       end: 8,
       text: "helloworld",
@@ -394,15 +407,19 @@ describe("mergeLyricLines", () => {
       lockedLines: [2],
     };
 
-    expect(mergeLyricLines(state, -1)).toBeNull();
-    expect(mergeLyricLines(state, 2)).toBeNull();
-    expect(mergeLyricLines(state, 0)).toBeNull(); // mismatched overlap
-    expect(mergeLyricLines(state, 1)).toBeNull(); // second line locked
-    expect(mergeLyricLines({ ...state, lockedLines: [] }, 1, "   ")).toBeNull();
+    expect(mergeLyricLines(state, -1).ok).toBe(false);
+    expect(mergeLyricLines(state, 2).ok).toBe(false);
+    expect(mergeLyricLines(state, 0)).toEqual({ ok: false, error: "主線歌詞與重疊歌詞行無法合併" });
+    expect(mergeLyricLines(state, 1)).toEqual({ ok: false, error: "兩行歌詞必須存在且皆未鎖定，才能合併" });
+    expect(mergeLyricLines({ ...state, lockedLines: [] }, 1, "   ")).toEqual({
+      ok: false,
+      error: "合併後的歌詞不可為空白",
+    });
 
     const overlapMerged = mergeLyricLines({ ...state, lockedLines: [] }, 1);
-    expect(overlapMerged).not.toBeNull();
-    expect(overlapMerged!.lyrics[1]).toEqual({
+    expect(overlapMerged.ok).toBe(true);
+    if (!overlapMerged.ok) return;
+    expect(overlapMerged.state.lyrics[1]).toEqual({
       start: 4,
       end: 10,
       text: "b\u3000c",

@@ -1,14 +1,7 @@
 import { useEffect, useState } from "react";
-import type { OuenActionType, ResolvedOuenPoint } from "../types";
-import {
-  analyzeChorusAppend,
-  buildOuenPointFromForm,
-  isWrappedEcho,
-  pointToFormValues,
-  prepareDuplicateOuenPoint,
-  wrapEcho,
-  type OuenLyricSyncOptions,
-} from "../lyrics/ouenEditor";
+import type { ResolvedOuenPoint } from "../types";
+import type { OuenLyricSyncOptions } from "../lyrics/ouenEditor";
+import { CLAP_PRESETS, useOuenEditor, type OuenDraftRange } from "../lyrics/useOuenEditor";
 import { ACTION_LABEL, actionLabel } from "../lyrics/projection";
 import { formatTimestampInput, parseTimestampInput } from "../time/format";
 
@@ -17,7 +10,7 @@ interface OuenEditorPanelProps {
   ouenPoints: ResolvedOuenPoint[];
   gestures: string[];
   currentTime: number;
-  draftRange: { start: number; end: number; lineIndex?: number; text?: string } | null;
+  draftRange: OuenDraftRange | null;
   onClose: () => void;
   onAddOuen: (point: ResolvedOuenPoint, options?: OuenLyricSyncOptions) => string | null;
   onRemoveOuen: (start: number, end: number) => void;
@@ -31,8 +24,6 @@ interface OuenEditorPanelProps {
   onUpdateLyricText?: (lineIndex: number, newText: string) => void;
   onSeek: (time: number) => void;
 }
-
-const CLAP_PRESETS = ["👏 👏", "👏 👏👏", "👏 👏 👏 👏", "👏   👏   👏👏   👏", "👏 👏 👏 👏 👏 👏 👏 👏"];
 
 function OuenPointRow({
   point,
@@ -181,181 +172,27 @@ export function OuenEditorPanel({
   onUpdateLyricText,
   onSeek,
 }: OuenEditorPanelProps) {
-  const [editingTarget, setEditingTarget] = useState<{ start: number; end: number } | null>(null);
-  const [startStr, setStartStr] = useState("0:00.00");
-  const [endStr, setEndStr] = useState("0:05.00");
-  const [enabledTypes, setEnabledTypes] = useState<Set<OuenActionType>>(() => new Set(["chorus"]));
-  const [chorusText, setChorusText] = useState("");
-  const [romaji, setRomaji] = useState("");
-  const [gestureValue, setGestureValue] = useState(gestures[0] ?? "🙌");
-  const [gestureText, setGestureText] = useState("");
-  const [clapValue, setClapValue] = useState(CLAP_PRESETS[1]);
-  const [clapText, setClapText] = useState("");
-  const [appendToLyric, setAppendToLyric] = useState(true);
-  const [appendEchoToLyric, setAppendEchoToLyric] = useState(false);
-  const [appendClapToLyric, setAppendClapToLyric] = useState(false);
-  const [lyricDraft, setLyricDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const resetFormFields = () => {
-    setChorusText("");
-    setRomaji("");
-    setGestureText("");
-    setClapText("");
-    setAppendEchoToLyric(false);
-    setAppendClapToLyric(false);
-  };
-
-  useEffect(() => {
-    if (draftRange) {
-      setLyricDraft(draftRange.text ?? "");
-      setAppendToLyric(true);
-      setAppendEchoToLyric(false);
-      setAppendClapToLyric(false);
-      const matching = ouenPoints.find(
-        (p) => p.start < draftRange.end && p.end > draftRange.start,
-      );
-      if (matching) {
-        loadPointToForm(matching, true);
-      } else {
-        setEditingTarget(null);
-        setStartStr(formatTimestampInput(draftRange.start));
-        setEndStr(formatTimestampInput(draftRange.end));
-        setEnabledTypes(new Set(["chorus"]));
-        resetFormFields();
-        setError(null);
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftRange]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
-  const toggleActionType = (t: OuenActionType) => {
-    setEnabledTypes((prev) => {
-      const next = new Set(prev);
-      if (next.has(t)) {
-        if (next.size > 1) next.delete(t);
-      } else {
-        next.add(t);
-      }
-      return next;
-    });
-    setError(null);
-  };
-
-  const loadPointToForm = (point: ResolvedOuenPoint, asEdit: boolean) => {
-    const values = pointToFormValues(point);
-    if (!values) return;
-    if (asEdit) {
-      setEditingTarget({ start: point.start, end: point.end });
-      setStartStr(formatTimestampInput(point.start));
-      setEndStr(formatTimestampInput(point.end));
-    } else {
-      setEditingTarget(null);
-    }
-
-    setEnabledTypes(values.enabledTypes);
-    setChorusText(values.chorusText);
-    setRomaji(values.romaji);
-    if (values.gestureValue !== undefined) {
-      setGestureValue(values.gestureValue);
-    }
-    setGestureText(values.gestureText);
-    if (values.clapValue !== undefined) {
-      setClapValue(values.clapValue);
-    }
-    setClapText(values.clapText);
-    setAppendClapToLyric(values.appendClapToLyric);
-    setError(null);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const start = parseTimestampInput(startStr);
-    const end = parseTimestampInput(endStr);
-    if (start === null || end === null) {
-      setError("請輸入有效的開始與結束時間（例如 1:37.00 或 97）");
-      return;
-    }
-
-    const built = buildOuenPointFromForm({
-      start,
-      end,
-      enabledTypes,
-      chorusText,
-      romaji,
-      gestureValue,
-      gestureText,
-      clapValue,
-      clapText,
-      appendToLyric,
-      appendEchoToLyric,
-      appendClapToLyric,
-      lyricDraft,
-      draftRange,
-    });
-    if (!built.ok) {
-      setError(built.error);
-      return;
-    }
-
-    const syncOptions: OuenLyricSyncOptions = {
-      editedLyric: built.editedLyric,
-      appendChorus: built.appendChorus,
-      appendClap: built.appendClap,
-    };
-    const err = editingTarget
-      ? onUpdateOuen(editingTarget.start, editingTarget.end, built.point, syncOptions)
-      : onAddOuen(built.point, syncOptions);
-    if (err) {
-      setError(err);
-      return;
-    }
-    setError(null);
-    resetFormFields();
-    if (editingTarget) {
-      setEditingTarget(null);
-      if (draftRange) onClose();
-    } else if (draftRange) {
-      onClose();
-    }
-  };
-
-  const handleDuplicate = (pt: ResolvedOuenPoint) => {
-    if (!draftRange) {
-      loadPointToForm(pt, false);
-      return;
-    }
-    const start = parseTimestampInput(startStr) ?? draftRange.start;
-    const end = parseTimestampInput(endStr) ?? draftRange.end;
-    const prepared = prepareDuplicateOuenPoint(pt, start, end);
-    const syncOptions: OuenLyricSyncOptions = {
-      appendChorus: prepared.appendChorus,
-      appendClap: prepared.appendClap,
-    };
-    const err = editingTarget
-      ? onUpdateOuen(editingTarget.start, editingTarget.end, prepared.point, syncOptions)
-      : onAddOuen(prepared.point, syncOptions);
-    if (err) {
-      setError(err);
-      return;
-    }
-    setError(null);
-    setEditingTarget(null);
-    resetFormFields();
-    onClose();
-  };
+  const {
+    form,
+    error,
+    setError,
+    updateField,
+    toggleActionType,
+    loadPoint,
+    clearEditingTarget,
+    submit,
+    duplicate,
+    chorusAnalysis,
+    clapAnalysis,
+  } = useOuenEditor({
+    open,
+    ouenPoints,
+    gestures,
+    draftRange,
+    onClose,
+    onAddOuen,
+    onUpdateOuen,
+  });
 
   if (!open) return null;
 
@@ -376,15 +213,15 @@ export function OuenEditorPanel({
                 <input
                   type="text"
                   className="ouen-text-input"
-                  value={lyricDraft}
-                  onChange={(e) => setLyricDraft(e.target.value)}
+                  value={form.lyricDraft}
+                  onChange={(e) => updateField("lyricDraft", e.target.value)}
                   aria-label="目標歌詞文字"
                 />
-                {lyricDraft.trim() && lyricDraft.trim() !== draftRange.text && (
+                {form.lyricDraft.trim() && form.lyricDraft.trim() !== draftRange.text && (
                   <button
                     type="button"
                     className="dev-btn dev-btn-stamp"
-                    onClick={() => onUpdateLyricText(draftRange.lineIndex!, lyricDraft)}
+                    onClick={() => onUpdateLyricText(draftRange.lineIndex!, form.lyricDraft)}
                   >
                     儲存歌詞
                   </button>
@@ -400,7 +237,13 @@ export function OuenEditorPanel({
         </div>
 
         <div className="ouen-editor-body">
-          <form className="ouen-editor-form" onSubmit={handleSubmit}>
+          <form
+            className="ouen-editor-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit();
+            }}
+          >
             <div className="ouen-editor-row">
               <label className="ouen-field">
                 <span>開始 (分:秒)</span>
@@ -408,14 +251,14 @@ export function OuenEditorPanel({
                   <input
                     type="text"
                     inputMode="decimal"
-                    value={startStr}
-                    onChange={(e) => setStartStr(e.target.value)}
+                    value={form.startStr}
+                    onChange={(e) => updateField("startStr", e.target.value)}
                     placeholder="0:00.00"
                   />
                   <button
                     type="button"
                     className="dev-btn dev-btn-stamp"
-                    onClick={() => setStartStr(formatTimestampInput(currentTime))}
+                    onClick={() => updateField("startStr", formatTimestampInput(currentTime))}
                   >
                     目前
                   </button>
@@ -428,14 +271,14 @@ export function OuenEditorPanel({
                   <input
                     type="text"
                     inputMode="decimal"
-                    value={endStr}
-                    onChange={(e) => setEndStr(e.target.value)}
+                    value={form.endStr}
+                    onChange={(e) => updateField("endStr", e.target.value)}
                     placeholder="0:05.00"
                   />
                   <button
                     type="button"
                     className="dev-btn dev-btn-stamp"
-                    onClick={() => setEndStr(formatTimestampInput(currentTime))}
+                    onClick={() => updateField("endStr", formatTimestampInput(currentTime))}
                   >
                     目前
                   </button>
@@ -448,16 +291,16 @@ export function OuenEditorPanel({
                 <button
                   key={t}
                   type="button"
-                  className={`dev-btn${enabledTypes.has(t) ? " active" : ""}`}
+                  className={`dev-btn${form.enabledTypes.has(t) ? " active" : ""}`}
                   onClick={() => toggleActionType(t)}
                   title="可複選多種應援類型（例如 合唱 + 手勢）"
                 >
-                  {enabledTypes.has(t) ? `✓ ${ACTION_LABEL[t]}` : ACTION_LABEL[t]}
+                  {form.enabledTypes.has(t) ? `✓ ${ACTION_LABEL[t]}` : ACTION_LABEL[t]}
                 </button>
               ))}
             </div>
 
-            {enabledTypes.has("chorus") && (
+            {form.enabledTypes.has("chorus") && (
               <div className="ouen-action-block">
                 <div className="ouen-editor-inputs-grid">
                   <label className="ouen-field">
@@ -465,8 +308,8 @@ export function OuenEditorPanel({
                     <input
                       type="text"
                       className="ouen-text-input"
-                      value={chorusText}
-                      onChange={(e) => setChorusText(e.target.value)}
+                      value={form.chorusText}
+                      onChange={(e) => updateField("chorusText", e.target.value)}
                       placeholder="例如 (消えない)、(消さない)"
                     />
                   </label>
@@ -475,8 +318,8 @@ export function OuenEditorPanel({
                     <input
                       type="text"
                       className="ouen-text-input"
-                      value={romaji}
-                      onChange={(e) => setRomaji(e.target.value)}
+                      value={form.romaji}
+                      onChange={(e) => updateField("romaji", e.target.value)}
                       placeholder="例如 Sokkenai kurai de..."
                     />
                   </label>
@@ -484,7 +327,7 @@ export function OuenEditorPanel({
               </div>
             )}
 
-            {enabledTypes.has("gesture") && (
+            {form.enabledTypes.has("gesture") && (
               <div className="ouen-action-block">
                 <div className="ouen-preset-row">
                   {gestures.map((g) => (
@@ -492,7 +335,9 @@ export function OuenEditorPanel({
                       key={g}
                       type="button"
                       className="dev-btn"
-                      onClick={() => setGestureValue((prev) => (prev ? `${prev} ${g}` : g))}
+                      onClick={() =>
+                        updateField("gestureValue", form.gestureValue ? `${form.gestureValue} ${g}` : g)
+                      }
                     >
                       {g}
                     </button>
@@ -500,11 +345,11 @@ export function OuenEditorPanel({
                   <input
                     type="text"
                     className="ouen-text-input"
-                    value={gestureValue}
-                    onChange={(e) => setGestureValue(e.target.value)}
+                    value={form.gestureValue}
+                    onChange={(e) => updateField("gestureValue", e.target.value)}
                     placeholder="手勢（以空白分隔）"
                   />
-                  <button type="button" className="dev-btn" onClick={() => setGestureValue("")}>
+                  <button type="button" className="dev-btn" onClick={() => updateField("gestureValue", "")}>
                     清空
                   </button>
                 </div>
@@ -513,23 +358,23 @@ export function OuenEditorPanel({
                   <input
                     type="text"
                     className="ouen-text-input"
-                    value={gestureText}
-                    onChange={(e) => setGestureText(e.target.value)}
+                    value={form.gestureText}
+                    onChange={(e) => updateField("gestureText", e.target.value)}
                     placeholder="留空則顯示在整句上方，填字則浮在該詞上方"
                   />
                 </label>
               </div>
             )}
 
-            {enabledTypes.has("clap") && (
+            {form.enabledTypes.has("clap") && (
               <div className="ouen-action-block">
                 <div className="ouen-preset-row">
                   {CLAP_PRESETS.map((preset) => (
                     <button
                       key={preset}
                       type="button"
-                      className={`dev-btn${clapValue === preset ? " active" : ""}`}
-                      onClick={() => setClapValue(preset)}
+                      className={`dev-btn${form.clapValue === preset ? " active" : ""}`}
+                      onClick={() => updateField("clapValue", preset)}
                     >
                       {preset}
                     </button>
@@ -537,7 +382,7 @@ export function OuenEditorPanel({
                   <button
                     type="button"
                     className="dev-btn"
-                    onClick={() => setClapValue((prev) => `${prev}👏`)}
+                    onClick={() => updateField("clapValue", `${form.clapValue}👏`)}
                     title="連加一下拍手（不空格）"
                   >
                     + 👏
@@ -545,7 +390,14 @@ export function OuenEditorPanel({
                   <button
                     type="button"
                     className="dev-btn"
-                    onClick={() => setClapValue((prev) => (prev && !prev.endsWith(" ") ? `${prev} ` : prev))}
+                    onClick={() =>
+                      updateField(
+                        "clapValue",
+                        form.clapValue && !form.clapValue.endsWith(" ")
+                          ? `${form.clapValue} `
+                          : form.clapValue,
+                      )
+                    }
                     title="加入節拍空格區分"
                   >
                     + 空格
@@ -553,11 +405,11 @@ export function OuenEditorPanel({
                   <input
                     type="text"
                     className="ouen-text-input"
-                    value={clapValue}
-                    onChange={(e) => setClapValue(e.target.value)}
+                    value={form.clapValue}
+                    onChange={(e) => updateField("clapValue", e.target.value)}
                     placeholder="自訂拍手樣式（例如 👏 👏 👏 或文字）"
                   />
-                  <button type="button" className="dev-btn" onClick={() => setClapValue("")}>
+                  <button type="button" className="dev-btn" onClick={() => updateField("clapValue", "")}>
                     清空
                   </button>
                 </div>
@@ -566,8 +418,8 @@ export function OuenEditorPanel({
                   <input
                     type="text"
                     className="ouen-text-input"
-                    value={clapText}
-                    onChange={(e) => setClapText(e.target.value)}
+                    value={form.clapText}
+                    onChange={(e) => updateField("clapText", e.target.value)}
                     placeholder="留空則顯示在整句上方"
                   />
                 </label>
@@ -576,15 +428,14 @@ export function OuenEditorPanel({
 
             <div className="ouen-editor-actions-row">
               <button type="submit" className="dev-btn dev-btn-stamp">
-                {editingTarget ? "儲存修改" : "+ 新增應援點"}
+                {form.editingTarget ? "儲存修改" : "+ 新增應援點"}
               </button>
-              {editingTarget && (
+              {form.editingTarget && (
                 <button
                   type="button"
                   className="dev-btn"
                   onClick={() => {
-                    setEditingTarget(null);
-                    resetFormFields();
+                    clearEditingTarget();
                     setError(null);
                   }}
                 >
@@ -593,56 +444,42 @@ export function OuenEditorPanel({
               )}
             </div>
 
-            {enabledTypes.has("chorus") && (() => {
-              const activeText = lyricDraft.trim() || draftRange?.text || "";
-              const { missing, echoable } = analyzeChorusAppend(chorusText, activeText);
-              if (missing.length > 0) {
-                return (
-                  <label className="ouen-append-check">
-                    <input
-                      type="checkbox"
-                      checked={appendToLyric}
-                      onChange={(e) => setAppendToLyric(e.target.checked)}
-                    />
-                    <span>自動將「{chorusText.trim()}」插入對應歌詞後方跟唱</span>
-                  </label>
-                );
-              }
-              if (echoable.length > 0) {
-                return (
-                  <label className="ouen-append-check">
-                    <input
-                      type="checkbox"
-                      checked={appendEchoToLyric}
-                      onChange={(e) => setAppendEchoToLyric(e.target.checked)}
-                    />
-                    <span>將「{echoable.map((p) => `(${p})`).join("、")}」加在歌詞後方跟唱</span>
-                  </label>
-                );
-              }
-              return null;
-            })()}
+            {form.enabledTypes.has("chorus") && chorusAnalysis.missing.length > 0 && (
+              <label className="ouen-append-check">
+                <input
+                  type="checkbox"
+                  checked={form.appendToLyric}
+                  onChange={(e) => updateField("appendToLyric", e.target.checked)}
+                />
+                <span>自動將「{form.chorusText.trim()}」插入對應歌詞後方跟唱</span>
+              </label>
+            )}
 
-            {enabledTypes.has("clap") && (() => {
-              const activeText = lyricDraft.trim() || draftRange?.text || "";
-              const p = clapValue.trim();
-              if (!activeText || !p) return null;
-              const wrapped = wrapEcho(p);
-              const trimmedClapText = clapText.trim();
-              if ((trimmedClapText && trimmedClapText !== wrapped && !isWrappedEcho(trimmedClapText)) || activeText.includes(wrapped)) {
-                return null;
-              }
-              return (
+            {form.enabledTypes.has("chorus") &&
+              chorusAnalysis.missing.length === 0 &&
+              chorusAnalysis.echoable.length > 0 && (
                 <label className="ouen-append-check">
                   <input
                     type="checkbox"
-                    checked={appendClapToLyric}
-                    onChange={(e) => setAppendClapToLyric(e.target.checked)}
+                    checked={form.appendEchoToLyric}
+                    onChange={(e) => updateField("appendEchoToLyric", e.target.checked)}
                   />
-                  <span>將「{wrapped}」加在歌詞後方</span>
+                  <span>
+                    將「{chorusAnalysis.echoable.map((p) => `(${p})`).join("、")}」加在歌詞後方跟唱
+                  </span>
                 </label>
-              );
-            })()}
+              )}
+
+            {form.enabledTypes.has("clap") && clapAnalysis.eligible && (
+              <label className="ouen-append-check">
+                <input
+                  type="checkbox"
+                  checked={form.appendClapToLyric}
+                  onChange={(e) => updateField("appendClapToLyric", e.target.checked)}
+                />
+                <span>將「{clapAnalysis.wrapped}」加在歌詞後方</span>
+              </label>
+            )}
 
             {error && <div className="ouen-editor-error">{error}</div>}
           </form>
@@ -654,15 +491,21 @@ export function OuenEditorPanel({
                   key={`${p.start}-${p.end}`}
                   point={p}
                   isEditing={
-                    editingTarget !== null && editingTarget.start === p.start && editingTarget.end === p.end
+                    form.editingTarget !== null &&
+                    form.editingTarget.start === p.start &&
+                    form.editingTarget.end === p.end
                   }
                   hasDraftTarget={draftRange !== null}
                   onSeek={onSeek}
-                  onEdit={(pt) => loadPointToForm(pt, true)}
-                  onDuplicate={handleDuplicate}
+                  onEdit={(pt) => loadPoint(pt, true)}
+                  onDuplicate={duplicate}
                   onRemove={(start, end) => {
-                    if (editingTarget && editingTarget.start === start && editingTarget.end === end) {
-                      setEditingTarget(null);
+                    if (
+                      form.editingTarget &&
+                      form.editingTarget.start === start &&
+                      form.editingTarget.end === end
+                    ) {
+                      clearEditingTarget();
                     }
                     onRemoveOuen(start, end);
                   }}

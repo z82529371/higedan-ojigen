@@ -136,6 +136,22 @@ export type BuiltOuenDraftResult =
     }
   | { ok: false; error: string };
 
+export function analyzeClapAppend(
+  clapValue: string,
+  clapText: string,
+  activeLyricText: string,
+): { eligible: boolean; wrapped: string } {
+  const trimmedClap = clapValue.trim();
+  const wrapped = trimmedClap ? wrapEcho(trimmedClap) : "";
+  const trimmedClapText = clapText.trim();
+  const eligible =
+    Boolean(wrapped) &&
+    Boolean(activeLyricText) &&
+    (!trimmedClapText || trimmedClapText === wrapped || isWrappedEcho(trimmedClapText)) &&
+    !activeLyricText.includes(wrapped);
+  return { eligible, wrapped };
+}
+
 export function buildOuenPointFromForm(draft: OuenFormDraft): BuiltOuenDraftResult {
   const trimmedChorus = draft.chorusText.trim();
   const actions: OuenAction[] = [];
@@ -203,16 +219,11 @@ export function buildOuenPointFromForm(draft: OuenFormDraft): BuiltOuenDraftResu
   const shouldAppendEcho = echoableParts.length > 0 && draft.appendEchoToLyric;
   const appendChorus = (draft.appendToLyric && missingChorusParts.length > 0) || shouldAppendEcho;
 
-  const trimmedClap = draft.clapValue.trim();
-  const wrappedClap = trimmedClap ? wrapEcho(trimmedClap) : "";
-  const trimmedClapText = draft.clapText.trim();
-  const appendClap =
-    draft.enabledTypes.has("clap") &&
-    Boolean(wrappedClap) &&
-    Boolean(activeLyricText) &&
-    (!trimmedClapText || trimmedClapText === wrappedClap || isWrappedEcho(trimmedClapText)) &&
-    !activeLyricText.includes(wrappedClap) &&
-    draft.appendClapToLyric;
+  const clapAnalysis = draft.enabledTypes.has("clap")
+    ? analyzeClapAppend(draft.clapValue, draft.clapText, activeLyricText)
+    : { eligible: false, wrapped: "" };
+  const wrappedClap = clapAnalysis.wrapped;
+  const appendClap = clapAnalysis.eligible && draft.appendClapToLyric;
 
   const finalActions = actions.map((a) => {
     if (shouldAppendEcho && a.type === "chorus" && a.text && echoableParts.includes(a.text)) {

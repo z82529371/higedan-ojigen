@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { DisclaimerFooter } from "./DisclaimerFooter";
 import type { LoadedSong } from "../data/load";
 import type { UserPreferences } from "../data/preferences";
+import { canHandleGlobalShortcut } from "../time/playback";
 
 interface SongListProps {
   songs: LoadedSong[];
@@ -49,8 +51,7 @@ export function SongList({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA") {
+      if (e.key === "/" && canHandleGlobalShortcut(e)) {
         e.preventDefault();
         searchInputRef.current?.focus();
       } else if (e.key === "Escape" && document.activeElement === searchInputRef.current) {
@@ -391,19 +392,7 @@ export function SongList({
         </div>
       )}
 
-      <footer className="site-footer">
-        <p>Official 髭男 dism 歌迷非官方非營利應援練習工具 · 資料整理自演出現場一手記錄與公開查證</p>
-        <p>
-          資料勘誤與作者 IG：
-          <a
-            href="https://www.instagram.com/higedan_live/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            @higedan_live
-          </a>
-        </p>
-      </footer>
+      <DisclaimerFooter className="site-footer" />
     </div>
   );
 }

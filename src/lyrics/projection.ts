@@ -46,6 +46,37 @@ export interface LyricFragment {
   romajiGroup?: number;
 }
 
+export type FragmentRenderRun =
+  | { kind: "single"; fragment: LyricFragment }
+  | { kind: "romaji-group"; fragments: LyricFragment[]; romaji?: string };
+
+/**
+ * Groups consecutive fragments sharing a `romajiGroup` id so renderers
+ * don't need to inspect `romajiGroup` or perform lookahead loops.
+ */
+export function groupFragmentsForRender(fragments: readonly LyricFragment[]): FragmentRenderRun[] {
+  const runs: FragmentRenderRun[] = [];
+  let i = 0;
+  while (i < fragments.length) {
+    const f = fragments[i];
+    if (f.romajiGroup !== undefined) {
+      const groupId = f.romajiGroup;
+      let j = i + 1;
+      while (j < fragments.length && fragments[j].romajiGroup === groupId) {
+        j++;
+      }
+      const group = fragments.slice(i, j);
+      const romaji = group.find((item) => item.romaji)?.romaji;
+      runs.push({ kind: "romaji-group", fragments: group, romaji });
+      i = j;
+      continue;
+    }
+    runs.push({ kind: "single", fragment: f });
+    i++;
+  }
+  return runs;
+}
+
 export type LyricColoring =
   | { type: "whole-line"; fragments: LyricFragment[] }
   | { type: "partial"; fragments: LyricFragment[] }

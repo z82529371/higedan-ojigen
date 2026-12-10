@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { SetlistEntry, Song, SongMeta } from "../types";
-import { useSongEditSession, type OnSongUpdated } from "../data/save";
-import { buildInsertLineContext } from "../lyrics/alignment";
+import type { OnSongUpdated } from "../data/save";
 import { useOuenPracticeLoop } from "../lyrics/ouenPractice";
-import { activeLineIndices, currentLineIndex, shouldHandlePlaybackShortcut, useAudioPlayer } from "../time/playback";
+import { useDevAlignmentWorkspace } from "../lyrics/useDevAlignmentWorkspace";
+import { activeLineIndices, useAudioPlayer } from "../time/playback";
+import { useLocalAudioFallback } from "../time/useLocalAudioFallback";
 import { Controls } from "./Controls";
-import { LyricLineModal, type LyricLineModalState } from "./LyricLineModal";
-import { DevLineToolbar, LyricsArea, type DevLineToolbarContext } from "./LyricsArea";
-import { OuenEditorPanel } from "./OuenEditorPanel";
+import { DevAlignmentModals } from "./DevAlignmentModals";
+import { DevLineToolbar } from "./DevLineToolbar";
+import { LyricsArea, type DevLineToolbarContext } from "./LyricsArea";
 import { SetlistDrawer } from "./SetlistDrawer";
 
 interface PlayerProps {
@@ -45,18 +46,7 @@ export function Player({
   onSelectSong,
   onBack,
 }: PlayerProps) {
-  const [localAudio, setLocalAudio] = useState<{ url: string; name: string } | null>(null);
-  const [isDraggingAudio, setIsDraggingAudio] = useState(false);
-  const localAudioInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    const url = localAudio?.url;
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [localAudio?.url]);
-
-  const effectiveAudioMissing = audioMissing && !localAudio;
+  const audio = useLocalAudioFallback(audioMissing);
 
   const {
     isPlaying,
@@ -69,52 +59,23 @@ export function Player({
     seekBy,
     replay,
     getExactTime,
-  } = useAudioPlayer(localAudio?.url ?? song.audio);
+  } = useAudioPlayer(audio.localAudio?.url ?? song.audio);
 
   const [setlistOpen, setSetlistOpen] = useState(false);
-  const [draftOuenRange, setDraftOuenRange] = useState<{
-    start: number;
-    end: number;
-    lineIndex?: number;
-    text?: string;
-  } | null>(null);
-  const [ouenEditorOpen, setOuenEditorOpen] = useState(false);
-  const [lyricModal, setLyricModal] = useState<LyricLineModalState | null>(null);
 
-  const {
-    alignment,
-    ouenPoints,
-    saveError,
-    addOuen,
-    removeOuen,
-    updateOuen,
-    updateOuenTime,
-    updateLyric,
-    toggleLineLock,
-    toggleLineOverlap,
-    splitLine,
-    mergeLines,
-    insertLine,
-    deleteLine,
-    adjustEnd,
-    setStart,
-    setEnd,
-  } = useSongEditSession(song, onSongUpdated);
+  const workspace = useDevAlignmentWorkspace({
+    devMode,
+    song,
+    currentTime,
+    duration,
+    getExactTime,
+    seekTo,
+    onSongUpdated,
+  });
 
-  useEffect(() => {
-    setDraftOuenRange(null);
-    setOuenEditorOpen(false);
-    setLyricModal(null);
-  }, [song.id, song.lyrics, song.lockedLines, song.ouenPoints]);
-
-  const lockedSet = useMemo(() => new Set(alignment.lockedLines), [alignment.lockedLines]);
-  const currentIndex = useMemo(
-    () => currentLineIndex(currentTime, alignment.lyrics),
-    [currentTime, alignment.lyrics],
-  );
   const activeIndices = useMemo(
-    () => activeLineIndices(currentTime, alignment.lyrics),
-    [currentTime, alignment.lyrics],
+    () => activeLineIndices(currentTime, workspace.lyrics),
+    [currentTime, workspace.lyrics],
   );
 
   const {
@@ -123,135 +84,7 @@ export function Player({
     prevOuen: handlePrevOuen,
     nextOuen: handleNextOuen,
     toggleLoopOuen: handleToggleLoopOuen,
-  } = useOuenPracticeLoop(ouenPoints, currentTime, isPlaying, seekTo);
-
-  const handleLocalAudioFile = useCallback((file: File | null | undefined) => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setLocalAudio({ url, name: file.name });
-  }, []);
-
-  const handleQuickAddOuenForLine = useCallback(
-    (lineIndex: number) => {
-      const line = alignment.lyrics[lineIndex];
-      if (line) {
-        setDraftOuenRange({ start: line.start, end: line.end, lineIndex, text: line.text });
-        setOuenEditorOpen(true);
-      }
-    },
-    [alignment.lyrics],
-  );
-
-  const handleUpdateLyricText = useCallback(
-    (lineIndex: number, newText: string) => {
-      const trimmed = newText.trim();
-      if (!trimmed || !alignment.lyrics[lineIndex]) return;
-      updateLyric(lineIndex, trimmed);
-      setDraftOuenRange((prev) =>
-        prev && prev.lineIndex === lineIndex ? { ...prev, text: trimmed } : prev,
-      );
-    },
-    [alignment.lyrics, updateLyric],
-  );
-
-  const handleOpenEditModal = useCallback(
-    (lineIndex: number) => {
-      const line = alignment.lyrics[lineIndex];
-      if (!line) return;
-      setLyricModal({ mode: "edit", lineIndex, line });
-    },
-    [alignment.lyrics],
-  );
-
-  const handleConfirmEdit = useCallback(
-    (lineIndex: number, newText: string): string | null => {
-      const trimmed = newText.trim();
-      if (!trimmed) return "請輸入歌詞內容";
-      handleUpdateLyricText(lineIndex, trimmed);
-      return null;
-    },
-    [handleUpdateLyricText],
-  );
-
-  const handleOpenSplitModal = useCallback(
-    (lineIndex: number) => {
-      const line = alignment.lyrics[lineIndex];
-      if (!line) return;
-      setLyricModal({ mode: "split", lineIndex, line });
-    },
-    [alignment.lyrics],
-  );
-
-  const handleOpenMergeModal = useCallback(
-    (lineIndex: number) => {
-      const firstLine = alignment.lyrics[lineIndex];
-      const secondLine = alignment.lyrics[lineIndex + 1];
-      if (!firstLine || !secondLine) return;
-      setLyricModal({ mode: "merge", lineIndex, firstLine, secondLine });
-    },
-    [alignment.lyrics],
-  );
-
-  const handleOpenInsertModal = useCallback(
-    (anchorIndex: number, defaultPosition: "before" | "after" = "after") => {
-      const context = buildInsertLineContext(alignment, anchorIndex, defaultPosition);
-      if (context) {
-        setLyricModal({ mode: "insert", ...context });
-      }
-    },
-    [alignment],
-  );
-
-  const handleRequestRemoveLine = useCallback(
-    (lineIndex: number) => {
-      const target = alignment.lyrics[lineIndex];
-      if (!target) return;
-      setLyricModal({ mode: "confirm-delete", lineIndex, line: target });
-    },
-    [alignment.lyrics],
-  );
-
-  const handleAdjustLineTime = useCallback(
-    (idx: number, delta: number) => adjustEnd(idx, delta, duration),
-    [adjustEnd, duration],
-  );
-
-  const handleSetLineStart = useCallback(
-    (idx: number, targetStart: number) => setStart(idx, targetStart),
-    [setStart],
-  );
-
-  const handleSetLineEnd = useCallback(
-    (idx: number, targetEnd: number) => setEnd(idx, targetEnd, duration),
-    [setEnd, duration],
-  );
-
-  useEffect(() => {
-    if (!devMode) return;
-    const onDevKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (!shouldHandlePlaybackShortcut(tag)) return;
-      if (currentIndex === null) return;
-
-      const key = e.key.toLowerCase();
-      if (key === "e") {
-        e.preventDefault();
-        handleSetLineEnd(currentIndex, getExactTime());
-      } else if (key === "l") {
-        e.preventDefault();
-        toggleLineLock(currentIndex);
-      } else if (e.key === "[") {
-        e.preventDefault();
-        handleAdjustLineTime(currentIndex, -0.1);
-      } else if (e.key === "]") {
-        e.preventDefault();
-        handleAdjustLineTime(currentIndex, 0.1);
-      }
-    };
-    window.addEventListener("keydown", onDevKeyDown);
-    return () => window.removeEventListener("keydown", onDevKeyDown);
-  }, [devMode, currentIndex, getExactTime, handleSetLineEnd, toggleLineLock, handleAdjustLineTime]);
+  } = useOuenPracticeLoop(workspace.ouenPoints, currentTime, isPlaying, seekTo);
 
   const pageStyle = useMemo(
     () =>
@@ -368,14 +201,14 @@ export function Player({
             </div>
           </div>
           <div className="song-title-meta">
-            {effectiveAudioMissing && <span className="status-chip missing">缺音檔</span>}
-            {localAudio && (
+            {audio.effectiveAudioMissing && <span className="status-chip missing">缺音檔</span>}
+            {audio.localAudio && (
               <span className="status-chip local-audio">
-                本機音檔：{localAudio.name}
+                本機音檔：{audio.localAudio.name}
                 <button
                   type="button"
                   className="status-chip-clear"
-                  onClick={() => setLocalAudio(null)}
+                  onClick={audio.clear}
                   aria-label="移除本機音檔"
                   title="移除本機音檔"
                 >
@@ -383,14 +216,17 @@ export function Player({
                 </button>
               </span>
             )}
-            {ouenPoints.length === 0 && !devMode && (
+            {workspace.ouenPoints.length === 0 && !devMode && (
               <span className="status-chip wip-ouen">應援編寫中</span>
             )}
-            {devMode && !effectiveAudioMissing && <span className="status-chip">音檔就緒</span>}
+            {devMode && !audio.effectiveAudioMissing && <span className="status-chip">音檔就緒</span>}
             {devMode && (
               <span className="status-chip" style={{ background: "#e3f2fd", color: "#0288d1" }}>
-                已鎖定 {lockedSet.size}/{alignment.lyrics.length} 句 (完成率{" "}
-                {alignment.lyrics.length > 0 ? Math.round((lockedSet.size / alignment.lyrics.length) * 100) : 0}%)
+                已鎖定 {workspace.lockedSet.size}/{workspace.lyrics.length} 句 (完成率{" "}
+                {workspace.lyrics.length > 0
+                  ? Math.round((workspace.lockedSet.size / workspace.lyrics.length) * 100)
+                  : 0}
+                %)
               </span>
             )}
           </div>
@@ -405,27 +241,24 @@ export function Player({
               <button
                 type="button"
                 className="dev-btn dev-btn-stamp"
-                onClick={() => {
-                  setDraftOuenRange(null);
-                  setOuenEditorOpen(true);
-                }}
+                onClick={workspace.openOuenEditor}
               >
-                應援點（{ouenPoints.length}）
+                應援點（{workspace.ouenPoints.length}）
               </button>
               <button
                 type="button"
                 className="dev-btn"
                 title="在第一句之前插入前奏歌詞行"
-                onClick={() => handleOpenInsertModal(0, "before")}
+                onClick={() => workspace.openInsertModal(0, "before")}
               >
                 + 前奏行
               </button>
             </div>
           </div>
         )}
-        {(ouenPoints.length > 0 || meta.youtubeId || meta.spotifyTrackId) && (
+        {(workspace.ouenPoints.length > 0 || meta.youtubeId || meta.spotifyTrackId) && (
           <div className="player-top-footer">
-            {ouenPoints.length > 0 && (
+            {workspace.ouenPoints.length > 0 && (
               <div className="ouen-legend" aria-label="應援顏色圖例">
                 <span className="ouen-legend-label">應援圖例</span>
                 <span className="ouen-legend-item chorus">
@@ -472,9 +305,9 @@ export function Player({
       </div>
 
       <div className="song-sheet-body">
-      {saveError && (
+      {workspace.saveError && (
         <div className="ouen-editor-error" role="alert" style={{ marginBottom: "12px" }}>
-          {saveError}
+          {workspace.saveError}
         </div>
       )}
       {song.note && (
@@ -482,38 +315,29 @@ export function Player({
           <p className="song-note">{song.note}</p>
         </div>
       )}
-      {effectiveAudioMissing && (
+      {audio.effectiveAudioMissing && (
         <div
-          className={`song-notice${isDraggingAudio ? " dragging" : ""}`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDraggingAudio(true);
-          }}
-          onDragLeave={() => setIsDraggingAudio(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setIsDraggingAudio(false);
-            handleLocalAudioFile(e.dataTransfer.files?.[0]);
-          }}
+          className={`song-notice${audio.isDragging ? " dragging" : ""}`}
+          {...audio.dropHandlers}
         >
           <div>
             找不到預載音檔：<code>{song.audio}</code>（可選取或拖放本機 <code>.m4a</code>／<code>.mp3</code> 即時播放，或透過官方影音對照）
           </div>
           <div className="song-notice-links">
             <input
-              ref={localAudioInputRef}
+              ref={audio.inputRef}
               type="file"
               accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg"
               style={{ display: "none" }}
               onChange={(e) => {
-                handleLocalAudioFile(e.target.files?.[0]);
+                audio.selectFile(e.target.files?.[0]);
                 e.target.value = "";
               }}
             />
             <button
               type="button"
               className="media-link-btn local-audio-pick-btn"
-              onClick={() => localAudioInputRef.current?.click()}
+              onClick={audio.openPicker}
             >
               選擇本機音檔
             </button>
@@ -542,13 +366,13 @@ export function Player({
       )}
 
       <LyricsArea
-        lyrics={alignment.lyrics}
-        ouenPoints={ouenPoints}
-        currentIndex={currentIndex}
+        lyrics={workspace.lyrics}
+        ouenPoints={workspace.ouenPoints}
+        currentIndex={workspace.currentIndex}
         activeIndices={activeIndices}
         currentTime={currentTime}
         onSeek={seekTo}
-        lockedLines={lockedSet}
+        lockedLines={workspace.lockedSet}
         devMode={devMode}
         renderDevLineToolbar={
           devMode
@@ -558,19 +382,19 @@ export function Player({
                   lineIndex={lineIndex}
                   currentTime={currentTime}
                   isLocked={isLocked}
-                  onToggleLock={toggleLineLock}
-                  onToggleOverlap={toggleLineOverlap}
-                  onAdjustLineTime={handleAdjustLineTime}
-                  onSetLineStart={handleSetLineStart}
-                  onSetLineEnd={handleSetLineEnd}
-                  onQuickAddOuen={handleQuickAddOuenForLine}
-                  onOpenEditModal={handleOpenEditModal}
-                  onOpenSplitModal={handleOpenSplitModal}
-                  onOpenMergeModal={handleOpenMergeModal}
-                  canMergeNext={lineIndex + 1 < alignment.lyrics.length}
-                  onOpenInsertModal={handleOpenInsertModal}
-                  onRemoveLine={handleRequestRemoveLine}
-                  canRemoveLine={alignment.lyrics.length > 1}
+                  onToggleLock={workspace.toggleLineLock}
+                  onToggleOverlap={workspace.toggleLineOverlap}
+                  onAdjustLineTime={workspace.adjustLineTime}
+                  onSetLineStart={workspace.setLineStart}
+                  onSetLineEnd={workspace.setLineEnd}
+                  onQuickAddOuen={workspace.quickAddOuenForLine}
+                  onOpenEditModal={workspace.openEditModal}
+                  onOpenSplitModal={workspace.openSplitModal}
+                  onOpenMergeModal={workspace.openMergeModal}
+                  canMergeNext={lineIndex + 1 < workspace.lyrics.length}
+                  onOpenInsertModal={workspace.openInsertModal}
+                  onRemoveLine={workspace.requestRemoveLine}
+                  canRemoveLine={workspace.lyrics.length > 1}
                   hasOuen={hasOuen}
                 />
               )
@@ -608,9 +432,9 @@ export function Player({
         currentTime={currentTime}
         duration={duration}
         speed={speed}
-        disabled={effectiveAudioMissing}
-        hasOuen={ouenPoints.length > 0}
-        ouenCount={ouenPoints.length}
+        disabled={audio.effectiveAudioMissing}
+        hasOuen={workspace.ouenPoints.length > 0}
+        ouenCount={workspace.ouenPoints.length}
         activeOuenNumber={activeOuenNumber}
         isLoopingOuen={isLoopingOuen}
         onPrev={onPrev}
@@ -637,35 +461,11 @@ export function Player({
       />
 
       {devMode && (
-        <>
-          <OuenEditorPanel
-            open={ouenEditorOpen}
-            ouenPoints={ouenPoints}
-            gestures={gestures}
-            currentTime={currentTime}
-            draftRange={draftOuenRange}
-            onClose={() => setOuenEditorOpen(false)}
-            onAddOuen={addOuen}
-            onRemoveOuen={removeOuen}
-            onUpdateOuen={updateOuen}
-            onUpdateOuenTime={updateOuenTime}
-            onUpdateLyricText={handleUpdateLyricText}
-            onSeek={(t) => {
-              seekTo(t);
-              setOuenEditorOpen(false);
-            }}
-          />
-          <LyricLineModal
-            modal={lyricModal}
-            currentTime={currentTime}
-            onClose={() => setLyricModal(null)}
-            onConfirmEdit={handleConfirmEdit}
-            onConfirmSplit={splitLine}
-            onConfirmMerge={mergeLines}
-            onConfirmInsert={insertLine}
-            onConfirmDelete={deleteLine}
-          />
-        </>
+        <DevAlignmentModals
+          workspace={workspace}
+          gestures={gestures}
+          currentTime={currentTime}
+        />
       )}
     </div>
   );

@@ -203,46 +203,37 @@ export function useSongEditSession(
 
   const splitLine = useCallback(
     (lineIndex: number, leftText: string, rightText: string, cutTime: number): string | null => {
-      const next = splitLineCustom(alignment, lineIndex, leftText, rightText, cutTime);
-      if (!next) {
-        return "切分失敗：請確認兩行文字皆非空白，且切分時間在原句開始與結束之間（至少各留 0.1 秒）";
-      }
-      setAlignment(next);
-      persist(next);
+      const result = splitLineCustom(alignment, lineIndex, leftText, rightText, cutTime);
+      if (!result.ok) return result.error;
+      commitAlignment(result.state);
       return null;
     },
-    [alignment, persist],
+    [alignment, commitAlignment],
   );
 
   const mergeLines = useCallback(
     (lineIndex: number, mergedText: string): string | null => {
-      const next = mergeLyricLines(alignment, lineIndex, mergedText);
-      if (!next) {
-        return "合併失敗：請確認兩行皆未鎖定、重疊屬性一致，且合併後文字非空白";
-      }
-      setAlignment(next);
-      persist(next);
+      const result = mergeLyricLines(alignment, lineIndex, mergedText);
+      if (!result.ok) return result.error;
+      commitAlignment(result.state);
       return null;
     },
-    [alignment, persist],
+    [alignment, commitAlignment],
   );
 
   const insertLine = useCallback(
     (insertIndex: number, line: LyricLine, shrinkAdjacent?: boolean): string | null => {
-      const next = insertLyricLine(
+      const result = insertLyricLine(
         alignment,
         insertIndex,
         line,
         shrinkAdjacent ? { shrinkAdjacent: true } : undefined,
       );
-      if (!next) {
-        return "新增失敗：請確認歌詞非空白、結束時間大於開始時間至少 0.1 秒，且未與前後主線歌詞重疊";
-      }
-      setAlignment(next);
-      persist(next);
+      if (!result.ok) return result.error;
+      commitAlignment(result.state);
       return null;
     },
-    [alignment, persist],
+    [alignment, commitAlignment],
   );
 
   const deleteLine = useCallback(

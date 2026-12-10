@@ -37,6 +37,22 @@ export function shouldHandlePlaybackShortcut(
   return true;
 }
 
+export function canHandleGlobalShortcut(
+  e: Pick<KeyboardEvent, "metaKey" | "ctrlKey" | "altKey" | "repeat" | "target">,
+  options: { allowRangeInput?: boolean; allowRepeat?: boolean } = {},
+): boolean {
+  if (e.metaKey || e.ctrlKey || e.altKey) return false;
+  if (!options.allowRepeat && e.repeat) return false;
+  const target = e.target as HTMLElement | null;
+  if (!target) return true;
+  if (target.isContentEditable || target.tagName === "SELECT") return false;
+  const inputType = target instanceof HTMLInputElement ? target.type : undefined;
+  if (options.allowRangeInput) {
+    return shouldHandlePlaybackShortcut(target.tagName, inputType);
+  }
+  return target.tagName !== "INPUT" && target.tagName !== "TEXTAREA";
+}
+
 export function shouldSyncPlaybackFrame(seeking: boolean, hasPendingSeek: boolean): boolean {
   return !seeking && !hasPendingSeek;
 }
@@ -254,10 +270,7 @@ export function useAudioPlayer(audioUrl: string) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName;
-      const inputType = target instanceof HTMLInputElement ? target.type : undefined;
-      if (!shouldHandlePlaybackShortcut(tag, inputType)) return;
+      if (!canHandleGlobalShortcut(e, { allowRangeInput: true, allowRepeat: true })) return;
 
       if (e.code === "Space" || e.key === " ") {
         e.preventDefault();
@@ -274,10 +287,7 @@ export function useAudioPlayer(audioUrl: string) {
       }
     };
     const handleKeyUp = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName;
-      const inputType = target instanceof HTMLInputElement ? target.type : undefined;
-      if (!shouldHandlePlaybackShortcut(tag, inputType)) return;
+      if (!canHandleGlobalShortcut(e, { allowRangeInput: true, allowRepeat: true })) return;
       if (e.code === "Space" || e.key === " ") {
         e.preventDefault();
         e.stopPropagation();

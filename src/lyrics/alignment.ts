@@ -405,23 +405,27 @@ export function setLineStart(state: AlignmentState, lineIndex: number, targetSta
   };
 }
 
+export type AlignmentMutationResult =
+  | { ok: true; state: AlignmentState }
+  | { ok: false; error: string };
+
 export function splitLineCustom(
   state: AlignmentState,
   lineIndex: number,
   leftText: string,
   rightText: string,
   cutTime: number,
-): AlignmentState | null {
+): AlignmentMutationResult {
   const locked = new Set(state.lockedLines);
   const line = state.lyrics[lineIndex];
   if (!line || locked.has(lineIndex)) {
-    return null;
+    return { ok: false, error: "該行不存在或已鎖定，無法切分" };
   }
 
   const left = leftText.trim();
   const right = rightText.trim();
   if (!left || !right) {
-    return null;
+    return { ok: false, error: "請確認切分後的兩行文字皆非空白" };
   }
 
   const roundedCut = Number(cutTime.toFixed(2));
@@ -430,7 +434,10 @@ export function splitLineCustom(
     roundedCut < line.start + MIN_LINE_DURATION ||
     roundedCut > line.end - MIN_LINE_DURATION
   ) {
-    return null;
+    return {
+      ok: false,
+      error: `切分時間須介於 ${(line.start + MIN_LINE_DURATION).toFixed(2)}s ~ ${(line.end - MIN_LINE_DURATION).toFixed(2)}s`,
+    };
   }
 
   const leftLine: LyricLine = {
@@ -456,8 +463,11 @@ export function splitLineCustom(
   }
 
   return {
-    lyrics: nextLyrics,
-    lockedLines: sortUnique(nextLocked),
+    ok: true,
+    state: {
+      lyrics: nextLyrics,
+      lockedLines: sortUnique(nextLocked),
+    },
   };
 }
 
@@ -466,15 +476,15 @@ export function insertLyricLine(
   insertIndex: number,
   newLine: LyricLine,
   options?: { shrinkAdjacent?: boolean },
-): AlignmentState | null {
+): AlignmentMutationResult {
   const text = newLine.text.trim();
   if (!text || insertIndex < 0 || insertIndex > state.lyrics.length) {
-    return null;
+    return { ok: false, error: "請輸入歌詞內容" };
   }
   const start = Number(newLine.start.toFixed(2));
   const end = Number(newLine.end.toFixed(2));
   if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end - start < MIN_LINE_DURATION) {
-    return null;
+    return { ok: false, error: "請輸入有效的開始與結束秒數（結束需大於開始至少 0.1 秒）" };
   }
 
   const line: LyricLine = {
@@ -491,7 +501,9 @@ export function insertLyricLine(
     for (let i = insertIndex - 1; i >= 0; i--) {
       if (!nextLyrics[i].overlap) {
         if (start < nextLyrics[i].end) {
-          if (locked.has(i) || start - nextLyrics[i].start < MIN_LINE_DURATION) return null;
+          if (locked.has(i) || start - nextLyrics[i].start < MIN_LINE_DURATION) {
+            return { ok: false, error: "上一句已鎖定或剩餘時間不足 0.1 秒，無法自動退讓" };
+          }
           nextLyrics[i] = { ...nextLyrics[i], end: start };
         }
         break;
@@ -500,7 +512,9 @@ export function insertLyricLine(
     for (let i = insertIndex; i < nextLyrics.length; i++) {
       if (!nextLyrics[i].overlap) {
         if (end > nextLyrics[i].start) {
-          if (locked.has(i) || nextLyrics[i].end - end < MIN_LINE_DURATION) return null;
+          if (locked.has(i) || nextLyrics[i].end - end < MIN_LINE_DURATION) {
+            return { ok: false, error: "下一句已鎖定或剩餘時間不足 0.1 秒，無法自動退讓" };
+          }
           nextLyrics[i] = { ...nextLyrics[i], start: end };
         }
         break;
@@ -511,13 +525,17 @@ export function insertLyricLine(
   if (!line.overlap) {
     for (let i = insertIndex - 1; i >= 0; i--) {
       if (!nextLyrics[i].overlap) {
-        if (start < nextLyrics[i].end) return null;
+        if (start < nextLyrics[i].end) {
+          return { ok: false, error: "新歌詞行與上一句主線歌詞重疊，請調整時間或勾選重疊副唱" };
+        }
         break;
       }
     }
     for (let i = insertIndex; i < nextLyrics.length; i++) {
       if (!nextLyrics[i].overlap) {
-        if (end > nextLyrics[i].start) return null;
+        if (end > nextLyrics[i].start) {
+          return { ok: false, error: "新歌詞行與下一句主線歌詞重疊，請調整時間或勾選重疊副唱" };
+        }
         break;
       }
     }
@@ -528,8 +546,11 @@ export function insertLyricLine(
   const nextLocked = state.lockedLines.map((v) => (v >= insertIndex ? v + 1 : v));
 
   return {
-    lyrics: nextLyrics,
-    lockedLines: sortUnique(nextLocked),
+    ok: true,
+    state: {
+      lyrics: nextLyrics,
+      lockedLines: sortUnique(nextLocked),
+    },
   };
 }
 
@@ -554,27 +575,27 @@ export function mergeLyricLines(
   state: AlignmentState,
   lineIndex: number,
   mergedText?: string,
-): AlignmentState | null {
+): AlignmentMutationResult {
   const locked = new Set(state.lockedLines);
   const first = state.lyrics[lineIndex];
   const second = state.lyrics[lineIndex + 1];
   if (!first || !second || locked.has(lineIndex) || locked.has(lineIndex + 1)) {
-    return null;
+    return { ok: false, error: "兩行歌詞必須存在且皆未鎖定，才能合併" };
   }
   if (Boolean(first.overlap) !== Boolean(second.overlap)) {
-    return null;
+    return { ok: false, error: "主線歌詞與重疊歌詞行無法合併" };
   }
 
   const defaultText = `${first.text}\u3000${second.text}`.trim();
   const text = (mergedText ?? defaultText).trim();
   if (!text) {
-    return null;
+    return { ok: false, error: "合併後的歌詞不可為空白" };
   }
 
   const start = first.start;
   const end = first.overlap ? Math.max(first.end, second.end) : second.end;
   if (end - start < MIN_LINE_DURATION) {
-    return null;
+    return { ok: false, error: "合併後時間長度須至少 0.1 秒" };
   }
 
   const keepRomaji = Boolean(first.romaji && second.romaji && text === defaultText);
@@ -592,7 +613,10 @@ export function mergeLyricLines(
   const nextLocked = state.lockedLines.map((v) => (v > lineIndex + 1 ? v - 1 : v));
 
   return {
-    lyrics: nextLyrics,
-    lockedLines: sortUnique(nextLocked),
+    ok: true,
+    state: {
+      lyrics: nextLyrics,
+      lockedLines: sortUnique(nextLocked),
+    },
   };
 }
