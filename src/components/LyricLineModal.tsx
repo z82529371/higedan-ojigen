@@ -2,9 +2,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   computeInsertRange,
   computeProportionalCut,
+  getInsertAllocationPlan,
+  getSplitDraftState,
   suggestSplitText,
   type InsertLineContext,
 } from "../lyrics/alignment";
+import { toggleWrappedEcho } from "../lyrics/ouenEditor";
 import type { LyricLine } from "../types";
 
 export type LyricLineModalState =
@@ -139,13 +142,8 @@ function EditLineView({
             type="button"
             className="dev-btn"
             onClick={() => {
-              const trimmed = editText.trim();
-              if (!trimmed) return;
-              if (/^[(\uFF08].*[)\uFF09]$/.test(trimmed)) {
-                setEditText(trimmed.slice(1, -1));
-              } else {
-                setEditText(`(${trimmed})`);
-              }
+              if (!editText.trim()) return;
+              setEditText(toggleWrappedEcho(editText));
               setError(null);
             }}
           >
@@ -233,23 +231,19 @@ function SplitLineView({
   const [manualCutTime, setManualCutTime] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const parts = splitText
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
   const parsedCut = parseFloat(cutTimeStr);
-  const isCutPreviewable =
-    Number.isFinite(parsedCut) && parsedCut >= line.start + 0.1 && parsedCut <= line.end - 0.1;
-  const canUseCurrentTime = currentTime >= line.start + 0.1 && currentTime <= line.end - 0.1;
+  const { parts, isCutPreviewable, canUseCurrentTime } = getSplitDraftState(
+    line,
+    splitText,
+    parsedCut,
+    currentTime,
+  );
 
   const handleSplitTextChange = (val: string) => {
     setSplitText(val);
     setError(null);
     if (!manualCutTime) {
-      const nextParts = val
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0);
+      const { parts: nextParts } = getSplitDraftState(line, val, parsedCut, currentTime);
       if (nextParts.length === 2) {
         setCutTimeStr(computeProportionalCut(line.start, line.end, nextParts[0], nextParts[1]).toFixed(2));
       }
@@ -527,15 +521,13 @@ function InsertLineView({
   const parsedStart = parseFloat(startStr);
   const parsedEnd = parseFloat(endStr);
   const insertDuration = !isNaN(parsedStart) && !isNaN(parsedEnd) ? parsedEnd - parsedStart : NaN;
-  const targetInsertIndex = insertPos === "before" ? context.anchorIndex : context.anchorIndex + 1;
+  const { targetInsertIndex, isAllocatingFromNeighbor } = getInsertAllocationPlan(
+    context,
+    insertPos,
+    overlap,
+  );
   const anchorPreview =
     context.anchorText.length > 16 ? `${context.anchorText.slice(0, 16)}…` : context.anchorText;
-
-  const isAllocatingFromNeighbor =
-    !overlap &&
-    (insertPos === "after"
-      ? !context.hasAfterGap && Boolean(context.nextNeighbor?.canAllocate)
-      : !context.hasBeforeGap && Boolean(context.prevNeighbor?.canAllocate));
 
   const handlePositionChange = (nextPos: "before" | "after") => {
     setInsertPos(nextPos);

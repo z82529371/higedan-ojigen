@@ -211,11 +211,52 @@ export function computeInsertRange(
   return pos === "before" ? context.beforeRange : context.afterRange;
 }
 
+export function getSplitDraftState(
+  line: Pick<LyricLine, "start" | "end">,
+  splitText: string,
+  parsedCut: number,
+  currentTime: number,
+) {
+  const parts = splitText
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  const isCutPreviewable =
+    Number.isFinite(parsedCut) &&
+    parsedCut >= line.start + MIN_LINE_DURATION &&
+    parsedCut <= line.end - MIN_LINE_DURATION;
+  const canUseCurrentTime =
+    currentTime >= line.start + MIN_LINE_DURATION && currentTime <= line.end - MIN_LINE_DURATION;
+  return { parts, isCutPreviewable, canUseCurrentTime };
+}
+
+export function getInsertAllocationPlan(
+  context: Pick<
+    InsertLineContext,
+    "anchorIndex" | "hasBeforeGap" | "hasAfterGap" | "prevNeighbor" | "nextNeighbor"
+  >,
+  pos: "before" | "after",
+  isOverlap: boolean,
+) {
+  const targetInsertIndex = pos === "before" ? context.anchorIndex : context.anchorIndex + 1;
+  const isAllocatingFromNeighbor =
+    !isOverlap &&
+    (pos === "after"
+      ? !context.hasAfterGap && Boolean(context.nextNeighbor?.canAllocate)
+      : !context.hasBeforeGap && Boolean(context.prevNeighbor?.canAllocate));
+  return { targetInsertIndex, isAllocatingFromNeighbor };
+}
+
+export interface AdjustEndOptions {
+  preserveFollowingDurations?: boolean;
+}
+
 export function adjustLineEnd(
   state: AlignmentState,
   lineIndex: number,
   delta: number,
   duration: number,
+  options?: AdjustEndOptions,
 ): AlignmentState {
   const locked = new Set(state.lockedLines);
   if (locked.has(lineIndex) || !state.lyrics[lineIndex]) {
@@ -261,39 +302,61 @@ export function adjustLineEnd(
   }
 
   // 3. 計算並限制本句 end
-  const maxAllowedEnd =
-    unlockedSegment.length > 0
-      ? boundaryEnd - unlockedSegment.length * MIN_LINE_DURATION
-      : nextMainAfterSegment !== null
-        ? boundaryEnd
+  const preserveFollowingDurations = options?.preserveFollowingDurations === true;
+  let maxAllowedEnd: number;
+  if (preserveFollowingDurations && unlockedSegment.length > 0) {
+    const lastIndex = unlockedSegment[unlockedSegment.length - 1];
+    const maxDelta =
+      nextMainAfterSegment !== null
+        ? Math.max(0, boundaryEnd - next[lastIndex].end)
         : duration > 0
-          ? duration
+          ? Math.max(0, duration - next[lastIndex].end)
           : 9999;
+    maxAllowedEnd = next[lineIndex].end + maxDelta;
+  } else {
+    maxAllowedEnd =
+      unlockedSegment.length > 0
+        ? boundaryEnd - unlockedSegment.length * MIN_LINE_DURATION
+        : nextMainAfterSegment !== null
+          ? boundaryEnd
+          : duration > 0
+            ? duration
+            : 9999;
+  }
 
+  const oldEnd = next[lineIndex].end;
   const newEnd = Number(
-    Math.min(maxAllowedEnd, Math.max(next[lineIndex].start + MIN_LINE_DURATION, next[lineIndex].end + delta)).toFixed(2),
+    Math.min(maxAllowedEnd, Math.max(next[lineIndex].start + MIN_LINE_DURATION, oldEnd + delta)).toFixed(2),
   );
   next[lineIndex].end = newEnd;
 
-  // 4. 將多出來／減少的時間依句長比例分配給剩餘未鎖定的句子（每句保底 MIN_LINE_DURATION）
+  // 4. 更新後續未鎖定句子：固定句長推移或依字數比例平分剩餘時間
   if (unlockedSegment.length > 0) {
-    const remainingTime = boundaryEnd - newEnd;
-    const extraTime = Math.max(0, remainingTime - unlockedSegment.length * MIN_LINE_DURATION);
-    const weights = unlockedSegment.map((idx) => Math.max(1, next[idx].text.trim().length));
-    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
-
-    let cursor = newEnd;
-    unlockedSegment.forEach((idx, i) => {
-      const isLast = i === unlockedSegment.length - 1;
-      const lineDuration = MIN_LINE_DURATION + extraTime * (weights[i] / totalWeight);
-      next[idx].start = Number(cursor.toFixed(2));
-      if (isLast) {
-        next[idx].end = Number(boundaryEnd.toFixed(2));
-      } else {
-        cursor += lineDuration;
-        next[idx].end = Number(cursor.toFixed(2));
+    if (preserveFollowingDurations) {
+      const actualDelta = newEnd - oldEnd;
+      for (const idx of unlockedSegment) {
+        next[idx].start = Number((next[idx].start + actualDelta).toFixed(2));
+        next[idx].end = Number((next[idx].end + actualDelta).toFixed(2));
       }
-    });
+    } else {
+      const remainingTime = boundaryEnd - newEnd;
+      const extraTime = Math.max(0, remainingTime - unlockedSegment.length * MIN_LINE_DURATION);
+      const weights = unlockedSegment.map((idx) => Math.max(1, next[idx].text.trim().length));
+      const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+
+      let cursor = newEnd;
+      unlockedSegment.forEach((idx, i) => {
+        const isLast = i === unlockedSegment.length - 1;
+        const lineDuration = MIN_LINE_DURATION + extraTime * (weights[i] / totalWeight);
+        next[idx].start = Number(cursor.toFixed(2));
+        if (isLast) {
+          next[idx].end = Number(boundaryEnd.toFixed(2));
+        } else {
+          cursor += lineDuration;
+          next[idx].end = Number(cursor.toFixed(2));
+        }
+      });
+    }
   }
 
   return {
@@ -307,10 +370,11 @@ export function setLineEnd(
   lineIndex: number,
   targetEnd: number,
   duration: number,
+  options?: AdjustEndOptions,
 ): AlignmentState {
   const line = state.lyrics[lineIndex];
   if (!line) return state;
-  return adjustLineEnd(state, lineIndex, targetEnd - line.end, duration);
+  return adjustLineEnd(state, lineIndex, targetEnd - line.end, duration, options);
 }
 
 export function setLineStart(state: AlignmentState, lineIndex: number, targetStart: number): AlignmentState {

@@ -34,6 +34,7 @@ export function useDevAlignmentWorkspace({
   const [draftOuenRange, setDraftOuenRange] = useState<OuenDraftRange | null>(null);
   const [ouenEditorOpen, setOuenEditorOpen] = useState(false);
   const [lyricModal, setLyricModal] = useState<LyricLineModalState | null>(null);
+  const [preserveFollowingDurations, setPreserveFollowingDurations] = useState(false);
 
   const session = useSongEditSession(song, onSongUpdated, saveAdapter);
   const {
@@ -156,8 +157,9 @@ export function useDevAlignmentWorkspace({
   );
 
   const adjustLineTime = useCallback(
-    (idx: number, delta: number) => adjustEnd(idx, delta, duration),
-    [adjustEnd, duration],
+    (idx: number, delta: number) =>
+      adjustEnd(idx, delta, duration, { preserveFollowingDurations }),
+    [adjustEnd, duration, preserveFollowingDurations],
   );
 
   const setLineStart = useCallback(
@@ -166,9 +168,14 @@ export function useDevAlignmentWorkspace({
   );
 
   const setLineEnd = useCallback(
-    (idx: number, targetEnd: number) => setEnd(idx, targetEnd, duration),
-    [setEnd, duration],
+    (idx: number, targetEnd: number) =>
+      setEnd(idx, targetEnd, duration, { preserveFollowingDurations }),
+    [setEnd, duration, preserveFollowingDurations],
   );
+
+  const togglePreserveFollowingDurations = useCallback(() => {
+    setPreserveFollowingDurations((prev) => !prev);
+  }, []);
 
   useEffect(() => {
     if (!devMode) return;
@@ -219,6 +226,8 @@ export function useDevAlignmentWorkspace({
     adjustLineTime,
     setLineStart,
     setLineEnd,
+    preserveFollowingDurations,
+    togglePreserveFollowingDurations,
     addOuen: session.addOuen,
     removeOuen: session.removeOuen,
     updateOuen: session.updateOuen,

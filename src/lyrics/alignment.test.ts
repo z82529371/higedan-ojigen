@@ -5,6 +5,8 @@ import {
   buildInsertLineContext,
   computeInsertRange,
   computeProportionalCut,
+  getInsertAllocationPlan,
+  getSplitDraftState,
   insertLyricLine,
   mergeLyricLines,
   removeLyricLine,
@@ -71,6 +73,15 @@ describe("adjustLineEnd", () => {
     const next = adjustLineEnd(state, 0, 100, 16);
     expect(next.lyrics[0].end).toBe(15.7);
     expect(next.lyrics[3].end).toBe(16);
+  });
+
+  it("shifts subsequent unlocked lines with preserved durations when preserveFollowingDurations is true", () => {
+    const state = sampleState();
+    const next = adjustLineEnd(state, 0, 1.5, 20, { preserveFollowingDurations: true });
+    expect(next.lyrics[0]).toMatchObject({ start: 0, end: 5.5, text: "line zero" });
+    expect(next.lyrics[1]).toMatchObject({ start: 5.5, end: 9.5, text: "hello world　again" });
+    expect(next.lyrics[2]).toMatchObject({ start: 9.5, end: 13.5, text: "line two" });
+    expect(next.lyrics[3]).toMatchObject({ start: 13.5, end: 17.5, text: "line three" });
   });
 });
 
@@ -425,5 +436,31 @@ describe("mergeLyricLines", () => {
       text: "b\u3000c",
       overlap: true,
     });
+  });
+
+  it("computes split draft preview and insert allocation plan", () => {
+    expect(getSplitDraftState({ start: 1, end: 5 }, "left\nright", 3, 2.5)).toEqual({
+      parts: ["left", "right"],
+      isCutPreviewable: true,
+      canUseCurrentTime: true,
+    });
+    expect(getSplitDraftState({ start: 1, end: 5 }, "only one", 1.05, 4.95)).toEqual({
+      parts: ["only one"],
+      isCutPreviewable: false,
+      canUseCurrentTime: false,
+    });
+
+    const plan = getInsertAllocationPlan(
+      {
+        anchorIndex: 2,
+        hasBeforeGap: false,
+        hasAfterGap: true,
+        prevNeighbor: { text: "prev", start: 0, end: 2, canAllocate: true },
+        nextNeighbor: { text: "next", start: 4, end: 6, canAllocate: true },
+      },
+      "before",
+      false,
+    );
+    expect(plan).toEqual({ targetInsertIndex: 2, isAllocatingFromNeighbor: true });
   });
 });

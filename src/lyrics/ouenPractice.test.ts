@@ -5,6 +5,7 @@ import {
   findTargetOuenIndex,
   getActiveOuenNumber,
   getOuenLoopBounds,
+  groupOuenPracticeSegments,
   stepOuenLoop,
   toggleOuenLoop,
 } from "./ouenPractice";
@@ -55,5 +56,20 @@ describe("ouenPractice", () => {
     expect(getActiveOuenNumber(points, 2, 0)).toBe(3);
     expect(getActiveOuenNumber(points, null, 20)).toBe(2);
     expect(getActiveOuenNumber([], null, 0)).toBeNull();
+  });
+
+  it("groups consecutive ouen points under 3s gap regardless of action type and splits at >= 3s", () => {
+    const dense: ResolvedOuenPoint[] = [
+      { start: 20, end: 23, actions: [{ type: "clap", pattern: "xx" }] },
+      { start: 10, end: 14, actions: [{ type: "chorus", text: "A" }] },
+      { start: 16.5, end: 18, actions: [{ type: "gesture", gesture: "🙌" }] },
+      { start: 18, end: 20, actions: [{ type: "chorus", text: "B" }] },
+      { start: 26, end: 30, actions: [{ type: "chorus", text: "C" }] },
+    ];
+    expect(groupOuenPracticeSegments(dense)).toEqual([
+      { start: 10, end: 23 },
+      { start: 26, end: 30 },
+    ]);
+    expect(groupOuenPracticeSegments([])).toEqual([]);
   });
 });

@@ -94,7 +94,7 @@ describe("Player", () => {
     );
 
     expect(screen.getByRole("button", { name: "選擇本機音檔" })).toBeTruthy();
-    expect(screen.getByText("第 1/1 個應援")).toBeTruthy();
+    expect(screen.getByText("第 1/1 段應援")).toBeTruthy();
     expect(screen.getByRole("button", { name: "重複這段" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "開啟使用說明與圖例" }));
     expect(onOpenGuide).toHaveBeenCalledTimes(1);
@@ -124,5 +124,29 @@ describe("Player", () => {
     const repeatBtn = screen.getByRole("button", { name: "重複這段" });
     fireEvent.click(repeatBtn);
     expect(screen.getByRole("button", { name: "重複中" })).toBeTruthy();
+  });
+
+  it("toggles preserve-following-durations shift mode in dev mode", () => {
+    vi.stubEnv("DEV", true);
+
+    render(
+      <Player
+        song={sampleSong}
+        meta={sampleMeta}
+        gestures={[]}
+        devMode={true}
+        onToggleDevMode={vi.fn()}
+        audioMissing={false}
+        songList={[{ id: "pretender", title: "Pretender", audioMissing: false }]}
+        onSelectSong={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    const toggleBtn = screen.getByRole("button", { name: "不重新計算歌詞秒數：關" });
+    expect(toggleBtn.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggleBtn);
+    const activeBtn = screen.getByRole("button", { name: "不重新計算歌詞秒數：開" });
+    expect(activeBtn.getAttribute("aria-pressed")).toBe("true");
   });
 });

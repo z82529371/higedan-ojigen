@@ -55,8 +55,8 @@ export const Controls = memo(function Controls({
   const ouenStatusLabel =
     ouenCount > 0 && activeOuenNumber !== null
       ? isLoopingOuen
-        ? `重複第 ${activeOuenNumber}/${ouenCount} 個應援`
-        : `第 ${activeOuenNumber}/${ouenCount} 個應援`
+        ? `重複第 ${activeOuenNumber}/${ouenCount} 段`
+        : `第 ${activeOuenNumber}/${ouenCount} 段應援`
       : "跳到應援處";
 
   return (
@@ -155,43 +155,6 @@ export const Controls = memo(function Controls({
       <div className="controls-buttons">
         <button
           type="button"
-          onClick={() => onSeekBy(-5)}
-          disabled={disabled}
-          aria-label="倒退 5 秒"
-          title="倒退 5 秒 (←)"
-        >
-          −5
-        </button>
-        <button
-          type="button"
-          className="controls-play"
-          onClick={onTogglePlay}
-          disabled={disabled}
-          aria-label={isPlaying ? "暫停" : "播放"}
-          title={isPlaying ? "暫停 (空白鍵)" : "播放 (空白鍵)"}
-        >
-          {isPlaying ? (
-            <svg className="controls-play-svg" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="4" y="3" width="2.8" height="10" rx="0.6" fill="currentColor" />
-              <rect x="9.2" y="3" width="2.8" height="10" rx="0.6" fill="currentColor" />
-            </svg>
-          ) : (
-            <svg className="controls-play-svg" viewBox="0 0 16 16" aria-hidden="true">
-              <polygon points="4.5,3 13,8 4.5,13" fill="currentColor" />
-            </svg>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => onSeekBy(5)}
-          disabled={disabled}
-          aria-label="前進 5 秒"
-          title="前進 5 秒 (→)"
-        >
-          +5
-        </button>
-        <button
-          type="button"
           className="controls-icon-btn"
           onClick={onReplay}
           disabled={disabled}
@@ -216,23 +179,74 @@ export const Controls = memo(function Controls({
             />
           </svg>
         </button>
-        <div className="controls-right-group">
-          <button type="button" onClick={onPrev} disabled={disabled || !onPrev} aria-label="上一首" title="上一首">
+        <div className="controls-transport">
+          <button
+            type="button"
+            className="controls-icon-btn"
+            onClick={onPrev}
+            disabled={disabled || !onPrev}
+            aria-label="上一首"
+            title="上一首"
+          >
             ⏮
-          </button>
-          <button type="button" onClick={onNext} disabled={disabled || !onNext} aria-label="下一首" title="下一首">
-            ⏭
           </button>
           <button
             type="button"
-            className="controls-speed"
-            onClick={() => onSpeedChange(nextSpeed(speed))}
+            onClick={() => onSeekBy(-5)}
             disabled={disabled}
-            title="播放速度"
+            aria-label="倒退 5 秒"
+            title="倒退 5 秒 (←)"
           >
-            {speed}x
+            −5
+          </button>
+          <button
+            type="button"
+            className="controls-play"
+            onClick={onTogglePlay}
+            disabled={disabled}
+            aria-label={isPlaying ? "暫停" : "播放"}
+            title={isPlaying ? "暫停 (空白鍵)" : "播放 (空白鍵)"}
+          >
+            {isPlaying ? (
+              <svg className="controls-play-svg" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="4" y="3" width="2.8" height="10" rx="0.6" fill="currentColor" />
+                <rect x="9.2" y="3" width="2.8" height="10" rx="0.6" fill="currentColor" />
+              </svg>
+            ) : (
+              <svg className="controls-play-svg" viewBox="0 0 16 16" aria-hidden="true">
+                <polygon points="4.5,3 13,8 4.5,13" fill="currentColor" />
+              </svg>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => onSeekBy(5)}
+            disabled={disabled}
+            aria-label="前進 5 秒"
+            title="前進 5 秒 (→)"
+          >
+            +5
+          </button>
+          <button
+            type="button"
+            className="controls-icon-btn"
+            onClick={onNext}
+            disabled={disabled || !onNext}
+            aria-label="下一首"
+            title="下一首"
+          >
+            ⏭
           </button>
         </div>
+        <button
+          type="button"
+          className="controls-speed"
+          onClick={() => onSpeedChange(nextSpeed(speed))}
+          disabled={disabled}
+          title="播放速度"
+        >
+          {speed}x
+        </button>
       </div>
     </nav>
   );

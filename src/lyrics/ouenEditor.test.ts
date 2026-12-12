@@ -12,6 +12,7 @@ import {
   removeOuenPoint,
   removeOuenWithLyrics,
   stripEchoesFromAlignment,
+  toggleWrappedEcho,
   updateOuenPoint,
   updateOuenPointTime,
   updateOuenWithLyrics,
@@ -241,5 +242,12 @@ describe("form draft mapping, validation, and composite song updates", () => {
     const removed = removeOuenWithLyrics(updated.alignment, updated.ouenPoints, 10, 15);
     expect(removed.ouenPoints).toHaveLength(0);
     expect(removed.alignment.lyrics[0].text).toBe("Sing along");
+  });
+
+  it("toggles parenthesized echo wrapping", () => {
+    expect(toggleWrappedEcho("Whoa")).toBe("(Whoa)");
+    expect(toggleWrappedEcho("(Whoa)")).toBe("Whoa");
+    expect(toggleWrappedEcho("（Whoa）")).toBe("Whoa");
+    expect(toggleWrappedEcho("   ")).toBe("   ");
   });
 });

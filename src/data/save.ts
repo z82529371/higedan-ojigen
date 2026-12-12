@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LyricLine, ResolvedOuenPoint, Song } from "../types";
 import {
   adjustLineEnd,
+  type AdjustEndOptions,
   insertLyricLine,
   mergeLyricLines,
   removeLyricLine,
@@ -71,6 +72,24 @@ export async function saveSongData(
     return data?.hash;
   } catch {
     return undefined;
+  }
+}
+
+export async function saveSongsOrder(order: readonly string[]): Promise<void> {
+  const res = await fetch("/api/save-songs-order", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ order }),
+  });
+  if (!res.ok) {
+    let msg = `儲存歌單順序失敗（HTTP ${res.status}）`;
+    try {
+      const data = (await res.json()) as { error?: string };
+      if (data?.error) msg = data.error;
+    } catch {
+      // Ignore non-JSON error body
+    }
+    throw new Error(msg);
   }
 }
 
@@ -247,8 +266,8 @@ export function useSongEditSession(
   );
 
   const adjustEnd = useCallback(
-    (lineIndex: number, delta: number, duration: number) => {
-      commitAlignment(adjustLineEnd(alignment, lineIndex, delta, duration));
+    (lineIndex: number, delta: number, duration: number, options?: AdjustEndOptions) => {
+      commitAlignment(adjustLineEnd(alignment, lineIndex, delta, duration, options));
     },
     [alignment, commitAlignment],
   );
@@ -261,8 +280,8 @@ export function useSongEditSession(
   );
 
   const setEnd = useCallback(
-    (lineIndex: number, targetEnd: number, duration: number) => {
-      commitAlignment(setLineEnd(alignment, lineIndex, targetEnd, duration));
+    (lineIndex: number, targetEnd: number, duration: number, options?: AdjustEndOptions) => {
+      commitAlignment(setLineEnd(alignment, lineIndex, targetEnd, duration, options));
     },
     [alignment, commitAlignment],
   );

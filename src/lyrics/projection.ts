@@ -91,7 +91,6 @@ export interface ProjectedLineRow {
   romaji?: string;
   actionTypes: OuenActionType[];
   isOverlapEcho: boolean;
-  typeLabel: string;
   countdownPoints: ResolvedOuenPoint[];
 }
 
@@ -101,7 +100,6 @@ export interface ProjectedStandaloneRow {
   point: ResolvedOuenPoint;
   markers: LineMarker[];
   actionTypes: OuenActionType[];
-  typeLabel: string;
   topClass: OuenActionType | "";
   hasCountdown?: boolean;
 }
@@ -118,11 +116,6 @@ function highestPriority(types: readonly OuenActionType[]): OuenActionType {
 
 function sortTypesByPriority(types: Iterable<OuenActionType>): OuenActionType[] {
   return Array.from(new Set(types)).sort((a, b) => ACTION_PRIORITY[b] - ACTION_PRIORITY[a]);
-}
-
-function formatTypeLabel(types: readonly OuenActionType[]): string {
-  const labels = Array.from(new Set(types.map((t) => ACTION_LABEL[t])));
-  return labels.length > 0 ? `(${labels.join("、")})` : "";
 }
 
 function toLineMarker(action: OuenAction, point: ResolvedOuenPoint): LineMarker | null {
@@ -337,7 +330,6 @@ export function buildOuenRows(
             point,
             markers: unanchoredMarkers,
             actionTypes: types,
-            typeLabel: formatTypeLabel(types),
             topClass: types[0] ?? "",
             hasCountdown,
           });
@@ -361,7 +353,6 @@ export function buildOuenRows(
           point,
           markers: allMarkers,
           actionTypes: types,
-          typeLabel: formatTypeLabel(types),
           topClass: types[0] ?? "",
           hasCountdown,
         });
@@ -385,7 +376,6 @@ export function buildOuenRows(
       ...(wholeLineRomaji ? { romaji: wholeLineRomaji } : {}),
       actionTypes,
       isOverlapEcho: Boolean(line.overlap && isWrappedEcho(line.text.trim())),
-      typeLabel: formatTypeLabel(actionTypes),
       countdownPoints: firstCoveredLinePoints[i],
     };
   });
@@ -410,6 +400,22 @@ export function isOuenPointActive(
   return point.start <= currentTime && currentTime < point.end;
 }
 
+export function getLineSeekTarget(line: Pick<LyricLine, "start" | "end">): number {
+  return Math.min(line.start + 0.02, (line.start + line.end) / 2);
+}
+
+export function buildBarBackground(actionTypes: readonly OuenActionType[]): string | undefined {
+  if (actionTypes.length === 0) return undefined;
+  if (actionTypes.length === 1) return ACTION_COLOR[actionTypes[0]];
+  const step = 100 / actionTypes.length;
+  const stops = actionTypes.map((type, i) => {
+    const start = (i * step).toFixed(2);
+    const end = ((i + 1) * step).toFixed(2);
+    return `${ACTION_COLOR[type]} ${start}%, ${ACTION_COLOR[type]} ${end}%`;
+  });
+  return `linear-gradient(to bottom, ${stops.join(", ")})`;
+}
+
 export function getCountdownSeconds(row: ProjectedRow, currentTime: number): number | null {
   if (row.kind === "standalone") {
     if (row.hasCountdown === false) return null;
@@ -421,12 +427,4 @@ export function getCountdownSeconds(row: ProjectedRow, currentTime: number): num
     return diff > 0 && diff <= 3.0;
   });
   return upcoming ? Math.ceil(upcoming.start - currentTime) : null;
-}
-
-export function getUpcomingCountdown(rows: readonly ProjectedRow[], currentTime: number): number | null {
-  for (const row of rows) {
-    const sec = getCountdownSeconds(row, currentTime);
-    if (sec !== null) return sec;
-  }
-  return null;
 }

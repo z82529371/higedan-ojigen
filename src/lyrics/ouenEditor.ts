@@ -19,6 +19,12 @@ export function wrapEcho(text: string): string {
   return isWrappedEcho(text) ? text : `(${text})`;
 }
 
+export function toggleWrappedEcho(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return text;
+  return isWrappedEcho(trimmed) ? trimmed.slice(1, -1) : `(${trimmed})`;
+}
+
 export function analyzeChorusAppend(chorusText: string, activeLyricText: string) {
   const parts = chorusText
     .trim()

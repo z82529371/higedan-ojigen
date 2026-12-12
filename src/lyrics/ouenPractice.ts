@@ -8,6 +8,31 @@ export interface OuenLoopBounds {
   end: number;
 }
 
+export type OuenPracticeSegment = OuenLoopBounds;
+
+/**
+ * Merges consecutive ouen points whose gap is under `maxGapSeconds` (default 3s lead-in)
+ * into a single continuous practice segment regardless of action type.
+ */
+export function groupOuenPracticeSegments(
+  points: readonly OuenPracticeSegment[],
+  maxGapSeconds = OUEN_LEAD_IN_SECONDS,
+): OuenPracticeSegment[] {
+  if (points.length === 0) return [];
+  const sorted = [...points].sort((a, b) => a.start - b.start);
+  const segments: OuenPracticeSegment[] = [{ start: sorted[0].start, end: sorted[0].end }];
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = segments[segments.length - 1];
+    const curr = sorted[i];
+    if (curr.start - prev.end < maxGapSeconds) {
+      prev.end = Math.max(prev.end, curr.end);
+    } else {
+      segments.push({ start: curr.start, end: curr.end });
+    }
+  }
+  return segments;
+}
+
 /**
  * Returns the loop interval for a single ouen point, including the pre-entry lead-in.
  */
@@ -26,7 +51,7 @@ export function getOuenLoopBounds(
  * falling back to the nearest upcoming point (or last point if past all).
  */
 export function findTargetOuenIndex(
-  points: readonly ResolvedOuenPoint[],
+  points: readonly OuenPracticeSegment[],
   currentTime: number,
   leadInSeconds = OUEN_LEAD_IN_SECONDS,
 ): number | null {
@@ -54,7 +79,7 @@ export function findTargetOuenIndex(
  * if well into an active point, restarts the current point first.
  */
 export function findPrevOuenTarget(
-  points: readonly ResolvedOuenPoint[],
+  points: readonly OuenPracticeSegment[],
   currentTime: number,
   leadInSeconds = OUEN_LEAD_IN_SECONDS,
 ): number | null {
@@ -74,7 +99,7 @@ export function findPrevOuenTarget(
  * Returns the seek target (start - leadIn) for jumping to the next ouen point.
  */
 export function findNextOuenTarget(
-  points: readonly ResolvedOuenPoint[],
+  points: readonly OuenPracticeSegment[],
   currentTime: number,
   leadInSeconds = OUEN_LEAD_IN_SECONDS,
 ): number | null {
@@ -96,7 +121,7 @@ export interface OuenLoopTransition {
 }
 
 export function stepOuenLoop(
-  points: readonly ResolvedOuenPoint[],
+  points: readonly OuenPracticeSegment[],
   loopOuenIndex: number | null,
   isPlaying: boolean,
   currentTime: number,
@@ -116,7 +141,7 @@ export function stepOuenLoop(
 }
 
 export function toggleOuenLoop(
-  points: readonly ResolvedOuenPoint[],
+  points: readonly OuenPracticeSegment[],
   loopOuenIndex: number | null,
   currentTime: number,
 ): OuenLoopTransition {
@@ -133,7 +158,7 @@ export function toggleOuenLoop(
 }
 
 export function getActiveOuenNumber(
-  points: readonly ResolvedOuenPoint[],
+  points: readonly OuenPracticeSegment[],
   loopOuenIndex: number | null,
   currentTime: number,
 ): number | null {
@@ -149,51 +174,57 @@ export function useOuenPracticeLoop(
   currentTime: number,
   isPlaying: boolean,
   seekTo: (time: number) => void,
+  onJump?: () => void,
 ) {
   const [loopOuenIndex, setLoopOuenIndex] = useState<number | null>(null);
+  const segments = useMemo(() => groupOuenPracticeSegments(ouenPoints), [ouenPoints]);
 
   useEffect(() => {
-    const transition = stepOuenLoop(ouenPoints, loopOuenIndex, isPlaying, currentTime);
+    const transition = stepOuenLoop(segments, loopOuenIndex, isPlaying, currentTime);
     if (transition.nextLoopIndex !== loopOuenIndex) {
       setLoopOuenIndex(transition.nextLoopIndex);
     }
     if (transition.seekTarget !== null) {
       seekTo(transition.seekTarget);
     }
-  }, [loopOuenIndex, isPlaying, currentTime, ouenPoints, seekTo]);
+  }, [loopOuenIndex, isPlaying, currentTime, segments, seekTo]);
 
   const prevOuen = useCallback(() => {
-    const target = findPrevOuenTarget(ouenPoints, currentTime);
+    const target = findPrevOuenTarget(segments, currentTime);
     if (target !== null) {
       setLoopOuenIndex(null);
       seekTo(target);
+      onJump?.();
     }
-  }, [ouenPoints, currentTime, seekTo]);
+  }, [segments, currentTime, seekTo, onJump]);
 
   const nextOuen = useCallback(() => {
-    const target = findNextOuenTarget(ouenPoints, currentTime);
+    const target = findNextOuenTarget(segments, currentTime);
     if (target !== null) {
       setLoopOuenIndex(null);
       seekTo(target);
+      onJump?.();
     }
-  }, [ouenPoints, currentTime, seekTo]);
+  }, [segments, currentTime, seekTo, onJump]);
 
   const toggleLoopOuen = useCallback(() => {
-    const transition = toggleOuenLoop(ouenPoints, loopOuenIndex, currentTime);
+    const transition = toggleOuenLoop(segments, loopOuenIndex, currentTime);
     setLoopOuenIndex(transition.nextLoopIndex);
     if (transition.seekTarget !== null) {
       seekTo(transition.seekTarget);
+      onJump?.();
     }
-  }, [loopOuenIndex, ouenPoints, currentTime, seekTo]);
+  }, [loopOuenIndex, segments, currentTime, seekTo, onJump]);
 
   const activeOuenNumber = useMemo(
-    () => getActiveOuenNumber(ouenPoints, loopOuenIndex, currentTime),
-    [ouenPoints, loopOuenIndex, currentTime],
+    () => getActiveOuenNumber(segments, loopOuenIndex, currentTime),
+    [segments, loopOuenIndex, currentTime],
   );
 
   return {
     isLoopingOuen: loopOuenIndex !== null,
     activeOuenNumber,
+    ouenCount: segments.length,
     prevOuen,
     nextOuen,
     toggleLoopOuen,

@@ -45,7 +45,7 @@ describe("buildOuenRows", () => {
 
     expect(standalone).toHaveLength(1);
     expect(standalone[0].time).toBe(9.0);
-    expect(standalone[0].typeLabel).toBe("(合唱、手勢)");
+    expect(standalone[0].actionTypes).toEqual(["chorus", "gesture"]);
     expect(standalone[0].topClass).toBe("chorus");
     expect(getCountdownSeconds(standalone[0], 7.0)).toBe(2);
     expect(getCountdownSeconds(standalone[0], 5.0)).toBeNull();
@@ -69,7 +69,6 @@ describe("buildOuenRows", () => {
     expect(lineRow.markers).toEqual([]);
     expect(lineRow.coloring.type).toBe("partial");
     expect(lineRow.actionTypes).toEqual(["chorus", "gesture"]);
-    expect(lineRow.typeLabel).toBe("(合唱、手勢)");
 
     expect(lineRow.coloring.fragments).toEqual([
       {
