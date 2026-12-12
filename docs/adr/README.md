@@ -8,7 +8,7 @@ Index of the decisions in this folder. Update the **Status** column when a decis
 | [0002](0002-ouen-points-anchored-to-absolute-time.md) | 應援點錨定絕對時間而非歌詞 | Active |
 | [0003](0003-data-format.md) | 資料檔格式：索引 + 每歌一檔的英文 JSON | Active |
 | [0004](0004-tech-stack.md) | 技術棧：Vite + React + TypeScript + Tailwind + HTML5 audio 的純前端 | Active |
-| [0005](0005-dev-server-save-api.md) | 開發期 Vite API 寫入與 HMR 忽略機制 | Active |
+| [0005](0005-dev-server-save-api.md) | 開發期 Vite API 寫入與 HMR 忽略機制 | Active (extended with `ouenPoints` save, `songs.json` ignore & `/api/save-songs-order`) |
 | [0006](0006-cascading-time-alignment-and-line-locking.md) | 連鎖無縫時間對齊、剩餘時間平分與行鎖定機制 | Active |
 | [0007](0007-dev-mode-ui-separation.md) | 一般瀏覽模式與開發對齊模式解耦 | Active |
 | [0008](0008-direct-time-input-and-downstream-shifting.md) | 間奏開頭秒數直接輸入與後續句子整段平移機制 | Active |
@@ -16,7 +16,7 @@ Index of the decisions in this folder. Update the **Status** column when a decis
 | [0010](0010-chorus-coloring-three-types-and-persistent-markers.md) | 合唱染色三分類與標記常駐化（取代括號染色） | Active; decision 2 superseded by 0011, label/mode parts superseded |
 | [0011](0011-gesture-fragment-anchoring-return.md) | 手勢片段錨定回歸（取代 ADR 0010 決策 2） | Active |
 | [0012](0012-inline-lyric-split-via-dev-button.md) | 行內空格切分的循序按鈕與自動鎖定 | Superseded by 0016 |
-| [0013](0013-overlap-lyrics-monologue-support.md) | 重疊歌詞行（`overlap: true`）支援主唱獨白與合唱並行 | Active |
+| [0013](0013-overlap-lyrics-monologue-support.md) | 重疊歌詞行（`overlap: true`）支援主唱獨白與合唱並行 | Active (exact-matching `ouenPoints` attachment later allowed in `projection.ts`) |
 | [0014](0014-dev-ouen-editor-panel.md) | 開發模式應援點編輯器（`OuenEditorPanel`） | Active |
 | [0015](0015-pwa-offline-and-update-prompt.md) | PWA 離線快取策略與手動更新提示 | Active |
 | [0016](0016-lyric-line-edit-modal.md) | 歌詞行編輯彈窗：切分、合併、新增與刪除 | Active (supersedes 0012) |

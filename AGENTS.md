@@ -10,9 +10,9 @@
 - Setlist filtering, stats & navigation: `src/data/setlist.ts`
 - User preferences & My Setlist: `src/data/preferences.ts`
 - Dev save API, song editing session & PWA precache injection: `src/data/save.ts`, `vite.config.ts`
-- Playback, local audio fallback & seek controller: `src/time/playback.ts`, `src/time/useLocalAudioFallback.ts`
+- Playback, local audio fallback, wake lock & seek controller: `src/time/playback.ts`, `src/time/useLocalAudioFallback.ts`, `src/time/wakeLock.ts`
 - Lyrics alignment, dev workspace & line modal: `src/lyrics/alignment.ts`, `src/lyrics/useDevAlignmentWorkspace.ts`, `src/components/LyricLineModal.tsx`
-- Lyrics projection & rendering: `src/lyrics/projection.ts`, `src/components/LyricsArea.tsx`
+- Lyrics projection, smooth scroll & rendering: `src/lyrics/projection.ts`, `src/lyrics/smoothScroll.ts`, `src/components/LyricsArea.tsx`
 - Ouen editor, practice jump/loop & post-line echo sync: `src/lyrics/ouenEditor.ts`, `src/lyrics/ouenPractice.ts`, `src/components/OuenEditorPanel.tsx`, `src/components/Player.tsx`
 - Usage guide modal: `src/components/GuideModal.tsx`
 - PWA Service Worker & update prompt: `public/sw.js`, `src/components/UpdatePrompt.tsx`
