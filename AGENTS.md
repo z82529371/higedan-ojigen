@@ -6,10 +6,12 @@
 - UI & styling conventions: `CODING_STANDARDS.md`, `src/index.css`
 - Architecture decisions: `docs/adr/README.md` (status index, then the ADR files)
 - Song entry data: `public/songs.json`, `public/gestures.json`; per-song files: `public/data/<id>.json`; data completeness audit: `node scripts/audit-songs.mjs`
+- Song loading & audio probing: `src/data/load.ts`, `src/data/useAppSongs.ts`
+- Setlist filtering, stats & navigation: `src/data/setlist.ts`
 - User preferences & My Setlist: `src/data/preferences.ts`
 - Dev save API, song editing session & PWA precache injection: `src/data/save.ts`, `vite.config.ts`
-- Playback & seek controller: `src/time/playback.ts`
-- Lyrics alignment & line modal: `src/lyrics/alignment.ts`, `src/components/LyricLineModal.tsx`
+- Playback, local audio fallback & seek controller: `src/time/playback.ts`, `src/time/useLocalAudioFallback.ts`
+- Lyrics alignment, dev workspace & line modal: `src/lyrics/alignment.ts`, `src/lyrics/useDevAlignmentWorkspace.ts`, `src/components/LyricLineModal.tsx`
 - Lyrics projection & rendering: `src/lyrics/projection.ts`, `src/components/LyricsArea.tsx`
 - Ouen editor, practice jump/loop & post-line echo sync: `src/lyrics/ouenEditor.ts`, `src/lyrics/ouenPractice.ts`, `src/components/OuenEditorPanel.tsx`, `src/components/Player.tsx`
 - Usage guide modal: `src/components/GuideModal.tsx`
