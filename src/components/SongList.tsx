@@ -19,6 +19,7 @@ interface SongListProps {
   prefs?: UserPreferences;
   onToggleMySetlist?: (id: string) => void;
   onMoveSong?: (id: string, direction: "up" | "down") => void;
+  onReorderSong?: (fromId: string, toId: string) => void;
   onOpenGuide?: () => void;
   onToggleDevMode: () => void;
   onSelect: (id: string, fromMySetlist?: boolean) => void;
@@ -31,12 +32,15 @@ export function SongList({
   prefs,
   onToggleMySetlist,
   onMoveSong,
+  onReorderSong,
   onOpenGuide,
   onToggleDevMode,
   onSelect,
 }: SongListProps) {
   const [devFilter, setDevFilter] = useState<DevFilter>("all");
   const [fanFilter, setFanFilter] = useState<FanFilter>("all");
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!lastSelectedId) {
@@ -247,10 +251,39 @@ export function SongList({
             const { total, locked, pct } = getSongLockProgress(song.lyrics.length, song.lockedLines?.length ?? 0);
             const inMySetlist = mySetlistSet.has(meta.id);
 
+            const canReorder = devMode && devFilter === "all" && Boolean(onReorderSong || onMoveSong);
+
             return (
               <div
                 key={meta.id}
-                className="song-item-row"
+                draggable={canReorder && Boolean(onReorderSong)}
+                onDragStart={(e) => {
+                  if (!canReorder || !onReorderSong) return;
+                  setDraggingId(meta.id);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", meta.id);
+                }}
+                onDragOver={(e) => {
+                  if (!canReorder || !onReorderSong || !draggingId) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dragOverId !== meta.id) setDragOverId(meta.id);
+                }}
+                onDrop={(e) => {
+                  if (!canReorder || !onReorderSong) return;
+                  e.preventDefault();
+                  const fromId = draggingId || e.dataTransfer.getData("text/plain");
+                  if (fromId && fromId !== meta.id) {
+                    onReorderSong(fromId, meta.id);
+                  }
+                  setDraggingId(null);
+                  setDragOverId(null);
+                }}
+                onDragEnd={() => {
+                  setDraggingId(null);
+                  setDragOverId(null);
+                }}
+                className={`song-item-row${draggingId === meta.id ? " dragging" : ""}${dragOverId === meta.id && draggingId !== meta.id ? " drag-over" : ""}`}
                 style={
                   {
                     "--song-accent": meta.themeColor ?? "#d19f00",
@@ -323,28 +356,37 @@ export function SongList({
                     </button>
                   </div>
                 )}
-                {devMode && devFilter === "all" && onMoveSong && (
+                {devMode && devFilter === "all" && (onReorderSong || onMoveSong) && (
                   <div className="song-item-actions">
-                    <button
-                      type="button"
-                      className="song-row-action-btn"
-                      disabled={i === 0}
-                      onClick={() => onMoveSong(meta.id, "up")}
-                      aria-label={`上移 ${meta.title}`}
-                      title="上移"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className="song-row-action-btn"
-                      disabled={i === filtered.length - 1}
-                      onClick={() => onMoveSong(meta.id, "down")}
-                      aria-label={`下移 ${meta.title}`}
-                      title="下移"
-                    >
-                      ↓
-                    </button>
+                    {onReorderSong && (
+                      <span className="song-drag-handle" title="拖拉調整順序" aria-hidden="true">
+                        ⋮⋮
+                      </span>
+                    )}
+                    {onMoveSong && (
+                      <>
+                        <button
+                          type="button"
+                          className="song-row-action-btn"
+                          disabled={i === 0}
+                          onClick={() => onMoveSong(meta.id, "up")}
+                          aria-label={`上移 ${meta.title}`}
+                          title="上移"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className="song-row-action-btn"
+                          disabled={i === filtered.length - 1}
+                          onClick={() => onMoveSong(meta.id, "down")}
+                          aria-label={`下移 ${meta.title}`}
+                          title="下移"
+                        >
+                          ↓
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

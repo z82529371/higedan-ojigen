@@ -2662,7 +2662,8 @@ a {
   }
 
   .controls-buttons {
-    gap: 8px;
+    justify-content: space-between;
+    gap: 6px;
   }
 
   .controls-buttons button,
@@ -3093,6 +3094,36 @@ a {
   gap: 4px;
   padding-right: 12px;
   flex-shrink: 0;
+}
+
+.song-item-row[draggable="true"] {
+  cursor: grab;
+}
+
+.song-item-row[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.song-item-row.dragging {
+  opacity: 0.45;
+}
+
+.song-item-row.drag-over {
+  outline: 2px dashed var(--brand);
+  outline-offset: 2px;
+}
+
+.song-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  user-select: none;
+  cursor: grab;
 }
 
 .song-row-action-btn {

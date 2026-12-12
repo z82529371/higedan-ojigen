@@ -125,10 +125,11 @@ describe("SongList", () => {
     expect(screen.getByRole("button", { name: "全部" })).toBeTruthy();
   });
 
-  it("renders up/down reorder buttons in dev mode and invokes onMoveSong", () => {
+  it("renders up/down and drag-and-drop reorder controls in dev mode", () => {
     vi.stubEnv("DEV", true);
     window.scrollTo = vi.fn();
     const onMoveSong = vi.fn();
+    const onReorderSong = vi.fn();
 
     const twoSongs: LoadedSong[] = [
       sampleSongs[0],
@@ -151,6 +152,7 @@ describe("SongList", () => {
         devMode={true}
         onToggleDevMode={vi.fn()}
         onMoveSong={onMoveSong}
+        onReorderSong={onReorderSong}
         onSelect={vi.fn()}
       />,
     );
@@ -167,5 +169,13 @@ describe("SongList", () => {
     fireEvent.click(secondUp);
     expect(onMoveSong).toHaveBeenNthCalledWith(1, "pretender", "down");
     expect(onMoveSong).toHaveBeenNthCalledWith(2, "tattoo", "up");
+
+    const firstRow = screen.getByText("Pretender").closest(".song-item-row")!;
+    const secondRow = screen.getByText("TATTOO").closest(".song-item-row")!;
+    const dataTransfer = { effectAllowed: "", dropEffect: "", setData: vi.fn(), getData: vi.fn(() => "pretender") };
+    fireEvent.dragStart(firstRow, { dataTransfer });
+    fireEvent.dragOver(secondRow, { dataTransfer });
+    fireEvent.drop(secondRow, { dataTransfer });
+    expect(onReorderSong).toHaveBeenCalledWith("pretender", "tattoo");
   });
 });

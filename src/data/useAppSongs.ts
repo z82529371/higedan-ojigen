@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LyricLine, ResolvedOuenPoint } from "../types";
 import { loadAppData, probeAllAudio, type AppData } from "./load";
+import { saveSongsOrder } from "./save";
 
 /**
  * Loads the setlist and song payloads, probes audio availability in batches,
@@ -82,5 +83,49 @@ export function useAppSongs(prioritySongId: string | null) {
     [],
   );
 
-  return { data, error, updateSong };
+  const applySongOrder = useCallback(
+    (
+      prev: AppData | null,
+      fromIdx: number,
+      toIdx: number,
+    ): AppData | null => {
+      if (!prev || fromIdx < 0 || toIdx < 0 || fromIdx >= prev.songs.length || toIdx >= prev.songs.length || fromIdx === toIdx) {
+        return prev;
+      }
+      const nextSongs = [...prev.songs];
+      const [moved] = nextSongs.splice(fromIdx, 1);
+      nextSongs.splice(toIdx, 0, moved);
+      void saveSongsOrder(nextSongs.map((s) => s.meta.id)).catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : String(err));
+      });
+      return { ...prev, songs: nextSongs };
+    },
+    [],
+  );
+
+  const moveSong = useCallback(
+    (songId: string, direction: "up" | "down") => {
+      setData((prev) => {
+        if (!prev) return prev;
+        const idx = prev.songs.findIndex((entry) => entry.meta.id === songId);
+        const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+        return applySongOrder(prev, idx, targetIdx);
+      });
+    },
+    [applySongOrder],
+  );
+
+  const reorderSong = useCallback(
+    (fromId: string, toId: string) => {
+      setData((prev) => {
+        if (!prev) return prev;
+        const fromIdx = prev.songs.findIndex((entry) => entry.meta.id === fromId);
+        const toIdx = prev.songs.findIndex((entry) => entry.meta.id === toId);
+        return applySongOrder(prev, fromIdx, toIdx);
+      });
+    },
+    [applySongOrder],
+  );
+
+  return { data, error, updateSong, moveSong, reorderSong };
 }

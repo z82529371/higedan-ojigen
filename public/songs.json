@@ -21,6 +21,90 @@
       "themeInk": "#ffffff"
     },
     {
+      "id": "50-percent",
+      "title": "50%",
+      "data": "data/50-percent.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02a3cb42f846dfc7f72df9502b",
+      "youtubeId": "Vv2n31gL85I",
+      "spotifyTrackId": "4ghCcQcictNxObRdRmmk6S",
+      "themeColor": "#0d449d",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "tattoo",
+      "title": "TATTOO",
+      "data": "data/tattoo.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02573e0c727d176b2ac61a0500",
+      "youtubeId": "oLrp9uTa9gw",
+      "spotifyTrackId": "36jIu8oPR1Z4cguMuHxUXA",
+      "themeColor": "#166f78",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "mixed-nuts",
+      "title": "ミックスナッツ",
+      "alias": "Mixed Nuts",
+      "data": "data/mixed-nuts.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02b0d70fdad2d5ff57e583524b",
+      "youtubeId": "CbH2F0kXgTY",
+      "spotifyTrackId": "26IQTRjhmihzS85jqCMDMI",
+      "themeColor": "#a35d11",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "stardust",
+      "title": "スターダスト",
+      "alias": "Stardust",
+      "data": "data/stardust.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e025440ee8f2e4b92bc90736a56",
+      "youtubeId": "8_fvXRL9VEY",
+      "spotifyTrackId": "60Lst9oTXDsAPXvHKUrxpk",
+      "themeColor": "#a5614c",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "chessboard",
+      "title": "Chessboard",
+      "data": "data/chessboard.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02f2cf2d6174e1a540e7b3af7c",
+      "youtubeId": "qo55wGLXcOQ",
+      "spotifyTrackId": "4iXhDPO4JBOkARTdtAmdAH",
+      "themeColor": "#88b549",
+      "themeInk": "#000000"
+    },
+    {
+      "id": "soulsoup",
+      "title": "SOULSOUP",
+      "data": "data/soulsoup.json",
+      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0211124134a8c9ccaa14a56673",
+      "youtubeId": "-H_k7iwrWVY",
+      "spotifyTrackId": "7r23DlIJauiYbGYojLgarV",
+      "themeColor": "#ce2d84",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "no-doubt",
+      "title": "ノーダウト",
+      "alias": "No Doubt",
+      "data": "data/no-doubt.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02d48defab6cc1de5f4564782c",
+      "youtubeId": "EHw005ZqCXk",
+      "spotifyTrackId": "2i4pY0jBULpLToPEzoelh9",
+      "themeColor": "#8b334e",
+      "themeInk": "#ffffff"
+    },
+    {
+      "id": "brothers",
+      "title": "ブラザーズ",
+      "alias": "Brothers",
+      "data": "data/brothers.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02665e1a694531659de404e742",
+      "youtubeId": "1fO0mY5vLA8",
+      "spotifyTrackId": "7D0OcHkNiBPjwzYM9aWli4",
+      "themeColor": "#ff7a00",
+      "themeInk": "#000000"
+    },
+    {
       "id": "pretender",
       "title": "Pretender",
       "data": "data/pretender.json",
@@ -41,56 +125,13 @@
       "themeInk": "#ffffff"
     },
     {
-      "id": "yesterday",
-      "title": "イエスタデイ",
-      "alias": "Yesterday",
-      "data": "data/yesterday.json",
-      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02fc273337d7aafc7e907c383d",
-      "youtubeId": "DuMqFknYHBs",
-      "spotifyTrackId": "43MGiVpukiSOnm7RdltAtZ",
-      "themeColor": "#457671",
-      "themeInk": "#ffffff"
-    },
-    {
-      "id": "mixed-nuts",
-      "title": "ミックスナッツ",
-      "alias": "Mixed Nuts",
-      "data": "data/mixed-nuts.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02b0d70fdad2d5ff57e583524b",
-      "youtubeId": "CbH2F0kXgTY",
-      "spotifyTrackId": "26IQTRjhmihzS85jqCMDMI",
-      "themeColor": "#a35d11",
-      "themeInk": "#ffffff"
-    },
-    {
-      "id": "tattoo",
-      "title": "TATTOO",
-      "data": "data/tattoo.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02573e0c727d176b2ac61a0500",
-      "youtubeId": "oLrp9uTa9gw",
-      "spotifyTrackId": "36jIu8oPR1Z4cguMuHxUXA",
-      "themeColor": "#166f78",
-      "themeInk": "#ffffff"
-    },
-    {
-      "id": "soulsoup",
-      "title": "SOULSOUP",
-      "data": "data/soulsoup.json",
-      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0211124134a8c9ccaa14a56673",
-      "youtubeId": "-H_k7iwrWVY",
-      "spotifyTrackId": "7r23DlIJauiYbGYojLgarV",
-      "themeColor": "#ce2d84",
-      "themeInk": "#ffffff"
-    },
-    {
-      "id": "stardust",
-      "title": "スターダスト",
-      "alias": "Stardust",
-      "data": "data/stardust.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e025440ee8f2e4b92bc90736a56",
-      "youtubeId": "8_fvXRL9VEY",
-      "spotifyTrackId": "60Lst9oTXDsAPXvHKUrxpk",
-      "themeColor": "#a5614c",
+      "id": "rashisa",
+      "title": "らしさ",
+      "data": "data/rashisa.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02341a46a97106758d73a738e0",
+      "youtubeId": "keOnleW2eak",
+      "spotifyTrackId": "1AtGObI2IJtDzQRvPBAPYP",
+      "themeColor": "#50759c",
       "themeInk": "#ffffff"
     },
     {
@@ -104,34 +145,15 @@
       "themeInk": "#ffffff"
     },
     {
-      "id": "50-percent",
-      "title": "50%",
-      "data": "data/50-percent.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02a3cb42f846dfc7f72df9502b",
-      "youtubeId": "Vv2n31gL85I",
-      "spotifyTrackId": "4ghCcQcictNxObRdRmmk6S",
-      "themeColor": "#0d449d",
+      "id": "yesterday",
+      "title": "イエスタデイ",
+      "alias": "Yesterday",
+      "data": "data/yesterday.json",
+      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02fc273337d7aafc7e907c383d",
+      "youtubeId": "DuMqFknYHBs",
+      "spotifyTrackId": "43MGiVpukiSOnm7RdltAtZ",
+      "themeColor": "#457671",
       "themeInk": "#ffffff"
-    },
-    {
-      "id": "rashisa",
-      "title": "らしさ",
-      "data": "data/rashisa.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02341a46a97106758d73a738e0",
-      "youtubeId": "keOnleW2eak",
-      "spotifyTrackId": "1AtGObI2IJtDzQRvPBAPYP",
-      "themeColor": "#50759c",
-      "themeInk": "#ffffff"
-    },
-    {
-      "id": "chessboard",
-      "title": "Chessboard",
-      "data": "data/chessboard.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02f2cf2d6174e1a540e7b3af7c",
-      "youtubeId": "qo55wGLXcOQ",
-      "spotifyTrackId": "4iXhDPO4JBOkARTdtAmdAH",
-      "themeColor": "#88b549",
-      "themeInk": "#000000"
     },
     {
       "id": "115-man-kilo",
@@ -142,17 +164,6 @@
       "spotifyTrackId": "4mdOqt3AiUJbBXL02aa5iw",
       "themeColor": "#0f96b5",
       "themeInk": "#000000"
-    },
-    {
-      "id": "no-doubt",
-      "title": "ノーダウト",
-      "alias": "No Doubt",
-      "data": "data/no-doubt.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02d48defab6cc1de5f4564782c",
-      "youtubeId": "EHw005ZqCXk",
-      "spotifyTrackId": "2i4pY0jBULpLToPEzoelh9",
-      "themeColor": "#8b334e",
-      "themeInk": "#ffffff"
     },
     {
       "id": "sweet-tweet",
@@ -184,24 +195,21 @@
       "themeInk": "#000000"
     },
     {
-      "id": "brothers",
-      "title": "ブラザーズ",
-      "alias": "Brothers",
-      "data": "data/brothers.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02665e1a694531659de404e742",
-      "youtubeId": "1fO0mY5vLA8",
-      "spotifyTrackId": "7D0OcHkNiBPjwzYM9aWli4",
-      "themeColor": "#ff7a00",
-      "themeInk": "#000000"
+      "id": "anarchy-rejoice",
+      "title": "Anarchy (Rejoice ver.)",
+      "data": "data/anarchy-rejoice.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02f780c0095cdf7f718c71af8e",
+      "spotifyTrackId": "0XnFySareTTQ21xc8W2jDV",
+      "themeColor": "#0f3118",
+      "themeInk": "#ffffff"
     },
     {
-      "id": "whats-going-on",
-      "title": "What's Going On?",
-      "data": "data/whats-going-on.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e024917c3a1279a47b94e280726",
-      "youtubeId": "PB8dUVLPnuo",
-      "spotifyTrackId": "1kNn89l983g8p9UZa3NaIR",
-      "themeColor": "#4b780d",
+      "id": "urami-tsurami-kiwami",
+      "title": "うらみつらみきわみ",
+      "data": "data/urami-tsurami-kiwami.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02f780c0095cdf7f718c71af8e",
+      "spotifyTrackId": "4J2k2MbIIWp4FlJfdqt7xG",
+      "themeColor": "#0f3118",
       "themeInk": "#ffffff"
     },
     {
@@ -215,14 +223,14 @@
       "themeInk": "#ffffff"
     },
     {
-      "id": "rolling",
-      "title": "Rolling",
-      "data": "data/rolling.json",
-      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02671029020a0ce4210b24e666",
-      "youtubeId": "R9s5IepTYFI",
-      "spotifyTrackId": "1AsLOHNlBlBVPrROZdfxu1",
-      "themeColor": "#0091d2",
-      "themeInk": "#000000"
+      "id": "whats-going-on",
+      "title": "What's Going On?",
+      "data": "data/whats-going-on.json",
+      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e024917c3a1279a47b94e280726",
+      "youtubeId": "PB8dUVLPnuo",
+      "spotifyTrackId": "1kNn89l983g8p9UZa3NaIR",
+      "themeColor": "#4b780d",
+      "themeInk": "#ffffff"
     },
     {
       "id": "55",
@@ -235,6 +243,16 @@
       "themeInk": "#000000"
     },
     {
+      "id": "rolling",
+      "title": "Rolling",
+      "data": "data/rolling.json",
+      "coverUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02671029020a0ce4210b24e666",
+      "youtubeId": "R9s5IepTYFI",
+      "spotifyTrackId": "1AsLOHNlBlBVPrROZdfxu1",
+      "themeColor": "#0091d2",
+      "themeInk": "#000000"
+    },
+    {
       "id": "parade",
       "title": "parade",
       "data": "data/parade.json",
@@ -242,24 +260,6 @@
       "youtubeId": "LyHqJwvZtGQ",
       "spotifyTrackId": "7lKHXZc5AqI1COfzV788cF",
       "themeColor": "#0e7f8c",
-      "themeInk": "#ffffff"
-    },
-    {
-      "id": "urami-tsurami-kiwami",
-      "title": "うらみつらみきわみ",
-      "data": "data/urami-tsurami-kiwami.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02f780c0095cdf7f718c71af8e",
-      "spotifyTrackId": "4J2k2MbIIWp4FlJfdqt7xG",
-      "themeColor": "#0f3118",
-      "themeInk": "#ffffff"
-    },
-    {
-      "id": "anarchy-rejoice",
-      "title": "Anarchy (Rejoice ver.)",
-      "data": "data/anarchy-rejoice.json",
-      "coverUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02f780c0095cdf7f718c71af8e",
-      "spotifyTrackId": "0XnFySareTTQ21xc8W2jDV",
-      "themeColor": "#0f3118",
       "themeInk": "#ffffff"
     }
   ]

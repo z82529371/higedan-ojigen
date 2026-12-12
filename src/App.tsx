@@ -16,7 +16,7 @@ import { canHandleGlobalShortcut } from "./time/playback";
 
 export default function App() {
   const { selectedId, devMode, navigateSong, toggleDevMode } = useRouteState();
-  const { data, error, updateSong: handleSongUpdated, moveSong: handleMoveSong } = useAppSongs(selectedId);
+  const { data, error, updateSong: handleSongUpdated, moveSong: handleMoveSong, reorderSong: handleReorderSong } = useAppSongs(selectedId);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -165,6 +165,7 @@ export default function App() {
         prefs={prefs}
         onToggleMySetlist={handleToggleMySetlist}
         onMoveSong={devMode ? handleMoveSong : undefined}
+        onReorderSong={devMode ? handleReorderSong : undefined}
         onOpenGuide={() => setGuideOpen(true)}
         onToggleDevMode={toggleDevMode}
         onSelect={(id, fromMySetlist) => {
