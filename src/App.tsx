@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { resolveSetlistNavigation } from "./data/setlist";
 import { useAppSongs } from "./data/useAppSongs";
 import {
   loadPreferences,
@@ -15,7 +16,7 @@ import { canHandleGlobalShortcut } from "./time/playback";
 
 export default function App() {
   const { selectedId, devMode, navigateSong, toggleDevMode } = useRouteState();
-  const { data, error, updateSong: handleSongUpdated } = useAppSongs(selectedId);
+  const { data, error, updateSong: handleSongUpdated, moveSong: handleMoveSong } = useAppSongs(selectedId);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -120,13 +121,12 @@ export default function App() {
 
   const selected = data.songs.find((s) => s.meta.id === selectedId);
   if (selected) {
-    const mySetlistSongs =
-      playFromMySetlist && prefs.mySetlistIds.length > 0
-        ? data.songs.filter((s) => prefs.mySetlistIds.includes(s.meta.id))
-        : [];
-    const navSongs =
-      mySetlistSongs.some((s) => s.meta.id === selectedId) ? mySetlistSongs : data.songs;
-    const index = navSongs.findIndex((s) => s.meta.id === selectedId);
+    const { navSongs, index, entries } = resolveSetlistNavigation(
+      data.songs,
+      selectedId!,
+      prefs.mySetlistIds,
+      playFromMySetlist,
+    );
     return (
       <>
         <Player
@@ -137,16 +137,7 @@ export default function App() {
           devMode={devMode}
           onToggleDevMode={toggleDevMode}
           audioMissing={selected.audioMissing}
-          songList={navSongs.map(({ meta, song: entrySong, audioMissing: missing }) => ({
-            id: meta.id,
-            title: meta.title,
-            alias: meta.alias,
-            coverUrl: meta.coverUrl,
-            themeColor: meta.themeColor,
-            themeInk: meta.themeInk,
-            audioMissing: missing,
-            hasOuen: entrySong.ouenPoints.length > 0,
-          }))}
+          songList={entries}
           inMySetlist={prefs.mySetlistIds.includes(selected.meta.id)}
           onToggleMySetlist={() => handleToggleMySetlist(selected.meta.id)}
           onOpenGuide={() => setGuideOpen(true)}
@@ -173,6 +164,7 @@ export default function App() {
         lastSelectedId={lastSongId}
         prefs={prefs}
         onToggleMySetlist={handleToggleMySetlist}
+        onMoveSong={devMode ? handleMoveSong : undefined}
         onOpenGuide={() => setGuideOpen(true)}
         onToggleDevMode={toggleDevMode}
         onSelect={(id, fromMySetlist) => {

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const STRUCTURAL_CLASSES = new Set(["song-search-wrap", "setlist-ledger-count"]);
+const STRUCTURAL_CLASSES = new Set(["setlist-ledger-count"]);
 
 describe("TSX className definitions", () => {
   it("ensures static className tokens in src/components/*.tsx exist in src/index.css", () => {

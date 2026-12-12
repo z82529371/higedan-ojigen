@@ -1,8 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { DisclaimerFooter } from "./DisclaimerFooter";
 import type { LoadedSong } from "../data/load";
 import type { UserPreferences } from "../data/preferences";
-import { canHandleGlobalShortcut } from "../time/playback";
+import {
+  computeDevStats,
+  computeOuenStats,
+  filterSongs,
+  getSongLockProgress,
+  pickRandomSong,
+  type DevFilter,
+  type FanFilter,
+} from "../data/setlist";
 
 interface SongListProps {
   songs: LoadedSong[];
@@ -10,13 +18,11 @@ interface SongListProps {
   lastSelectedId?: string | null;
   prefs?: UserPreferences;
   onToggleMySetlist?: (id: string) => void;
+  onMoveSong?: (id: string, direction: "up" | "down") => void;
   onOpenGuide?: () => void;
   onToggleDevMode: () => void;
   onSelect: (id: string, fromMySetlist?: boolean) => void;
 }
-
-type DevFilter = "all" | "wip" | "done";
-type FanFilter = "all" | "ouen" | "my";
 
 export function SongList({
   songs,
@@ -24,14 +30,13 @@ export function SongList({
   lastSelectedId,
   prefs,
   onToggleMySetlist,
+  onMoveSong,
   onOpenGuide,
   onToggleDevMode,
   onSelect,
 }: SongListProps) {
-  const [query, setQuery] = useState("");
   const [devFilter, setDevFilter] = useState<DevFilter>("all");
   const [fanFilter, setFanFilter] = useState<FanFilter>("all");
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!lastSelectedId) {
@@ -49,81 +54,24 @@ export function SongList({
     }
   }, [lastSelectedId]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "/" && canHandleGlobalShortcut(e)) {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      } else if (e.key === "Escape" && document.activeElement === searchInputRef.current) {
-        setQuery("");
-        searchInputRef.current?.blur();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  const ouenStats = useMemo(() => {
-    let withOuen = 0;
-    const playable: LoadedSong[] = [];
-    for (const item of songs) {
-      if (item.song.ouenPoints.length > 0) withOuen++;
-      if (!item.audioMissing) playable.push(item);
-    }
-    return { withOuen, playable };
-  }, [songs]);
+  const ouenStats = useMemo(() => computeOuenStats(songs), [songs]);
 
   const handleRandomPick = () => {
-    const pool = ouenStats.playable.length > 0 ? ouenStats.playable : songs;
-    if (pool.length === 0) return;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    onSelect(pick.meta.id);
+    const pick = pickRandomSong(songs);
+    if (pick) onSelect(pick.meta.id);
   };
 
-  const devStats = useMemo(() => {
-    if (!devMode) return null;
-    let emptyCount = 0;
-    let doneCount = 0;
-    let wipCount = 0;
-    for (const { song } of songs) {
-      const total = song.lyrics.length;
-      const locked = song.lockedLines?.length ?? 0;
-      if (total === 0) emptyCount++;
-      else if (locked >= total) doneCount++;
-      else wipCount++;
-    }
-    return { emptyCount, doneCount, wipCount };
-  }, [devMode, songs]);
+  const devStats = useMemo(() => (devMode ? computeDevStats(songs) : null), [devMode, songs]);
 
   const mySetlistIds = useMemo(() => prefs?.mySetlistIds ?? [], [prefs?.mySetlistIds]);
   const mySetlistSet = useMemo(() => new Set(mySetlistIds), [mySetlistIds]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return songs.filter(({ meta, song }) => {
-      if (q) {
-        const matchTitle = meta.title.toLowerCase().includes(q);
-        const matchAlias = meta.alias?.toLowerCase().includes(q) ?? false;
-        if (!matchTitle && !matchAlias) return false;
-      }
-      if (!devMode) {
-        if (fanFilter === "ouen" && song.ouenPoints.length === 0) return false;
-        if (fanFilter === "my" && !mySetlistSet.has(meta.id)) return false;
-      }
-      if (devMode && devFilter !== "all") {
-        const total = song.lyrics.length;
-        const locked = song.lockedLines?.length ?? 0;
-        const isDone = total > 0 && locked >= total;
-        if (devFilter === "done" && !isDone) return false;
-        if (devFilter === "wip" && isDone) return false;
-      }
-      return true;
-    });
-  }, [songs, query, devMode, devFilter, fanFilter, mySetlistSet]);
+  const filtered = useMemo(
+    () => filterSongs(songs, { devMode, devFilter, fanFilter, mySetlistIds }),
+    [songs, devMode, devFilter, fanFilter, mySetlistIds],
+  );
 
-  const isFiltering =
-    query.trim().length > 0 ||
-    (devMode ? devFilter !== "all" : fanFilter !== "all");
+  const isFiltering = devMode ? devFilter !== "all" : fanFilter !== "all";
 
   return (
     <div className="setlist-page">
@@ -213,16 +161,6 @@ export function SongList({
           </div>
           <h1>Official髭男dism 完整歌單</h1>
           <p className="setlist-subtitle">歌詞節奏同步 × 合唱・拍手・手勢應援練習本</p>
-          <div className="song-search-wrap">
-            <input
-              ref={searchInputRef}
-              type="search"
-              className="song-search"
-              placeholder="搜尋曲名或英文別名..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
           <div className="setlist-ledger">
             <span className="setlist-ledger-count">
               {isFiltering
@@ -240,13 +178,15 @@ export function SongList({
                   >
                     全部
                   </button>
-                  <button
-                    type="button"
-                    className={`dev-filter-pill${fanFilter === "ouen" ? " active" : ""}`}
-                    onClick={() => setFanFilter("ouen")}
-                  >
-                    有應援
-                  </button>
+                  {ouenStats.withOuen < songs.length && (
+                    <button
+                      type="button"
+                      className={`dev-filter-pill${fanFilter === "ouen" ? " active" : ""}`}
+                      onClick={() => setFanFilter("ouen")}
+                    >
+                      有應援
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={`dev-filter-pill${fanFilter === "my" ? " active" : ""}`}
@@ -283,7 +223,6 @@ export function SongList({
                   type="button"
                   className="ledger-clear-btn"
                   onClick={() => {
-                    setQuery("");
                     setDevFilter("all");
                     setFanFilter("all");
                   }}
@@ -305,9 +244,7 @@ export function SongList({
       ) : (
         <div className="song-list">
           {filtered.map(({ meta, song, audioMissing }, i) => {
-            const total = song.lyrics.length;
-            const locked = song.lockedLines?.length ?? 0;
-            const pct = total > 0 ? Math.round((locked / total) * 100) : 0;
+            const { total, locked, pct } = getSongLockProgress(song.lyrics.length, song.lockedLines?.length ?? 0);
             const inMySetlist = mySetlistSet.has(meta.id);
 
             return (
@@ -383,6 +320,30 @@ export function SongList({
                       title={inMySetlist ? "已加入我的歌單（點擊移除）" : "加入我的歌單"}
                     >
                       {inMySetlist ? "★" : "☆"}
+                    </button>
+                  </div>
+                )}
+                {devMode && devFilter === "all" && onMoveSong && (
+                  <div className="song-item-actions">
+                    <button
+                      type="button"
+                      className="song-row-action-btn"
+                      disabled={i === 0}
+                      onClick={() => onMoveSong(meta.id, "up")}
+                      aria-label={`上移 ${meta.title}`}
+                      title="上移"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="song-row-action-btn"
+                      disabled={i === filtered.length - 1}
+                      onClick={() => onMoveSong(meta.id, "down")}
+                      aria-label={`下移 ${meta.title}`}
+                      title="下移"
+                    >
+                      ↓
                     </button>
                   </div>
                 )}

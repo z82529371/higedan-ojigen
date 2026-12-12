@@ -97,4 +97,75 @@ describe("SongList", () => {
     expect(screen.queryByText("Pretender")).toBeNull();
     expect(screen.getByText("TATTOO")).toBeTruthy();
   });
+
+  it("hides the ouen-only filter pill when every song has ouen points", () => {
+    vi.stubEnv("DEV", false);
+    window.scrollTo = vi.fn();
+
+    const allWithOuen: LoadedSong[] = [
+      {
+        ...sampleSongs[0],
+        song: {
+          ...sampleSongs[0].song,
+          ouenPoints: [{ start: 1, end: 3, actions: [{ type: "clap", pattern: "xx" }] }],
+        },
+      },
+    ];
+
+    render(
+      <SongList
+        songs={allWithOuen}
+        devMode={false}
+        onToggleDevMode={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "有應援" })).toBeNull();
+    expect(screen.getByRole("button", { name: "全部" })).toBeTruthy();
+  });
+
+  it("renders up/down reorder buttons in dev mode and invokes onMoveSong", () => {
+    vi.stubEnv("DEV", true);
+    window.scrollTo = vi.fn();
+    const onMoveSong = vi.fn();
+
+    const twoSongs: LoadedSong[] = [
+      sampleSongs[0],
+      {
+        meta: { id: "tattoo", title: "TATTOO", data: "/data/tattoo.json" },
+        song: {
+          id: "tattoo",
+          title: "TATTOO",
+          audio: "/audio/tattoo.mp3",
+          lyrics: [{ start: 0, end: 5, text: "TATTOO" }],
+          ouenPoints: [],
+        },
+        audioMissing: false,
+      },
+    ];
+
+    render(
+      <SongList
+        songs={twoSongs}
+        devMode={true}
+        onToggleDevMode={vi.fn()}
+        onMoveSong={onMoveSong}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    const firstUp = screen.getByRole("button", { name: "上移 Pretender" });
+    const firstDown = screen.getByRole("button", { name: "下移 Pretender" });
+    const secondUp = screen.getByRole("button", { name: "上移 TATTOO" });
+    const secondDown = screen.getByRole("button", { name: "下移 TATTOO" });
+
+    expect((firstUp as HTMLButtonElement).disabled).toBe(true);
+    expect((secondDown as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(firstDown);
+    fireEvent.click(secondUp);
+    expect(onMoveSong).toHaveBeenNthCalledWith(1, "pretender", "down");
+    expect(onMoveSong).toHaveBeenNthCalledWith(2, "tattoo", "up");
+  });
 });

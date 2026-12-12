@@ -52,8 +52,10 @@ describe("App alignment mode shortcut", () => {
     expect(screen.getByRole("button", { name: "對齊模式：開" }).getAttribute("aria-pressed")).toBe("true");
     expect(window.location.hash).toBe("#/?dev=1");
 
-    const searchInput = screen.getByPlaceholderText(/搜尋曲名/);
-    fireEvent.keyDown(searchInput, { key: "d" });
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    fireEvent.keyDown(input, { key: "d" });
+    input.remove();
     expect(screen.getByRole("button", { name: "對齊模式：開" }).getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.keyDown(window, { key: "D" });
