@@ -109,3 +109,22 @@ export function resolveSetlistNavigation(
   }));
   return { navSongs, index, entries };
 }
+
+/**
+ * Finds the next playable song (with bundled audio) after `currentId` in `songs`,
+ * wrapping around to the start of the list. Returns `null` if no playable song exists.
+ */
+export function findNextPlayableSongId(
+  songs: readonly LoadedSong[],
+  currentId: string,
+): string | null {
+  const index = songs.findIndex((s) => s.meta.id === currentId);
+  if (index < 0 || songs.length === 0) return null;
+  for (let offset = 1; offset <= songs.length; offset++) {
+    const candidate = songs[(index + offset) % songs.length];
+    if (!candidate.audioMissing) {
+      return candidate.meta.id;
+    }
+  }
+  return null;
+}

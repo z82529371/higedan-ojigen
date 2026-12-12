@@ -4,6 +4,7 @@ import {
   computeDevStats,
   computeOuenStats,
   filterSongs,
+  findNextPlayableSongId,
   getSongLockProgress,
   pickRandomSong,
   resolveSetlistNavigation,
@@ -93,5 +94,16 @@ describe("setlist", () => {
     const navFallback = resolveSetlistNavigation(songs, "c", ["a", "b"], true);
     expect(navFallback.navSongs.map((s) => s.meta.id)).toEqual(["a", "b", "c"]);
     expect(navFallback.index).toBe(2);
+  });
+
+  it("finds next playable song while skipping missing audio and wrapping around", () => {
+    const songs = [
+      makeSong("a", { audioMissing: false }),
+      makeSong("b", { audioMissing: true }),
+      makeSong("c", { audioMissing: false }),
+    ];
+    expect(findNextPlayableSongId(songs, "a")).toBe("c");
+    expect(findNextPlayableSongId(songs, "c")).toBe("a");
+    expect(findNextPlayableSongId([makeSong("x", { audioMissing: true })], "x")).toBeNull();
   });
 });

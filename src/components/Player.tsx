@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { SetlistEntry, Song, SongMeta } from "../types";
+import type { RepeatMode } from "../data/preferences";
 import type { OnSongUpdated } from "../data/save";
 import { getSongLockProgress } from "../data/setlist";
 import { useOuenPracticeLoop } from "../lyrics/ouenPractice";
@@ -23,9 +24,13 @@ interface PlayerProps {
   songList: SetlistEntry[];
   inMySetlist?: boolean;
   onToggleMySetlist?: () => void;
+  repeatMode?: RepeatMode;
+  onCycleRepeatMode?: () => void;
+  autoPlay?: boolean;
+  onAutoNext?: () => void;
   onOpenGuide?: () => void;
-  onPrev?: () => void;
-  onNext?: () => void;
+  onPrev?: (preservePlaying?: boolean) => void;
+  onNext?: (preservePlaying?: boolean) => void;
   onSongUpdated?: OnSongUpdated;
   onSelectSong: (id: string) => void;
   onBack: () => void;
@@ -76,6 +81,10 @@ export function Player({
   songList,
   inMySetlist = false,
   onToggleMySetlist,
+  repeatMode = "list-loop",
+  onCycleRepeatMode,
+  autoPlay = false,
+  onAutoNext,
   onOpenGuide,
   onPrev,
   onNext,
@@ -84,6 +93,7 @@ export function Player({
   onBack,
 }: PlayerProps) {
   const audio = useLocalAudioFallback(audioMissing);
+  const onEndedHandlerRef = useRef<(() => void) | null>(null);
 
   const {
     isPlaying,
@@ -96,7 +106,10 @@ export function Player({
     seekBy,
     replay,
     getExactTime,
-  } = useAudioPlayer(audio.localAudio?.url ?? song.audio);
+  } = useAudioPlayer(audio.localAudio?.url ?? song.audio, {
+    autoPlay,
+    onEnded: () => onEndedHandlerRef.current?.(),
+  });
 
   useWakeLock(isPlaying);
 
@@ -138,6 +151,21 @@ export function Player({
     nextOuen: handleNextOuen,
     toggleLoopOuen: handleToggleLoopOuen,
   } = useOuenPracticeLoop(workspace.ouenPoints, currentTime, isPlaying, seekTo, triggerFollow);
+
+  onEndedHandlerRef.current = () => {
+    if (devMode || isLoopingOuen) return;
+    if (repeatMode === "song-loop") {
+      triggerFollow();
+      replay();
+    } else if (repeatMode === "list-loop") {
+      if (onAutoNext) {
+        onAutoNext();
+      } else {
+        triggerFollow();
+        replay();
+      }
+    }
+  };
 
   const pageStyle = useMemo(
     () =>
@@ -446,8 +474,8 @@ export function Player({
         ouenCount={ouenCount}
         activeOuenNumber={activeOuenNumber}
         isLoopingOuen={isLoopingOuen}
-        onPrev={onPrev}
-        onNext={onNext}
+        onPrev={onPrev ? () => onPrev(isPlaying) : undefined}
+        onNext={onNext ? () => onNext(isPlaying) : undefined}
         onPrevOuen={() => {
           triggerFollow();
           handlePrevOuen();
@@ -468,6 +496,8 @@ export function Player({
           replay();
         }}
         onSpeedChange={setSpeed}
+        repeatMode={repeatMode}
+        onCycleRepeatMode={onCycleRepeatMode}
       />
 
       <SetlistDrawer

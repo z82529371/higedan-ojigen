@@ -2622,6 +2622,15 @@ a {
   padding: 0;
 }
 
+.controls-buttons .controls-icon-btn.active {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+.controls-buttons .controls-icon-btn.active:hover {
+  filter: brightness(0.92);
+}
+
 .controls-buttons .controls-play:hover {
   filter: brightness(0.92);
 }

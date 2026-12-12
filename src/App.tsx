@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { resolveSetlistNavigation } from "./data/setlist";
+import { resolveSetlistNavigation, findNextPlayableSongId } from "./data/setlist";
 import { useAppSongs } from "./data/useAppSongs";
 import {
+  cycleRepeatMode,
   loadPreferences,
   savePreferences,
   toggleMySetlistId,
@@ -34,6 +35,7 @@ export default function App() {
   const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
   const [guideOpen, setGuideOpen] = useState(() => !loadPreferences().hasSeenGuide);
   const [playFromMySetlist, setPlayFromMySetlist] = useState(false);
+  const [autoPlayNext, setAutoPlayNext] = useState(false);
 
   const updatePrefs = useCallback((updater: (prev: UserPreferences) => UserPreferences) => {
     setPrefs((prev) => {
@@ -50,6 +52,11 @@ export default function App() {
 
   const handleToggleMySetlist = useCallback(
     (songId: string) => updatePrefs((prev) => toggleMySetlistId(prev, songId)),
+    [updatePrefs],
+  );
+
+  const handleCycleRepeatMode = useCallback(
+    () => updatePrefs((prev) => ({ ...prev, repeatMode: cycleRepeatMode(prev.repeatMode) })),
     [updatePrefs],
   );
 
@@ -127,6 +134,7 @@ export default function App() {
       prefs.mySetlistIds,
       playFromMySetlist,
     );
+    const nextPlayableId = findNextPlayableSongId(navSongs, selected.meta.id);
     return (
       <>
         <Player
@@ -140,12 +148,41 @@ export default function App() {
           songList={entries}
           inMySetlist={prefs.mySetlistIds.includes(selected.meta.id)}
           onToggleMySetlist={() => handleToggleMySetlist(selected.meta.id)}
+          repeatMode={prefs.repeatMode}
+          onCycleRepeatMode={handleCycleRepeatMode}
+          autoPlay={autoPlayNext}
+          onAutoNext={
+            nextPlayableId && nextPlayableId !== selected.meta.id
+              ? () => {
+                  setAutoPlayNext(true);
+                  navigateSong(nextPlayableId);
+                }
+              : undefined
+          }
           onOpenGuide={() => setGuideOpen(true)}
-          onPrev={index > 0 ? () => navigateSong(navSongs[index - 1].meta.id) : undefined}
-          onNext={index < navSongs.length - 1 ? () => navigateSong(navSongs[index + 1].meta.id) : undefined}
+          onPrev={
+            index > 0
+              ? (preservePlaying) => {
+                  setAutoPlayNext(Boolean(preservePlaying));
+                  navigateSong(navSongs[index - 1].meta.id);
+                }
+              : undefined
+          }
+          onNext={
+            index < navSongs.length - 1
+              ? (preservePlaying) => {
+                  setAutoPlayNext(Boolean(preservePlaying));
+                  navigateSong(navSongs[index + 1].meta.id);
+                }
+              : undefined
+          }
           onSongUpdated={handleSongUpdated}
-          onSelectSong={(id) => navigateSong(id)}
+          onSelectSong={(id) => {
+            setAutoPlayNext(false);
+            navigateSong(id);
+          }}
           onBack={() => {
+            setAutoPlayNext(false);
             setPlayFromMySetlist(false);
             navigateSong(null);
           }}

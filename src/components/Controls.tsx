@@ -1,7 +1,26 @@
 import { memo } from "react";
+import type { RepeatMode } from "../data/preferences";
 import { formatTime } from "../time/format";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
+
+const REPEAT_META: Record<RepeatMode, { label: string; title: string; active: boolean }> = {
+  "list-loop": {
+    label: "循環接播：清單循環",
+    title: "清單循環（播完接下一首，點擊切換）",
+    active: true,
+  },
+  "song-loop": {
+    label: "循環接播：單首循環",
+    title: "單首循環（整首重播，點擊切換）",
+    active: true,
+  },
+  stop: {
+    label: "循環接播：播完即停",
+    title: "播完即停（不自動接播，點擊切換）",
+    active: false,
+  },
+};
 
 interface ControlsProps {
   isPlaying: boolean;
@@ -13,6 +32,8 @@ interface ControlsProps {
   ouenCount?: number;
   activeOuenNumber?: number | null;
   isLoopingOuen?: boolean;
+  repeatMode?: RepeatMode;
+  onCycleRepeatMode?: () => void;
   onPrev?: () => void;
   onNext?: () => void;
   onPrevOuen?: () => void;
@@ -40,6 +61,8 @@ export const Controls = memo(function Controls({
   ouenCount = 0,
   activeOuenNumber = null,
   isLoopingOuen = false,
+  repeatMode = "list-loop",
+  onCycleRepeatMode,
   onPrev,
   onNext,
   onPrevOuen,
@@ -238,6 +261,53 @@ export const Controls = memo(function Controls({
             ⏭
           </button>
         </div>
+        {onCycleRepeatMode && (
+          <button
+            type="button"
+            className={`controls-icon-btn controls-repeat-btn${REPEAT_META[repeatMode].active ? " active" : ""}`}
+            onClick={onCycleRepeatMode}
+            disabled={disabled}
+            aria-label={REPEAT_META[repeatMode].label}
+            title={REPEAT_META[repeatMode].title}
+          >
+            <svg className="controls-play-svg" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M12.5 5.5A4.8 4.8 0 0 0 3.7 5M3.5 10.5A4.8 4.8 0 0 0 12.3 11"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+              <path
+                d="M10.5 5.8H13V3.3M5.5 10.2H3V12.7"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {repeatMode === "song-loop" && (
+                <path
+                  d="M7.3 6.2L8.3 5.5V10.5M7.2 10.5H9.4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+              {repeatMode === "stop" && (
+                <path
+                  d="M3 13L13 3"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              )}
+            </svg>
+          </button>
+        )}
         <button
           type="button"
           className="controls-speed"

@@ -1,6 +1,9 @@
+export type RepeatMode = "list-loop" | "song-loop" | "stop";
+
 export interface UserPreferences {
   mySetlistIds: string[];
   hasSeenGuide: boolean;
+  repeatMode: RepeatMode;
 }
 
 const STORAGE_KEY = "higedan-ojigen:prefs:v1";
@@ -8,7 +11,19 @@ const STORAGE_KEY = "higedan-ojigen:prefs:v1";
 export const DEFAULT_PREFERENCES: UserPreferences = {
   mySetlistIds: [],
   hasSeenGuide: false,
+  repeatMode: "list-loop",
 };
+
+const REPEAT_MODES: readonly RepeatMode[] = ["list-loop", "song-loop", "stop"];
+
+function parseRepeatMode(value: unknown): RepeatMode {
+  return REPEAT_MODES.includes(value as RepeatMode) ? (value as RepeatMode) : "list-loop";
+}
+
+export function cycleRepeatMode(mode: RepeatMode): RepeatMode {
+  const idx = REPEAT_MODES.indexOf(mode);
+  return REPEAT_MODES[(idx + 1) % REPEAT_MODES.length];
+}
 
 function uniqueStrings(values: unknown): string[] {
   if (!Array.isArray(values)) return [];
@@ -31,6 +46,7 @@ export function loadPreferences(): UserPreferences {
     return {
       mySetlistIds: uniqueStrings(parsed.mySetlistIds),
       hasSeenGuide: parsed.hasSeenGuide === true,
+      repeatMode: parseRepeatMode(parsed.repeatMode),
     };
   } catch {
     return { ...DEFAULT_PREFERENCES };

@@ -93,6 +93,10 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
                 <span className="guide-tip-tag">點歌詞</span>
                 <span>點任一句歌詞就能直接從那裡播</span>
               </div>
+              <div className="guide-tip">
+                <span className="guide-tip-tag">循環接播</span>
+                <span>切換清單循環、單首循環或播完即停</span>
+              </div>
             </div>
           </section>
 

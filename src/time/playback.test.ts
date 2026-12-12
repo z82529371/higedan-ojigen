@@ -247,4 +247,29 @@ describe("createAudioPlaybackController", () => {
     expect(states).toEqual([true, false]);
     ctrl.dispose();
   });
+
+  it("ignores stale play() rejection after dispose()", async () => {
+    const audio = createFakeAudio({ readyState: 4, duration: 100 });
+    let rejectPlay!: (err: Error) => void;
+    audio.setPlayResult(
+      new Promise<void>((_, reject) => {
+        rejectPlay = reject;
+      }),
+    );
+    const states: boolean[] = [];
+    const ctrl = createAudioPlaybackController(audio, {
+      onTime: () => {},
+      onDuration: () => {},
+      onPlayingChange: (p) => states.push(p),
+      onEndedChange: () => {},
+    });
+
+    ctrl.play();
+    ctrl.dispose();
+    rejectPlay(new Error("AbortError"));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(states).toEqual([true]);
+  });
 });

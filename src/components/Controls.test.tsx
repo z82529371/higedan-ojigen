@@ -62,4 +62,25 @@ describe("Controls", () => {
     expect(onNextOuen).toHaveBeenCalledTimes(1);
     expect(onToggleLoopOuen).toHaveBeenCalledTimes(1);
   });
+
+  it("renders repeat mode button states and triggers onCycleRepeatMode", () => {
+    const onCycleRepeatMode = vi.fn();
+    const { rerender } = render(
+      <Controls {...baseProps()} repeatMode="list-loop" onCycleRepeatMode={onCycleRepeatMode} />,
+    );
+    const listBtn = screen.getByRole("button", { name: "循環接播：清單循環" });
+    expect(listBtn.className).toContain("active");
+    fireEvent.click(listBtn);
+    expect(onCycleRepeatMode).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Controls {...baseProps()} repeatMode="song-loop" onCycleRepeatMode={onCycleRepeatMode} />,
+    );
+    expect(screen.getByRole("button", { name: "循環接播：單首循環" }).className).toContain("active");
+
+    rerender(<Controls {...baseProps()} repeatMode="stop" onCycleRepeatMode={onCycleRepeatMode} />);
+    expect(screen.getByRole("button", { name: "循環接播：播完即停" }).className).not.toContain(
+      "active",
+    );
+  });
 });

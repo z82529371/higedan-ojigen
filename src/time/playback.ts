@@ -82,6 +82,7 @@ export function createAudioPlaybackController(el: AudioElementLike, callbacks: A
   let pendingSeek: number | null = null;
   let knownDuration = 0;
   let ended = false;
+  let disposed = false;
 
   el.preload = "auto";
 
@@ -141,7 +142,7 @@ export function createAudioPlaybackController(el: AudioElementLike, callbacks: A
     callbacks.onEndedChange(false);
   };
 
-  const togglePlay = () => {
+  const play = () => {
     if (ended) {
       pendingSeek = null;
       el.currentTime = 0;
@@ -151,9 +152,17 @@ export function createAudioPlaybackController(el: AudioElementLike, callbacks: A
     if (el.paused) {
       applyPendingSeek();
       el.play().catch(() => {
-        callbacks.onPlayingChange(false);
+        if (!disposed) {
+          callbacks.onPlayingChange(false);
+        }
       });
       callbacks.onPlayingChange(true);
+    }
+  };
+
+  const togglePlay = () => {
+    if (el.paused || ended) {
+      play();
     } else {
       el.pause();
       callbacks.onPlayingChange(false);
@@ -173,7 +182,9 @@ export function createAudioPlaybackController(el: AudioElementLike, callbacks: A
     callbacks.onEndedChange(false);
     if (el.paused) {
       el.play().catch(() => {
-        callbacks.onPlayingChange(false);
+        if (!disposed) {
+          callbacks.onPlayingChange(false);
+        }
       });
       callbacks.onPlayingChange(true);
     }
@@ -192,6 +203,7 @@ export function createAudioPlaybackController(el: AudioElementLike, callbacks: A
   };
 
   const dispose = () => {
+    disposed = true;
     el.pause();
     el.removeEventListener("loadedmetadata", onLoadedMetadata);
     el.removeEventListener("canplay", onCanPlay);
@@ -201,12 +213,20 @@ export function createAudioPlaybackController(el: AudioElementLike, callbacks: A
     pendingSeek = null;
   };
 
-  return { seekTo, togglePlay, seekBy, replay, syncFrame, getExactTime, dispose };
+  return { play, seekTo, togglePlay, seekBy, replay, syncFrame, getExactTime, dispose };
 }
 
-export function useAudioPlayer(audioUrl: string) {
+export interface UseAudioPlayerOptions {
+  autoPlay?: boolean;
+  onEnded?: () => void;
+}
+
+export function useAudioPlayer(audioUrl: string, options?: UseAudioPlayerOptions) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const controllerRef = useRef<ReturnType<typeof createAudioPlaybackController> | null>(null);
+  const onEndedRef = useRef(options?.onEnded);
+  onEndedRef.current = options?.onEnded;
+  const autoPlay = Boolean(options?.autoPlay);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -218,16 +238,21 @@ export function useAudioPlayer(audioUrl: string) {
       onTime: setCurrentTime,
       onDuration: setDuration,
       onPlayingChange: setIsPlaying,
-      onEndedChange: () => {},
+      onEndedChange: (ended) => {
+        if (ended) onEndedRef.current?.();
+      },
     });
     audioRef.current = el;
     controllerRef.current = controller;
+    if (autoPlay) {
+      controller.play();
+    }
     return () => {
       controller.dispose();
       controllerRef.current = null;
       audioRef.current = null;
     };
-  }, [audioUrl]);
+  }, [audioUrl, autoPlay]);
 
   useEffect(() => {
     if (audioRef.current) {
