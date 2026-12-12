@@ -1,12 +1,12 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import type { LyricLine } from "../types";
 import {
   activeLineIndices,
+  canHandleGlobalShortcut,
   clampTime,
   createAudioPlaybackController,
   currentLineIndex,
-  shouldHandlePlaybackShortcut,
-  shouldSyncPlaybackFrame,
   type AudioElementLike,
 } from "./playback";
 import { formatTimestampInput, parseTimestampInput } from "./format";
@@ -62,14 +62,51 @@ describe("clampTime", () => {
   });
 });
 
-describe("shouldHandlePlaybackShortcut", () => {
-  it("ignores events originating from INPUT or TEXTAREA except range sliders", () => {
-    expect(shouldHandlePlaybackShortcut("INPUT")).toBe(false);
-    expect(shouldHandlePlaybackShortcut("INPUT", "search")).toBe(false);
-    expect(shouldHandlePlaybackShortcut("INPUT", "range")).toBe(true);
-    expect(shouldHandlePlaybackShortcut("TEXTAREA")).toBe(false);
-    expect(shouldHandlePlaybackShortcut("BUTTON")).toBe(true);
-    expect(shouldHandlePlaybackShortcut(undefined)).toBe(true);
+describe("canHandleGlobalShortcut", () => {
+  it("respects modifier keys, repeat, and editable targets", () => {
+    expect(canHandleGlobalShortcut({ metaKey: true, ctrlKey: false, altKey: false, repeat: false, target: null })).toBe(
+      false,
+    );
+    expect(canHandleGlobalShortcut({ metaKey: false, ctrlKey: false, altKey: false, repeat: true, target: null })).toBe(
+      false,
+    );
+    expect(
+      canHandleGlobalShortcut(
+        { metaKey: false, ctrlKey: false, altKey: false, repeat: true, target: null },
+        { allowRepeat: true },
+      ),
+    ).toBe(true);
+
+    const textarea = { tagName: "TEXTAREA", isContentEditable: false } as unknown as HTMLElement;
+    const select = { tagName: "SELECT", isContentEditable: false } as unknown as HTMLElement;
+    const editable = { tagName: "DIV", isContentEditable: true } as unknown as HTMLElement;
+    const rangeInput = Object.assign(document.createElement("input"), { type: "range" });
+    const searchInput = Object.assign(document.createElement("input"), { type: "search" });
+
+    expect(canHandleGlobalShortcut({ metaKey: false, ctrlKey: false, altKey: false, repeat: false, target: textarea })).toBe(
+      false,
+    );
+    expect(canHandleGlobalShortcut({ metaKey: false, ctrlKey: false, altKey: false, repeat: false, target: select })).toBe(
+      false,
+    );
+    expect(canHandleGlobalShortcut({ metaKey: false, ctrlKey: false, altKey: false, repeat: false, target: editable })).toBe(
+      false,
+    );
+    expect(
+      canHandleGlobalShortcut(
+        { metaKey: false, ctrlKey: false, altKey: false, repeat: false, target: searchInput },
+        { allowRangeInput: true },
+      ),
+    ).toBe(false);
+    expect(
+      canHandleGlobalShortcut(
+        { metaKey: false, ctrlKey: false, altKey: false, repeat: false, target: rangeInput },
+        { allowRangeInput: true },
+      ),
+    ).toBe(true);
+    expect(
+      canHandleGlobalShortcut({ metaKey: false, ctrlKey: false, altKey: false, repeat: false, target: rangeInput }),
+    ).toBe(false);
   });
 });
 
@@ -86,15 +123,6 @@ describe("timestamp input formatting", () => {
     expect(parseTimestampInput("97.5")).toBe(97.5);
     expect(parseTimestampInput("1:65")).toBeNull();
     expect(parseTimestampInput("")).toBeNull();
-  });
-});
-
-describe("shouldSyncPlaybackFrame", () => {
-  it("skips syncing while seeking or when a seek is pending metadata", () => {
-    expect(shouldSyncPlaybackFrame(false, false)).toBe(true);
-    expect(shouldSyncPlaybackFrame(true, false)).toBe(false);
-    expect(shouldSyncPlaybackFrame(false, true)).toBe(false);
-    expect(shouldSyncPlaybackFrame(true, true)).toBe(false);
   });
 });
 

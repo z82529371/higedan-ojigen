@@ -6,7 +6,7 @@ export type ByteRange = { start: number; end: number };
 
 const AUDIO_CACHE_CONTROL = "public, max-age=3600";
 
-function isHtmlFallback(response: Response): boolean {
+export function isHtmlFallback(response: Pick<Response, "headers">): boolean {
   return (response.headers.get("content-type") ?? "").startsWith("text/html");
 }
 

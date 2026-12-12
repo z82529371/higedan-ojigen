@@ -48,7 +48,7 @@ export default defineConfig({
   base: "./",
   server: {
     watch: {
-      ignored: ["**/public/data/**"],
+      ignored: ["**/public/data/**", "**/public/songs.json"],
     },
   },
   plugins: [
@@ -122,11 +122,56 @@ export default defineConfig({
             res.end();
           }
         });
+        server.middlewares.use("/api/save-songs-order", (req, res) => {
+          if (req.method === "POST") {
+            let body = "";
+            req.on("data", (chunk) => {
+              body += chunk;
+            });
+            req.on("end", () => {
+              try {
+                const { order } = JSON.parse(body) as { order?: unknown };
+                if (!Array.isArray(order) || !order.every((id) => typeof id === "string")) {
+                  res.statusCode = 400;
+                  res.end(JSON.stringify({ error: "Invalid payload" }));
+                  return;
+                }
+                const songsPath = path.resolve(__dirname, "public/songs.json");
+                const content = JSON.parse(fs.readFileSync(songsPath, "utf-8")) as {
+                  songs?: Array<{ id: string }>;
+                };
+                const existing = Array.isArray(content.songs) ? content.songs : [];
+                const byId = new Map(existing.map((s) => [s.id, s]));
+                if (
+                  order.length !== existing.length ||
+                  new Set(order).size !== order.length ||
+                  order.some((id) => !byId.has(id))
+                ) {
+                  res.statusCode = 400;
+                  res.end(JSON.stringify({ error: "Song order does not match current songs.json" }));
+                  return;
+                }
+                content.songs = order.map((id) => byId.get(id)!);
+                fs.writeFileSync(songsPath, JSON.stringify(content, null, 2) + "\n", "utf-8");
+                res.statusCode = 200;
+                res.setHeader("Content-Type", "application/json");
+                res.end(JSON.stringify({ success: true }));
+              } catch (err) {
+                res.statusCode = 500;
+                res.end(JSON.stringify({ error: String(err) }));
+              }
+            });
+          } else {
+            res.statusCode = 405;
+            res.end();
+          }
+        });
       },
     },
   ],
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["src/test/setup.ts"],
   },
 });

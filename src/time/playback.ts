@@ -26,7 +26,7 @@ export function clampTime(time: number, duration: number): number {
   return Math.max(0, Math.min(duration || time, time));
 }
 
-export function shouldHandlePlaybackShortcut(
+function shouldHandlePlaybackShortcut(
   targetTagName: string | undefined,
   inputType?: string,
 ): boolean {
@@ -51,10 +51,6 @@ export function canHandleGlobalShortcut(
     return shouldHandlePlaybackShortcut(target.tagName, inputType);
   }
   return target.tagName !== "INPUT" && target.tagName !== "TEXTAREA";
-}
-
-export function shouldSyncPlaybackFrame(seeking: boolean, hasPendingSeek: boolean): boolean {
-  return !seeking && !hasPendingSeek;
 }
 
 export interface AudioElementLike {
@@ -184,7 +180,7 @@ export function createAudioPlaybackController(el: AudioElementLike, callbacks: A
   };
 
   const syncFrame = () => {
-    if (shouldSyncPlaybackFrame(el.seeking, pendingSeek !== null)) {
+    if (!el.seeking && pendingSeek === null) {
       callbacks.onTime(el.currentTime);
     }
   };
