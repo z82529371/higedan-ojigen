@@ -78,125 +78,159 @@ describe("LyricsArea", () => {
   });
 
   it("pauses auto-scroll on manual scroll while playing and resumes via pill, lyric click, or followSignal", () => {
-    const scrollSpy = vi.fn();
-    Element.prototype.scrollIntoView = scrollSpy;
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 600,
+      bottom: 648,
+      left: 0,
+      right: 300,
+      width: 300,
+      height: 48,
+      x: 0,
+      y: 600,
+      toJSON: () => ({}),
+    });
     const onSeek = vi.fn();
 
-    const { rerender } = render(
-      <LyricsArea
-        lyrics={[
-          { start: 1, end: 5, text: "first line" },
-          { start: 5, end: 9, text: "second line" },
-          { start: 9, end: 13, text: "third line" },
-        ]}
-        ouenPoints={[]}
-        currentIndex={0}
-        activeIndices={new Set([0])}
-        currentTime={2}
-        isPlaying={true}
-        followSignal={0}
-        onSeek={onSeek}
-      />,
-    );
+    try {
+      const { rerender } = render(
+        <LyricsArea
+          lyrics={[
+            { start: 1, end: 5, text: "first line" },
+            { start: 5, end: 9, text: "second line" },
+            { start: 9, end: 13, text: "third line" },
+          ]}
+          ouenPoints={[]}
+          currentIndex={0}
+          activeIndices={new Set([0])}
+          currentTime={2}
+          isPlaying={true}
+          followSignal={0}
+          onSeek={onSeek}
+        />,
+      );
 
-    scrollSpy.mockClear();
+      rafSpy.mockClear();
 
-    // User manually scrolls with wheel while playing
-    fireEvent.wheel(window);
-    const jumpBtn = screen.getByRole("button", { name: "回到目前歌詞" });
-    expect(jumpBtn).toBeTruthy();
+      // User manually scrolls with wheel while playing
+      fireEvent.wheel(window);
+      const jumpBtn = screen.getByRole("button", { name: "回到目前歌詞" });
+      expect(jumpBtn).toBeTruthy();
 
-    // Advancing to next line while paused should NOT auto-scroll
-    rerender(
-      <LyricsArea
-        lyrics={[
-          { start: 1, end: 5, text: "first line" },
-          { start: 5, end: 9, text: "second line" },
-          { start: 9, end: 13, text: "third line" },
-        ]}
-        ouenPoints={[]}
-        currentIndex={1}
-        activeIndices={new Set([1])}
-        currentTime={6}
-        isPlaying={true}
-        followSignal={0}
-        onSeek={onSeek}
-      />,
-    );
-    expect(scrollSpy).not.toHaveBeenCalled();
+      // Advancing to next line while paused should NOT auto-scroll
+      rerender(
+        <LyricsArea
+          lyrics={[
+            { start: 1, end: 5, text: "first line" },
+            { start: 5, end: 9, text: "second line" },
+            { start: 9, end: 13, text: "third line" },
+          ]}
+          ouenPoints={[]}
+          currentIndex={1}
+          activeIndices={new Set([1])}
+          currentTime={6}
+          isPlaying={true}
+          followSignal={0}
+          onSeek={onSeek}
+        />,
+      );
+      expect(rafSpy).not.toHaveBeenCalled();
 
-    // Clicking the jump-back button resumes auto-scroll and hides the button
-    fireEvent.click(jumpBtn);
-    expect(screen.queryByRole("button", { name: "回到目前歌詞" })).toBeNull();
-    expect(scrollSpy).toHaveBeenCalledTimes(1);
+      // Clicking the jump-back button resumes auto-scroll and hides the button
+      fireEvent.click(jumpBtn);
+      expect(screen.queryByRole("button", { name: "回到目前歌詞" })).toBeNull();
+      expect(rafSpy).toHaveBeenCalledTimes(1);
 
-    // Pause again, then click a lyric line -> resumes and hides button
-    fireEvent.wheel(window);
-    expect(screen.getByRole("button", { name: "回到目前歌詞" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /third line/ }));
-    expect(onSeek).toHaveBeenCalledWith(9.02);
-    expect(screen.queryByRole("button", { name: "回到目前歌詞" })).toBeNull();
+      // Pause again, then click a lyric line -> resumes and hides button
+      fireEvent.wheel(window);
+      expect(screen.getByRole("button", { name: "回到目前歌詞" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /third line/ }));
+      expect(onSeek).toHaveBeenCalledWith(9.02);
+      expect(screen.queryByRole("button", { name: "回到目前歌詞" })).toBeNull();
 
-    // Pause again, then increment followSignal -> resumes and hides button
-    fireEvent.wheel(window);
-    expect(screen.getByRole("button", { name: "回到目前歌詞" })).toBeTruthy();
-    scrollSpy.mockClear();
-    rerender(
-      <LyricsArea
-        lyrics={[
-          { start: 1, end: 5, text: "first line" },
-          { start: 5, end: 9, text: "second line" },
-          { start: 9, end: 13, text: "third line" },
-        ]}
-        ouenPoints={[]}
-        currentIndex={2}
-        activeIndices={new Set([2])}
-        currentTime={10}
-        isPlaying={true}
-        followSignal={1}
-        onSeek={onSeek}
-      />,
-    );
-    expect(screen.queryByRole("button", { name: "回到目前歌詞" })).toBeNull();
-    expect(scrollSpy).toHaveBeenCalledTimes(1);
+      // Pause again, then increment followSignal -> resumes and hides button
+      fireEvent.wheel(window);
+      expect(screen.getByRole("button", { name: "回到目前歌詞" })).toBeTruthy();
+      rafSpy.mockClear();
+      rerender(
+        <LyricsArea
+          lyrics={[
+            { start: 1, end: 5, text: "first line" },
+            { start: 5, end: 9, text: "second line" },
+            { start: 9, end: 13, text: "third line" },
+          ]}
+          ouenPoints={[]}
+          currentIndex={2}
+          activeIndices={new Set([2])}
+          currentTime={10}
+          isPlaying={true}
+          followSignal={1}
+          onSeek={onSeek}
+        />,
+      );
+      expect(screen.queryByRole("button", { name: "回到目前歌詞" })).toBeNull();
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+      rectSpy.mockRestore();
+    }
   });
 
   it("scrolls to standalone ouen row when followSignal fires during an interlude (currentIndex null)", () => {
-    const scrollSpy = vi.fn();
-    Element.prototype.scrollIntoView = scrollSpy;
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 600,
+      bottom: 648,
+      left: 0,
+      right: 300,
+      width: 300,
+      height: 48,
+      x: 0,
+      y: 600,
+      toJSON: () => ({}),
+    });
 
-    const lyrics = [
-      { start: 1, end: 5, text: "first line" },
-      { start: 20, end: 25, text: "after interlude" },
-    ];
-    const ouenPoints = [{ start: 12, end: 16, actions: [{ type: "clap" as const, pattern: "xx" }] }];
+    try {
+      const lyrics = [
+        { start: 1, end: 5, text: "first line" },
+        { start: 20, end: 25, text: "after interlude" },
+      ];
+      const ouenPoints = [{ start: 12, end: 16, actions: [{ type: "clap" as const, pattern: "xx" }] }];
 
-    const { rerender } = render(
-      <LyricsArea
-        lyrics={lyrics}
-        ouenPoints={ouenPoints}
-        currentIndex={0}
-        activeIndices={new Set([0])}
-        currentTime={2}
-        followSignal={0}
-        onSeek={vi.fn()}
-      />,
-    );
+      const { rerender } = render(
+        <LyricsArea
+          lyrics={lyrics}
+          ouenPoints={ouenPoints}
+          currentIndex={0}
+          activeIndices={new Set([0])}
+          currentTime={2}
+          followSignal={0}
+          onSeek={vi.fn()}
+        />,
+      );
 
-    scrollSpy.mockClear();
+      rafSpy.mockClear();
 
-    rerender(
-      <LyricsArea
-        lyrics={lyrics}
-        ouenPoints={ouenPoints}
-        currentIndex={null}
-        activeIndices={new Set()}
-        currentTime={9}
-        followSignal={1}
-        onSeek={vi.fn()}
-      />,
-    );
+      rerender(
+        <LyricsArea
+          lyrics={lyrics}
+          ouenPoints={ouenPoints}
+          currentIndex={null}
+          activeIndices={new Set()}
+          currentTime={9}
+          followSignal={1}
+          onSeek={vi.fn()}
+        />,
+      );
 
-    expect(scrollSpy).toHaveBeenCalledTimes(1);
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+      rectSpy.mockRestore();
+    }
   });
 });

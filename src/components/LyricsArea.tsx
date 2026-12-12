@@ -11,6 +11,7 @@ import {
   type LineMarker,
   type LyricFragment,
 } from "../lyrics/projection";
+import { smoothScrollToElement } from "../lyrics/smoothScroll";
 
 export interface DevLineToolbarContext {
   line: LyricLine;
@@ -133,8 +134,12 @@ export const LyricsArea = memo(function LyricsArea({
 }: LyricsAreaProps) {
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const programmaticScrollUntilRef = useRef(0);
+  const lastProgrammaticScrollYRef = useRef(0);
+  const cancelScrollRef = useRef<(() => void) | null>(null);
   const prevFollowSignalRef = useRef(followSignal);
   const pendingTimeFallbackRef = useRef(false);
+  const currentTimeRef = useRef(currentTime);
+  currentTimeRef.current = currentTime;
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const rows = useMemo(() => buildOuenRows(lyrics, ouenPoints), [lyrics, ouenPoints]);
 
@@ -144,30 +149,53 @@ export const LyricsArea = memo(function LyricsArea({
         return rows.findIndex((r) => r.kind === "line" && r.lineIndex === lineIndex);
       }
       if (!allowTimeFallback) return -1;
+      const t = currentTimeRef.current;
       const standaloneIdx = rows.findIndex(
         (r) =>
           r.kind === "standalone" &&
-          currentTime >= Math.max(0, r.point.start - 3) &&
-          currentTime < r.point.end,
+          t >= Math.max(0, r.point.start - 3) &&
+          t < r.point.end,
       );
       if (standaloneIdx >= 0) return standaloneIdx;
-      return rows.findIndex((r) => (r.kind === "line" ? r.line.start : r.time) >= currentTime);
+      return rows.findIndex((r) => (r.kind === "line" ? r.line.start : r.time) >= t);
     },
-    [rows, currentTime],
+    [rows],
   );
 
   const scrollToRow = useCallback(
     (lineIndex: number | null, allowTimeFallback: boolean) => {
       const idx = findScrollRowIndex(lineIndex, allowTimeFallback);
       if (idx < 0) return;
-      programmaticScrollUntilRef.current = Date.now() + 700;
-      rowRefs.current[idx]?.scrollIntoView({
-        block: "center",
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      const el = rowRefs.current[idx];
+      if (!el) return;
+
+      cancelScrollRef.current?.();
+      cancelScrollRef.current = null;
+
+      if (prefersReducedMotion()) {
+        programmaticScrollUntilRef.current = Date.now() + 250;
+        el.scrollIntoView({ block: "center", behavior: "auto" });
+        lastProgrammaticScrollYRef.current = window.scrollY;
+        return;
+      }
+
+      cancelScrollRef.current = smoothScrollToElement(el, {
+        durationMs: 420,
+        onFrame: () => {
+          programmaticScrollUntilRef.current = Date.now() + 250;
+          lastProgrammaticScrollYRef.current = window.scrollY;
+        },
+        onComplete: () => {
+          cancelScrollRef.current = null;
+          programmaticScrollUntilRef.current = Date.now() + 250;
+          lastProgrammaticScrollYRef.current = window.scrollY;
+        },
       });
     },
     [findScrollRowIndex],
   );
+
+  useEffect(() => () => cancelScrollRef.current?.(), []);
 
   useEffect(() => {
     const followTriggered = followSignal !== prevFollowSignalRef.current;
@@ -187,11 +215,15 @@ export const LyricsArea = memo(function LyricsArea({
     if (!isPlaying || currentIndex === null) return;
 
     const pauseOnUserScroll = () => {
+      cancelScrollRef.current?.();
+      cancelScrollRef.current = null;
       programmaticScrollUntilRef.current = 0;
       setAutoScrollPaused(true);
     };
     const handleScroll = () => {
+      if (cancelScrollRef.current !== null) return;
       if (Date.now() <= programmaticScrollUntilRef.current) return;
+      if (Math.abs(window.scrollY - lastProgrammaticScrollYRef.current) < 3) return;
       setAutoScrollPaused(true);
     };
 
