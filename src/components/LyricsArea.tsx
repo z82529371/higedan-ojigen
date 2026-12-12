@@ -1,10 +1,11 @@
-import { memo, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
-import type { LyricLine, OuenActionType, ResolvedOuenPoint } from "../types";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { LyricLine, ResolvedOuenPoint } from "../types";
 import {
-  ACTION_COLOR,
   ACTION_LABEL,
+  buildBarBackground,
   buildOuenRows,
   getCountdownSeconds,
+  getLineSeekTarget,
   groupFragmentsForRender,
   isOuenPointActive,
   type LineMarker,
@@ -24,14 +25,12 @@ interface LyricsAreaProps {
   currentIndex: number | null;
   activeIndices?: Set<number>;
   currentTime: number;
+  isPlaying?: boolean;
+  followSignal?: number;
   onSeek: (time: number) => void;
   lockedLines?: Set<number>;
   devMode?: boolean;
   renderDevLineToolbar?: (ctx: DevLineToolbarContext) => ReactNode;
-}
-
-function getLineSeekTarget(line: Pick<LyricLine, "start" | "end">): number {
-  return Math.min(line.start + 0.02, (line.start + line.end) / 2);
 }
 
 function renderSingleFragment(
@@ -94,18 +93,6 @@ function renderLyricFragments(fragments: LyricFragment[], currentTime: number) {
   });
 }
 
-function buildBarBackground(actionTypes: readonly OuenActionType[]): string | undefined {
-  if (actionTypes.length === 0) return undefined;
-  if (actionTypes.length === 1) return ACTION_COLOR[actionTypes[0]];
-  const step = 100 / actionTypes.length;
-  const stops = actionTypes.map((type, i) => {
-    const start = (i * step).toFixed(2);
-    const end = ((i + 1) * step).toFixed(2);
-    return `${ACTION_COLOR[type]} ${start}%, ${ACTION_COLOR[type]} ${end}%`;
-  });
-  return `linear-gradient(to bottom, ${stops.join(", ")})`;
-}
-
 function renderMarkerBadges(markers: readonly LineMarker[], currentTime: number) {
   return markers.map((m, j) => {
     const active = isOuenPointActive(m.point, currentTime);
@@ -123,27 +110,112 @@ function renderMarkerBadges(markers: readonly LineMarker[], currentTime: number)
   });
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 export const LyricsArea = memo(function LyricsArea({
   lyrics,
   ouenPoints,
   currentIndex,
   activeIndices,
   currentTime,
+  isPlaying = false,
+  followSignal = 0,
   onSeek,
   lockedLines,
   devMode,
   renderDevLineToolbar,
 }: LyricsAreaProps) {
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const programmaticScrollUntilRef = useRef(0);
+  const prevFollowSignalRef = useRef(followSignal);
+  const pendingTimeFallbackRef = useRef(false);
+  const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const rows = useMemo(() => buildOuenRows(lyrics, ouenPoints), [lyrics, ouenPoints]);
 
+  const findScrollRowIndex = useCallback(
+    (lineIndex: number | null, allowTimeFallback: boolean): number => {
+      if (lineIndex !== null) {
+        return rows.findIndex((r) => r.kind === "line" && r.lineIndex === lineIndex);
+      }
+      if (!allowTimeFallback) return -1;
+      const standaloneIdx = rows.findIndex(
+        (r) =>
+          r.kind === "standalone" &&
+          currentTime >= Math.max(0, r.point.start - 3) &&
+          currentTime < r.point.end,
+      );
+      if (standaloneIdx >= 0) return standaloneIdx;
+      return rows.findIndex((r) => (r.kind === "line" ? r.line.start : r.time) >= currentTime);
+    },
+    [rows, currentTime],
+  );
+
+  const scrollToRow = useCallback(
+    (lineIndex: number | null, allowTimeFallback: boolean) => {
+      const idx = findScrollRowIndex(lineIndex, allowTimeFallback);
+      if (idx < 0) return;
+      programmaticScrollUntilRef.current = Date.now() + 700;
+      rowRefs.current[idx]?.scrollIntoView({
+        block: "center",
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    },
+    [findScrollRowIndex],
+  );
+
   useEffect(() => {
-    if (currentIndex === null) return;
-    const idx = rows.findIndex((r) => r.kind === "line" && r.lineIndex === currentIndex);
-    if (idx >= 0) {
-      rowRefs.current[idx]?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const followTriggered = followSignal !== prevFollowSignalRef.current;
+    prevFollowSignalRef.current = followSignal;
+    if (followTriggered && autoScrollPaused) {
+      pendingTimeFallbackRef.current = true;
+      setAutoScrollPaused(false);
+      return;
     }
-  }, [currentIndex, rows]);
+    if (autoScrollPaused && !followTriggered) return;
+    const allowTimeFallback = followTriggered || pendingTimeFallbackRef.current;
+    pendingTimeFallbackRef.current = false;
+    scrollToRow(currentIndex, allowTimeFallback);
+  }, [currentIndex, followSignal, autoScrollPaused, scrollToRow]);
+
+  useEffect(() => {
+    if (!isPlaying || currentIndex === null) return;
+
+    const pauseOnUserScroll = () => {
+      programmaticScrollUntilRef.current = 0;
+      setAutoScrollPaused(true);
+    };
+    const handleScroll = () => {
+      if (Date.now() <= programmaticScrollUntilRef.current) return;
+      setAutoScrollPaused(true);
+    };
+
+    window.addEventListener("wheel", pauseOnUserScroll, { passive: true });
+    window.addEventListener("touchmove", pauseOnUserScroll, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", pauseOnUserScroll);
+      window.removeEventListener("touchmove", pauseOnUserScroll);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [isPlaying, currentIndex]);
+
+  const handleJumpToActive = useCallback(() => {
+    setAutoScrollPaused(false);
+  }, []);
+
+  const seekAndFollow = useCallback(
+    (time: number) => {
+      setAutoScrollPaused(false);
+      onSeek(time);
+    },
+    [onSeek],
+  );
 
   const activeRowIndices = new Set<number>();
   rows.forEach((item, idx) => {
@@ -184,12 +256,12 @@ export const LyricsArea = memo(function LyricsArea({
                   e.currentTarget.blur();
                 }
                 if (window.getSelection()?.toString()) return;
-                onSeek(getLineSeekTarget(item.line));
+                seekAndFollow(getLineSeekTarget(item.line));
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  onSeek(getLineSeekTarget(item.line));
+                  seekAndFollow(getLineSeekTarget(item.line));
                 }
               }}
             >
@@ -254,11 +326,11 @@ export const LyricsArea = memo(function LyricsArea({
                 ? ({ "--bar-bg": buildBarBackground(item.actionTypes) } as CSSProperties)
                 : undefined
             }
-            onClick={() => onSeek(item.time)}
+            onClick={() => seekAndFollow(item.time)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                onSeek(item.time);
+                seekAndFollow(item.time);
               }
             }}
           >
@@ -289,6 +361,15 @@ export const LyricsArea = memo(function LyricsArea({
           </div>
         );
       })}
+      {autoScrollPaused && currentIndex !== null && (
+        <button
+          type="button"
+          className="jump-to-active-btn"
+          onClick={handleJumpToActive}
+        >
+          回到目前歌詞
+        </button>
+      )}
     </div>
   );
 });

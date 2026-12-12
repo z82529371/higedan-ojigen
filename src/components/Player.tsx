@@ -1,10 +1,12 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { SetlistEntry, Song, SongMeta } from "../types";
 import type { OnSongUpdated } from "../data/save";
+import { getSongLockProgress } from "../data/setlist";
 import { useOuenPracticeLoop } from "../lyrics/ouenPractice";
 import { useDevAlignmentWorkspace } from "../lyrics/useDevAlignmentWorkspace";
 import { activeLineIndices, useAudioPlayer } from "../time/playback";
 import { useLocalAudioFallback } from "../time/useLocalAudioFallback";
+import { useWakeLock } from "../time/wakeLock";
 import { Controls } from "./Controls";
 import { DevAlignmentModals } from "./DevAlignmentModals";
 import { DevLineToolbar } from "./DevLineToolbar";
@@ -27,6 +29,41 @@ interface PlayerProps {
   onSongUpdated?: OnSongUpdated;
   onSelectSong: (id: string) => void;
   onBack: () => void;
+}
+
+function MediaLinks({
+  youtubeId,
+  spotifyTrackId,
+  verbose = false,
+}: {
+  youtubeId?: string;
+  spotifyTrackId?: string;
+  verbose?: boolean;
+}) {
+  return (
+    <>
+      {youtubeId && (
+        <a
+          href={`https://www.youtube.com/watch?v=${youtubeId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="media-link-btn"
+        >
+          {verbose ? "前往 YouTube 官方影音 ↗" : "YouTube ↗"}
+        </a>
+      )}
+      {spotifyTrackId && (
+        <a
+          href={`https://open.spotify.com/track/${spotifyTrackId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="media-link-btn"
+        >
+          {verbose ? "前往 Spotify 聆聽 ↗" : "Spotify ↗"}
+        </a>
+      )}
+    </>
+  );
 }
 
 export function Player({
@@ -61,7 +98,22 @@ export function Player({
     getExactTime,
   } = useAudioPlayer(audio.localAudio?.url ?? song.audio);
 
+  useWakeLock(isPlaying);
+
   const [setlistOpen, setSetlistOpen] = useState(false);
+  const [followSignal, setFollowSignal] = useState(0);
+  const wasPlayingRef = useRef(isPlaying);
+
+  useEffect(() => {
+    if (!wasPlayingRef.current && isPlaying) {
+      setFollowSignal((n) => n + 1);
+    }
+    wasPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+
+  const triggerFollow = useCallback(() => {
+    setFollowSignal((n) => n + 1);
+  }, []);
 
   const workspace = useDevAlignmentWorkspace({
     devMode,
@@ -81,10 +133,11 @@ export function Player({
   const {
     isLoopingOuen,
     activeOuenNumber,
+    ouenCount,
     prevOuen: handlePrevOuen,
     nextOuen: handleNextOuen,
     toggleLoopOuen: handleToggleLoopOuen,
-  } = useOuenPracticeLoop(workspace.ouenPoints, currentTime, isPlaying, seekTo);
+  } = useOuenPracticeLoop(workspace.ouenPoints, currentTime, isPlaying, seekTo, triggerFollow);
 
   const pageStyle = useMemo(
     () =>
@@ -169,8 +222,8 @@ export function Player({
               className="setlist-btn header-icon-btn"
               onClick={() => setSetlistOpen(true)}
               aria-expanded={setlistOpen}
-              aria-label="開啟曲目清單"
-              title="開啟曲目清單"
+              aria-label="開啟歌單"
+              title="開啟歌單"
             >
               <svg className="setlist-btn-icon" viewBox="0 0 16 12" aria-hidden="true">
                 <path
@@ -220,15 +273,14 @@ export function Player({
               <span className="status-chip wip-ouen">應援編寫中</span>
             )}
             {devMode && !audio.effectiveAudioMissing && <span className="status-chip">音檔就緒</span>}
-            {devMode && (
-              <span className="status-chip" style={{ background: "#e3f2fd", color: "#0288d1" }}>
-                已鎖定 {workspace.lockedSet.size}/{workspace.lyrics.length} 句 (完成率{" "}
-                {workspace.lyrics.length > 0
-                  ? Math.round((workspace.lockedSet.size / workspace.lyrics.length) * 100)
-                  : 0}
-                %)
-              </span>
-            )}
+            {devMode && (() => {
+              const lockProgress = getSongLockProgress(workspace.lyrics.length, workspace.lockedSet.size);
+              return (
+                <span className="status-chip" style={{ background: "#e3f2fd", color: "#0288d1" }}>
+                  已鎖定 {lockProgress.locked}/{lockProgress.total} 句 (完成率 {lockProgress.pct}%)
+                </span>
+              );
+            })()}
           </div>
         </div>
         {song.note && <p className="song-note">{song.note}</p>}
@@ -237,7 +289,7 @@ export function Player({
             <span>
               快捷鍵：<code>D</code> 切換對齊模式　<code>E</code> 以目前時間設為本句結尾　<code>L</code> 鎖定／解鎖本句　<code>[</code> / <code>]</code> 結尾 ±0.1s
             </span>
-            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+            <div className="dev-shortcut-actions">
               <button
                 type="button"
                 className="dev-btn dev-btn-stamp"
@@ -252,6 +304,18 @@ export function Player({
                 onClick={() => workspace.openInsertModal(0, "before")}
               >
                 + 前奏行
+              </button>
+              <button
+                type="button"
+                className={`dev-btn dev-btn-toggle${workspace.preserveFollowingDurations ? " active" : ""}`}
+                aria-pressed={workspace.preserveFollowingDurations}
+                title="開啟後調整本句結尾時，後續未鎖定歌詞維持原句長整段前後推移，不重新平分秒數"
+                onClick={workspace.togglePreserveFollowingDurations}
+              >
+                <span className="dev-toggle-dot" aria-hidden="true" />
+                {workspace.preserveFollowingDurations
+                  ? "不重新計算歌詞秒數：開"
+                  : "不重新計算歌詞秒數：關"}
               </button>
             </div>
           </div>
@@ -277,26 +341,7 @@ export function Player({
             )}
             {(meta.youtubeId || meta.spotifyTrackId) && (
               <div className="song-media-links">
-                {meta.youtubeId && (
-                  <a
-                    href={`https://www.youtube.com/watch?v=${meta.youtubeId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="media-link-btn"
-                  >
-                    YouTube ↗
-                  </a>
-                )}
-                {meta.spotifyTrackId && (
-                  <a
-                    href={`https://open.spotify.com/track/${meta.spotifyTrackId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="media-link-btn"
-                  >
-                    Spotify ↗
-                  </a>
-                )}
+                <MediaLinks youtubeId={meta.youtubeId} spotifyTrackId={meta.spotifyTrackId} />
               </div>
             )}
           </div>
@@ -341,26 +386,7 @@ export function Player({
             >
               選擇本機音檔
             </button>
-            {meta.youtubeId && (
-              <a
-                href={`https://www.youtube.com/watch?v=${meta.youtubeId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="media-link-btn"
-              >
-                前往 YouTube 官方影音 ↗
-              </a>
-            )}
-            {meta.spotifyTrackId && (
-              <a
-                href={`https://open.spotify.com/track/${meta.spotifyTrackId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="media-link-btn"
-              >
-                前往 Spotify 聆聽 ↗
-              </a>
-            )}
+            <MediaLinks youtubeId={meta.youtubeId} spotifyTrackId={meta.spotifyTrackId} verbose />
           </div>
         </div>
       )}
@@ -371,6 +397,8 @@ export function Player({
         currentIndex={workspace.currentIndex}
         activeIndices={activeIndices}
         currentTime={currentTime}
+        isPlaying={isPlaying}
+        followSignal={followSignal}
         onSeek={seekTo}
         lockedLines={workspace.lockedSet}
         devMode={devMode}
@@ -403,26 +431,7 @@ export function Player({
       />
       {(meta.youtubeId || meta.spotifyTrackId) && (
         <div className="mobile-sheet-footer">
-          {meta.youtubeId && (
-            <a
-              href={`https://www.youtube.com/watch?v=${meta.youtubeId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="media-link-btn"
-            >
-              YouTube ↗
-            </a>
-          )}
-          {meta.spotifyTrackId && (
-            <a
-              href={`https://open.spotify.com/track/${meta.spotifyTrackId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="media-link-btn"
-            >
-              Spotify ↗
-            </a>
-          )}
+          <MediaLinks youtubeId={meta.youtubeId} spotifyTrackId={meta.spotifyTrackId} />
         </div>
       )}
       </div>
@@ -433,19 +442,31 @@ export function Player({
         duration={duration}
         speed={speed}
         disabled={audio.effectiveAudioMissing}
-        hasOuen={workspace.ouenPoints.length > 0}
-        ouenCount={workspace.ouenPoints.length}
+        hasOuen={ouenCount > 0}
+        ouenCount={ouenCount}
         activeOuenNumber={activeOuenNumber}
         isLoopingOuen={isLoopingOuen}
         onPrev={onPrev}
         onNext={onNext}
-        onPrevOuen={handlePrevOuen}
-        onNextOuen={handleNextOuen}
-        onToggleLoopOuen={handleToggleLoopOuen}
+        onPrevOuen={() => {
+          triggerFollow();
+          handlePrevOuen();
+        }}
+        onNextOuen={() => {
+          triggerFollow();
+          handleNextOuen();
+        }}
+        onToggleLoopOuen={() => {
+          triggerFollow();
+          handleToggleLoopOuen();
+        }}
         onTogglePlay={togglePlay}
         onSeekTo={seekTo}
         onSeekBy={seekBy}
-        onReplay={replay}
+        onReplay={() => {
+          triggerFollow();
+          replay();
+        }}
         onSpeedChange={setSpeed}
       />
 
