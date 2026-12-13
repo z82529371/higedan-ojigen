@@ -2760,6 +2760,8 @@ a {
   inset: 0;
   z-index: 100;
   background: rgba(24, 28, 32, 0.4);
+  overscroll-behavior: contain;
+  touch-action: none;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease-out;
@@ -2798,6 +2800,7 @@ a {
   flex-shrink: 0;
   padding: 16px 18px 12px;
   border-bottom: 1.5px solid var(--border-strong);
+  touch-action: none;
   background:
     radial-gradient(circle at 100% 0%, rgba(209, 159, 0, 0.12), transparent 55%),
     var(--surface);
@@ -2869,6 +2872,8 @@ a {
   margin: 0;
   padding: 0 0 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   list-style: none;
 }
 

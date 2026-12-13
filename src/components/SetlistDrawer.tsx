@@ -10,13 +10,45 @@ interface SetlistDrawerProps {
 }
 
 export function SetlistDrawer({ open, entries, currentId, onClose, onSelect }: SetlistDrawerProps) {
+  const listRef = useRef<HTMLUListElement | null>(null);
   const activeItemRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      const computedPaddingRight = Number.parseFloat(getComputedStyle(document.body).paddingRight) || 0;
+      document.body.style.paddingRight = `${computedPaddingRight + scrollbarWidth}px`;
+    }
+
     const rafId = requestAnimationFrame(() => {
-      activeItemRef.current?.scrollIntoView({ block: "center" });
+      const list = listRef.current;
+      const item = activeItemRef.current;
+      if (!list || !item) return;
+      const listRect = list.getBoundingClientRect();
+      const itemRect = item.getBoundingClientRect();
+      const targetScrollTop =
+        list.scrollTop + (itemRect.top - listRect.top) - (list.clientHeight - itemRect.height) / 2;
+      const maxScrollTop = Math.max(0, list.scrollHeight - list.clientHeight);
+      list.scrollTop = Math.min(maxScrollTop, Math.max(0, targetScrollTop));
     });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.paddingRight = prevBodyPaddingRight;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -25,7 +57,6 @@ export function SetlistDrawer({ open, entries, currentId, onClose, onSelect }: S
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      cancelAnimationFrame(rafId);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open, onClose]);
@@ -51,7 +82,7 @@ export function SetlistDrawer({ open, entries, currentId, onClose, onSelect }: S
           </button>
         </div>
 
-        <ul className="setlist-drawer-list">
+        <ul ref={listRef} className="setlist-drawer-list">
           {entries.map((entry, idx) => {
             const number = String(idx + 1).padStart(2, "0");
             const isActive = entry.id === currentId;
