@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { buildOuenRows } from "./projection";
-import { isElementInVisibleLyricsArea, smoothScrollToElement } from "./smoothScroll";
+import {
+  createSpringScrollController,
+  isElementInVisibleLyricsArea,
+  readClampedVisibleCenterScrollTop,
+  type SpringScrollController,
+} from "./smoothScroll";
 
 function prefersReducedMotion(): boolean {
   return (
@@ -34,13 +39,26 @@ export function useLyricsAutoScroll({
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const programmaticScrollUntilRef = useRef(0);
   const lastProgrammaticScrollYRef = useRef(0);
-  const cancelScrollRef = useRef<(() => void) | null>(null);
+  const springScrollRef = useRef<SpringScrollController | null>(null);
   const prevFollowSignalRef = useRef(followSignal);
   const pendingTimeFallbackRef = useRef(false);
   const currentTimeRef = useRef(currentTime);
   currentTimeRef.current = currentTime;
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [activeRowVisible, setActiveRowVisible] = useState(true);
+
+  if (springScrollRef.current === null) {
+    springScrollRef.current = createSpringScrollController({
+      onFrame: () => {
+        programmaticScrollUntilRef.current = Date.now() + 250;
+        lastProgrammaticScrollYRef.current = window.scrollY;
+      },
+      onComplete: () => {
+        programmaticScrollUntilRef.current = Date.now() + 250;
+        lastProgrammaticScrollYRef.current = window.scrollY;
+      },
+    });
+  }
 
   const findScrollRowIndex = useCallback(
     (lineIndex: number | null, allowTimeFallback: boolean): number => {
@@ -68,33 +86,21 @@ export function useLyricsAutoScroll({
       const el = rowRefs.current[idx];
       if (!el) return;
 
-      cancelScrollRef.current?.();
-      cancelScrollRef.current = null;
-
       if (prefersReducedMotion()) {
+        springScrollRef.current?.cancel();
         programmaticScrollUntilRef.current = Date.now() + 250;
         el.scrollIntoView({ block: "center", behavior: "auto" });
         lastProgrammaticScrollYRef.current = window.scrollY;
         return;
       }
 
-      cancelScrollRef.current = smoothScrollToElement(el, {
-        durationMs: 420,
-        onFrame: () => {
-          programmaticScrollUntilRef.current = Date.now() + 250;
-          lastProgrammaticScrollYRef.current = window.scrollY;
-        },
-        onComplete: () => {
-          cancelScrollRef.current = null;
-          programmaticScrollUntilRef.current = Date.now() + 250;
-          lastProgrammaticScrollYRef.current = window.scrollY;
-        },
-      });
+      const targetTop = readClampedVisibleCenterScrollTop(el);
+      springScrollRef.current?.scrollTo(targetTop);
     },
     [findScrollRowIndex],
   );
 
-  useEffect(() => () => cancelScrollRef.current?.(), []);
+  useEffect(() => () => springScrollRef.current?.cancel(), []);
 
   useEffect(() => {
     const followTriggered = followSignal !== prevFollowSignalRef.current;
@@ -114,13 +120,12 @@ export function useLyricsAutoScroll({
     if (!isPlaying || currentIndex === null) return;
 
     const pauseOnUserScroll = () => {
-      cancelScrollRef.current?.();
-      cancelScrollRef.current = null;
+      springScrollRef.current?.cancel();
       programmaticScrollUntilRef.current = 0;
       setAutoScrollPaused(true);
     };
     const handleScroll = () => {
-      if (cancelScrollRef.current !== null) return;
+      if (springScrollRef.current?.isAnimating()) return;
       if (Date.now() <= programmaticScrollUntilRef.current) return;
       if (Math.abs(window.scrollY - lastProgrammaticScrollYRef.current) < 3) return;
       setAutoScrollPaused(true);

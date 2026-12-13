@@ -119,6 +119,109 @@ export function isElementInVisibleLyricsArea(el: HTMLElement): boolean {
   return isElementFullyInBounds(readLyricsViewportMetrics(el));
 }
 
+export function readClampedVisibleCenterScrollTop(el: HTMLElement): number {
+  const metrics = readLyricsViewportMetrics(el);
+  const rawTarget = computeVisibleCenterScrollTop({
+    ...metrics,
+    currentScrollY: window.scrollY,
+  });
+  const docHeight = document.documentElement?.scrollHeight ?? 0;
+  const maxScrollY = Math.max(0, docHeight - metrics.viewportHeight);
+  return maxScrollY > 0 ? Math.min(rawTarget, maxScrollY) : rawTarget;
+}
+
+export interface SpringScrollController {
+  scrollTo: (targetTop: number) => void;
+  cancel: () => void;
+  isAnimating: () => boolean;
+}
+
+export interface SpringScrollOptions {
+  omega?: number;
+  minDeltaPx?: number;
+  onFrame?: () => void;
+  onComplete?: () => void;
+}
+
+/**
+ * Creates an interruptible, critically-damped spring scroll controller for
+ * `window`. Updating the target mid-flight preserves current position and
+ * velocity so consecutive lyric switches glide continuously without braking.
+ */
+export function createSpringScrollController({
+  omega = 10.5,
+  minDeltaPx = 4,
+  onFrame,
+  onComplete,
+}: SpringScrollOptions = {}): SpringScrollController {
+  let rafId = 0;
+  let animating = false;
+  let pos = 0;
+  let vel = 0;
+  let target = 0;
+  let lastTime = 0;
+
+  const stop = () => {
+    animating = false;
+    vel = 0;
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const step = (now: number) => {
+    if (!animating) return;
+    const dt = lastTime > 0 ? Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000)) : 1 / 60;
+    lastTime = now;
+
+    const disp = pos - target;
+    const exp = Math.exp(-omega * dt);
+    const term = vel + omega * disp;
+    const newDisp = (disp + term * dt) * exp;
+    const newVel = (vel - term * omega * dt) * exp;
+
+    pos = target + newDisp;
+    vel = newVel;
+
+    if (Math.abs(newDisp) < 0.5 && Math.abs(vel) < 2) {
+      window.scrollTo({ top: target, behavior: "auto" });
+      onFrame?.();
+      stop();
+      onComplete?.();
+      return;
+    }
+
+    window.scrollTo({ top: pos, behavior: "auto" });
+    onFrame?.();
+    rafId = window.requestAnimationFrame(step);
+  };
+
+  return {
+    scrollTo(targetTop: number) {
+      target = Math.max(0, targetTop);
+      if (animating) return;
+
+      pos = window.scrollY;
+      if (Math.abs(target - pos) < minDeltaPx) {
+        onComplete?.();
+        return;
+      }
+
+      vel = 0;
+      animating = true;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(step);
+    },
+    cancel() {
+      stop();
+    },
+    isAnimating() {
+      return animating;
+    },
+  };
+}
+
 export interface SmoothScrollOptions {
   durationMs?: number;
   onFrame?: () => void;

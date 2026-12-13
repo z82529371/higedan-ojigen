@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   computeVisibleCenterScrollTop,
+  createSpringScrollController,
   easeOutCubic,
   isElementFullyInBounds,
   smoothScrollToElement,
@@ -88,6 +89,60 @@ describe("smoothScroll", () => {
       expect(cancelRafSpy).toHaveBeenCalledWith(42);
     } finally {
       window.scrollTo = originalScrollTo;
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+    }
+  });
+
+  it("spring scroll controller updates target mid-flight without cancelling rAF and settles", () => {
+    const scrollToSpy = vi.fn();
+    const originalScrollTo = window.scrollTo;
+    const originalScrollY = window.scrollY;
+    window.scrollTo = scrollToSpy;
+    Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
+
+    let nextId = 1;
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => nextId++);
+    const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+
+    try {
+      const onComplete = vi.fn();
+      const controller = createSpringScrollController({ onComplete });
+
+      // Ignores tiny delta below threshold
+      controller.scrollTo(2);
+      expect(controller.isAnimating()).toBe(false);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+
+      // Starts spring animation
+      controller.scrollTo(200);
+      expect(controller.isAnimating()).toBe(true);
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+
+      // Advance a few frames, then retarget mid-flight without cancelling
+      let now = performance.now();
+      for (let i = 0; i < 3; i++) {
+        now += 16;
+        const step = rafSpy.mock.calls.at(-1)?.[0];
+        step?.(now);
+      }
+      expect(cancelRafSpy).not.toHaveBeenCalled();
+
+      controller.scrollTo(320);
+      expect(controller.isAnimating()).toBe(true);
+      expect(cancelRafSpy).not.toHaveBeenCalled();
+
+      // Run until settled
+      for (let i = 0; i < 120 && controller.isAnimating(); i++) {
+        now += 16;
+        const step = rafSpy.mock.calls.at(-1)?.[0];
+        step?.(now);
+      }
+      expect(controller.isAnimating()).toBe(false);
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 320, behavior: "auto" });
+    } finally {
+      window.scrollTo = originalScrollTo;
+      Object.defineProperty(window, "scrollY", { value: originalScrollY, writable: true, configurable: true });
       rafSpy.mockRestore();
       cancelRafSpy.mockRestore();
     }

@@ -1339,9 +1339,42 @@ a {
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.read-mode:not(.is-dev) .chant-line.dimmed {
+  opacity: 0.65;
+}
+
+.read-mode:not(.is-dev) .chant-line.counting-down,
+.read-mode:not(.is-dev) .chant-line.active {
+  opacity: 1;
+}
+
+.read-mode:not(.is-dev) .chant-text,
+.read-mode:not(.is-dev) .chant-romaji,
+.read-mode:not(.is-dev) .chant-markers,
+.read-mode:not(.is-dev) .standalone-gestures,
+.read-mode:not(.is-dev) .standalone-chorus {
+  transform-origin: left center;
+  transition:
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.read-mode:not(.is-dev) .chant-line.active .chant-text,
+.read-mode:not(.is-dev) .chant-line.active .standalone-chorus {
+  transform: scale(1.02);
+}
+
+.read-mode:not(.is-dev) .chant-line.active .chant-romaji,
+.read-mode:not(.is-dev) .chant-line.active .chant-markers,
+.read-mode:not(.is-dev) .chant-line.active .standalone-gestures {
+  transform: scale(1.015);
 }
 
 .chant-line:focus {
@@ -1355,6 +1388,10 @@ a {
 
 .chant-line.dimmed:hover {
   background: rgba(0, 0, 0, 0.025);
+}
+
+.read-mode:not(.is-dev) .chant-line.dimmed:hover {
+  opacity: 0.88;
 }
 
 .chant-line.locked {
@@ -2000,6 +2037,14 @@ a {
   width: 3px;
   border-radius: 999px;
   background: var(--bar-bg, #d7dadd);
+  transform-origin: left center;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.read-mode:not(.is-dev) .chant-line.active::before {
+  transform: scaleY(1.08) scaleX(1.25);
 }
 
 .chant-line.lyrics::before {

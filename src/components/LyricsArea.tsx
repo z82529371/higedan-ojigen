@@ -1,4 +1,11 @@
-import { memo, useMemo, type CSSProperties, type ReactNode } from "react";
+import {
+  memo,
+  useCallback,
+  useMemo,
+  type CSSProperties,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
 import type { LyricLine, ResolvedOuenPoint } from "../types";
 import {
   ACTION_LABEL,
@@ -12,6 +19,10 @@ import {
   type LyricFragment,
 } from "../lyrics/projection";
 import { useLyricsAutoScroll } from "../lyrics/useLyricsAutoScroll";
+
+type OuenRow = ReturnType<typeof buildOuenRows>[number];
+type LineRow = Extract<OuenRow, { kind: "line" }>;
+type StandaloneRow = Extract<OuenRow, { kind: "standalone" }>;
 
 export interface DevLineToolbarContext {
   line: LyricLine;
@@ -34,10 +45,41 @@ interface LyricsAreaProps {
   renderDevLineToolbar?: (ctx: DevLineToolbarContext) => ReactNode;
 }
 
+function computeLineMarkerMask(item: LineRow, currentTime: number): number {
+  let mask = 0;
+  let bit = 0;
+  for (const m of item.markers) {
+    if (isOuenPointActive(m.point, currentTime)) {
+      mask |= 1 << (bit % 30);
+    }
+    bit++;
+  }
+  for (const f of item.coloring.fragments) {
+    if (!f.attachedMarkers) continue;
+    for (const m of f.attachedMarkers) {
+      if (isOuenPointActive(m.point, currentTime)) {
+        mask |= 1 << (bit % 30);
+      }
+      bit++;
+    }
+  }
+  return mask;
+}
+
+function computeStandaloneMarkerMask(item: StandaloneRow, currentTime: number): number {
+  let mask = 0;
+  for (let i = 0; i < item.markers.length; i++) {
+    if (isOuenPointActive(item.markers[i].point, currentTime)) {
+      mask |= 1 << (i % 30);
+    }
+  }
+  return mask;
+}
+
 function renderSingleFragment(
   f: LyricFragment,
   key: number,
-  currentTime: number,
+  isMarkerActive: (marker: LineMarker) => boolean,
   suppressRomaji = false,
 ) {
   const hasMarkers = f.attachedMarkers && f.attachedMarkers.length > 0;
@@ -57,7 +99,7 @@ function renderSingleFragment(
       {hasMarkers && (
         <span className="inline-anchored-markers">
           {f.attachedMarkers!.map((m, j) => {
-            const active = isOuenPointActive(m.point, currentTime);
+            const active = isMarkerActive(m);
             return (
               <span
                 key={j}
@@ -78,25 +120,31 @@ function renderSingleFragment(
   );
 }
 
-function renderLyricFragments(fragments: LyricFragment[], currentTime: number) {
+function renderLyricFragments(
+  fragments: LyricFragment[],
+  isMarkerActive: (marker: LineMarker) => boolean,
+) {
   return groupFragmentsForRender(fragments).map((run, idx) => {
     if (run.kind === "romaji-group") {
       return (
         <span key={idx} className="inline-anchored-fragment">
           <span>
-            {run.fragments.map((item, k) => renderSingleFragment(item, k, currentTime, true))}
+            {run.fragments.map((item, k) => renderSingleFragment(item, k, isMarkerActive, true))}
           </span>
           {run.romaji && <span className="fragment-romaji">{run.romaji}</span>}
         </span>
       );
     }
-    return renderSingleFragment(run.fragment, idx, currentTime);
+    return renderSingleFragment(run.fragment, idx, isMarkerActive);
   });
 }
 
-function renderMarkerBadges(markers: readonly LineMarker[], currentTime: number) {
+function renderMarkerBadges(
+  markers: readonly LineMarker[],
+  isMarkerActive: (marker: LineMarker) => boolean,
+) {
   return markers.map((m, j) => {
-    const active = isOuenPointActive(m.point, currentTime);
+    const active = isMarkerActive(m);
     return (
       <span
         key={j}
@@ -111,6 +159,219 @@ function renderMarkerBadges(markers: readonly LineMarker[], currentTime: number)
   });
 }
 
+interface LyricLineRowProps {
+  item: LineRow;
+  rowIndex: number;
+  rowRefs: MutableRefObject<(HTMLDivElement | null)[]>;
+  isActive: boolean;
+  isLocked: boolean;
+  countdown: number | null;
+  activeMarkerMask: number;
+  devLiveTime: number | null;
+  devMode: boolean;
+  seekAndFollow: (time: number) => void;
+  renderDevLineToolbar?: (ctx: DevLineToolbarContext) => ReactNode;
+}
+
+const LyricLineRow = memo(function LyricLineRow({
+  item,
+  rowIndex,
+  rowRefs,
+  isActive,
+  isLocked,
+  countdown,
+  activeMarkerMask,
+  devLiveTime,
+  devMode,
+  seekAndFollow,
+  renderDevLineToolbar,
+}: LyricLineRowProps) {
+  const hasOuen = item.actionTypes.length > 0 || item.markers.length > 0;
+  const setRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      rowRefs.current[rowIndex] = el;
+    },
+    [rowRefs, rowIndex],
+  );
+  const barStyle = useMemo(
+    () =>
+      item.actionTypes.length > 0
+        ? ({ "--bar-bg": buildBarBackground(item.actionTypes) } as CSSProperties)
+        : undefined,
+    [item.actionTypes],
+  );
+
+  let bit = 0;
+  const markerBitIndex = new Map<LineMarker, number>();
+  for (const m of item.markers) {
+    markerBitIndex.set(m, bit++);
+  }
+  for (const f of item.coloring.fragments) {
+    if (!f.attachedMarkers) continue;
+    for (const m of f.attachedMarkers) {
+      markerBitIndex.set(m, bit++);
+    }
+  }
+  const isMarkerActive = (m: LineMarker) => {
+    const idx = markerBitIndex.get(m) ?? 0;
+    return (activeMarkerMask & (1 << (idx % 30))) !== 0;
+  };
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      ref={setRef}
+      className={`chant-line ${isActive ? "active" : "dimmed"}${countdown !== null ? " counting-down" : ""}${item.isOverlapEcho ? " overlap" : ""}${devMode && isLocked ? " locked" : ""} ${item.actionTypes.join(" ")}`}
+      style={barStyle}
+      onClick={(e) => {
+        if (e.detail > 0) {
+          e.currentTarget.blur();
+        }
+        if (window.getSelection()?.toString()) return;
+        seekAndFollow(getLineSeekTarget(item.line));
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          seekAndFollow(getLineSeekTarget(item.line));
+        }
+      }}
+    >
+      <div className={`chant-time${hasOuen ? " has-ouen" : ""}`}>
+        {devMode && (
+          <div className="chant-time-meta">
+            <span>
+              {item.line.start.toFixed(1)}s ~ {item.line.end.toFixed(1)}s
+            </span>
+            <span className="chant-time-len">
+              (長度: {(item.line.end - item.line.start).toFixed(1)}秒)
+            </span>
+            {isActive && devLiveTime !== null && (
+              <span className="chant-time-live">
+                ▶ 已唱 {(devLiveTime - item.line.start).toFixed(1)}s / 剩{" "}
+                {(item.line.end - devLiveTime).toFixed(1)}s
+              </span>
+            )}
+            {countdown !== null && <span className="line-countdown-inline">⏳ {countdown}</span>}
+          </div>
+        )}
+        {renderDevLineToolbar?.({
+          line: item.line,
+          lineIndex: item.lineIndex,
+          isLocked,
+          hasOuen,
+        })}
+      </div>
+      {!devMode && countdown !== null && (
+        <span className="line-countdown-inline">
+          <span>⏳</span>
+          <span>{countdown}</span>
+        </span>
+      )}
+      {item.markers.length > 0 && (
+        <div className="chant-markers">{renderMarkerBadges(item.markers, isMarkerActive)}</div>
+      )}
+      <div className="chant-text">
+        {renderLyricFragments(item.coloring.fragments, isMarkerActive)}
+      </div>
+      {(item.line.romaji ?? item.romaji) && (
+        <div className="chant-romaji">{item.line.romaji ?? item.romaji}</div>
+      )}
+    </div>
+  );
+});
+
+interface StandaloneMarkerRowProps {
+  item: StandaloneRow;
+  rowIndex: number;
+  rowRefs: MutableRefObject<(HTMLDivElement | null)[]>;
+  isActive: boolean;
+  countdown: number | null;
+  activeMarkerMask: number;
+  devMode: boolean;
+  seekAndFollow: (time: number) => void;
+}
+
+const StandaloneMarkerRow = memo(function StandaloneMarkerRow({
+  item,
+  rowIndex,
+  rowRefs,
+  isActive,
+  countdown,
+  activeMarkerMask,
+  devMode,
+  seekAndFollow,
+}: StandaloneMarkerRowProps) {
+  const setRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      rowRefs.current[rowIndex] = el;
+    },
+    [rowRefs, rowIndex],
+  );
+  const barStyle = useMemo(
+    () =>
+      item.actionTypes.length > 0
+        ? ({ "--bar-bg": buildBarBackground(item.actionTypes) } as CSSProperties)
+        : undefined,
+    [item.actionTypes],
+  );
+
+  const markerBitIndex = new Map<LineMarker, number>();
+  for (let i = 0; i < item.markers.length; i++) {
+    markerBitIndex.set(item.markers[i], i);
+  }
+  const isMarkerActive = (m: LineMarker) => {
+    const idx = markerBitIndex.get(m) ?? 0;
+    return (activeMarkerMask & (1 << (idx % 30))) !== 0;
+  };
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      ref={setRef}
+      className={`chant-line marker-line ${item.topClass}${isActive ? " active" : " dimmed"}${countdown !== null ? " counting-down" : ""}`}
+      style={barStyle}
+      onClick={() => seekAndFollow(item.time)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          seekAndFollow(item.time);
+        }
+      }}
+    >
+      {devMode && countdown !== null && (
+        <div className="standalone-meta">
+          <span className="line-countdown-inline">⏳ {countdown}</span>
+        </div>
+      )}
+      {!devMode && countdown !== null && (
+        <span className="line-countdown-inline">
+          <span>⏳</span>
+          <span>{countdown}</span>
+        </span>
+      )}
+      {item.markers.some((m) => m.type !== "chorus") && (
+        <div className="standalone-gestures">
+          {renderMarkerBadges(
+            item.markers.filter((m) => m.type !== "chorus"),
+            isMarkerActive,
+          )}
+        </div>
+      )}
+      {item.markers
+        .filter((m) => m.type === "chorus")
+        .map((m, j) => (
+          <div key={j} className="standalone-chorus" style={{ color: m.color }}>
+            {m.label}
+            {m.romaji && <span className="marker-romaji">{m.romaji}</span>}
+          </div>
+        ))}
+    </div>
+  );
+});
+
 export const LyricsArea = memo(function LyricsArea({
   lyrics,
   ouenPoints,
@@ -121,7 +382,7 @@ export const LyricsArea = memo(function LyricsArea({
   followSignal = 0,
   onSeek,
   lockedLines,
-  devMode,
+  devMode = false,
   renderDevLineToolbar,
 }: LyricsAreaProps) {
   const rows = useMemo(() => buildOuenRows(lyrics, ouenPoints), [lyrics, ouenPoints]);
@@ -134,148 +395,53 @@ export const LyricsArea = memo(function LyricsArea({
     onSeek,
   });
 
-  const activeRowIndices = new Set<number>();
-  rows.forEach((item, idx) => {
-    const active =
-      item.kind === "line"
-        ? activeIndices
-          ? activeIndices.has(item.lineIndex)
-          : item.lineIndex === currentIndex
-        : isOuenPointActive(item.point, currentTime);
-    if (active) activeRowIndices.add(idx);
-  });
+  const quantizedDevTime = devMode ? Math.round(currentTime * 10) / 10 : null;
 
   return (
     <div className={`read-mode${devMode ? " is-dev" : ""}`}>
       {rows.map((item, i) => {
         if (item.kind === "line") {
-          const isActive = activeRowIndices.has(i);
+          const isActive = activeIndices
+            ? activeIndices.has(item.lineIndex)
+            : item.lineIndex === currentIndex;
           const isLocked = lockedLines?.has(item.lineIndex) ?? false;
           const countdown = getCountdownSeconds(item, currentTime);
-          const hasOuen = item.actionTypes.length > 0 || item.markers.length > 0;
+          const activeMarkerMask = computeLineMarkerMask(item, currentTime);
 
           return (
-            <div
+            <LyricLineRow
               key={i}
-              role="button"
-              tabIndex={0}
-              ref={(el) => {
-                rowRefs.current[i] = el;
-              }}
-              className={`chant-line ${isActive ? "active" : "dimmed"}${countdown !== null ? " counting-down" : ""}${item.isOverlapEcho ? " overlap" : ""}${devMode && isLocked ? " locked" : ""} ${item.actionTypes.join(" ")}`}
-              style={
-                item.actionTypes.length > 0
-                  ? ({ "--bar-bg": buildBarBackground(item.actionTypes) } as CSSProperties)
-                  : undefined
-              }
-              onClick={(e) => {
-                if (e.detail > 0) {
-                  e.currentTarget.blur();
-                }
-                if (window.getSelection()?.toString()) return;
-                seekAndFollow(getLineSeekTarget(item.line));
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  seekAndFollow(getLineSeekTarget(item.line));
-                }
-              }}
-            >
-              <div className={`chant-time${hasOuen ? " has-ouen" : ""}`}>
-                {devMode && (
-                  <div className="chant-time-meta">
-                    <span>
-                      {item.line.start.toFixed(1)}s ~ {item.line.end.toFixed(1)}s
-                    </span>
-                    <span className="chant-time-len">
-                      (長度: {(item.line.end - item.line.start).toFixed(1)}秒)
-                    </span>
-                    {isActive && (
-                      <span className="chant-time-live">
-                        ▶ 已唱 {(currentTime - item.line.start).toFixed(1)}s / 剩 {(item.line.end - currentTime).toFixed(1)}s
-                      </span>
-                    )}
-                    {countdown !== null && (
-                      <span className="line-countdown-inline">⏳ {countdown}</span>
-                    )}
-                  </div>
-                )}
-                {renderDevLineToolbar?.({
-                  line: item.line,
-                  lineIndex: item.lineIndex,
-                  isLocked,
-                  hasOuen,
-                })}
-              </div>
-              {!devMode && countdown !== null && (
-                <span className="line-countdown-inline">
-                  <span>⏳</span>
-                  <span>{countdown}</span>
-                </span>
-              )}
-              {item.markers.length > 0 && (
-                <div className="chant-markers">{renderMarkerBadges(item.markers, currentTime)}</div>
-              )}
-              <div className="chant-text">
-                {renderLyricFragments(item.coloring.fragments, currentTime)}
-              </div>
-              {(item.line.romaji ?? item.romaji) && (
-                <div className="chant-romaji">{item.line.romaji ?? item.romaji}</div>
-              )}
-            </div>
+              item={item}
+              rowIndex={i}
+              rowRefs={rowRefs}
+              isActive={isActive}
+              isLocked={isLocked}
+              countdown={countdown}
+              activeMarkerMask={activeMarkerMask}
+              devLiveTime={isActive ? quantizedDevTime : null}
+              devMode={devMode}
+              seekAndFollow={seekAndFollow}
+              renderDevLineToolbar={renderDevLineToolbar}
+            />
           );
         }
 
         const isActive = isOuenPointActive(item.point, currentTime);
         const countdown = getCountdownSeconds(item, currentTime);
+        const activeMarkerMask = computeStandaloneMarkerMask(item, currentTime);
+
         return (
-          <div
+          <StandaloneMarkerRow
             key={i}
-            role="button"
-            tabIndex={0}
-            ref={(el) => {
-              rowRefs.current[i] = el;
-            }}
-            className={`chant-line marker-line ${item.topClass}${isActive ? " active" : " dimmed"}${countdown !== null ? " counting-down" : ""}`}
-            style={
-              item.actionTypes.length > 0
-                ? ({ "--bar-bg": buildBarBackground(item.actionTypes) } as CSSProperties)
-                : undefined
-            }
-            onClick={() => seekAndFollow(item.time)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                seekAndFollow(item.time);
-              }
-            }}
-          >
-            {devMode && countdown !== null && (
-              <div className="standalone-meta">
-                <span className="line-countdown-inline">⏳ {countdown}</span>
-              </div>
-            )}
-            {!devMode && countdown !== null && (
-              <span className="line-countdown-inline">
-                <span>⏳</span>
-                <span>{countdown}</span>
-              </span>
-            )}
-            {item.markers.some((m) => m.type !== "chorus") && (
-              <div className="standalone-gestures">
-                {renderMarkerBadges(item.markers.filter((m) => m.type !== "chorus"), currentTime)}
-              </div>
-            )}
-            {item.markers
-              .filter((m) => m.type === "chorus")
-              .map((m, j) => (
-                <div key={j} className="standalone-chorus" style={{ color: m.color }}>
-                  {m.label}
-                  {m.romaji && <span className="marker-romaji">{m.romaji}</span>}
-                </div>
-              ))}
-          </div>
+            item={item}
+            rowIndex={i}
+            rowRefs={rowRefs}
+            isActive={isActive}
+            countdown={countdown}
+            activeMarkerMask={activeMarkerMask}
+            devMode={devMode}
+            seekAndFollow={seekAndFollow}
+          />
         );
       })}
       {showJumpToActive && (

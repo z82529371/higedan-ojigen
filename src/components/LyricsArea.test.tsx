@@ -253,6 +253,8 @@ describe("LyricsArea", () => {
   });
 
   it("scrolls to standalone ouen row when followSignal fires during an interlude (currentIndex null)", () => {
+    const originalScrollTo = window.scrollTo;
+    window.scrollTo = vi.fn();
     const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
     const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
     const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
@@ -286,6 +288,16 @@ describe("LyricsArea", () => {
         />,
       );
 
+      // Settle the initial mount scroll before triggering followSignal
+      let now = performance.now();
+      let cursor = 0;
+      for (let i = 0; i < 120 && cursor < rafSpy.mock.calls.length; i++) {
+        const step = rafSpy.mock.calls[cursor]?.[0];
+        cursor = rafSpy.mock.calls.length;
+        now += 16;
+        step?.(now);
+      }
+
       rafSpy.mockClear();
 
       rerender(
@@ -302,6 +314,7 @@ describe("LyricsArea", () => {
 
       expect(rafSpy).toHaveBeenCalledTimes(1);
     } finally {
+      window.scrollTo = originalScrollTo;
       rafSpy.mockRestore();
       cancelRafSpy.mockRestore();
       rectSpy.mockRestore();
