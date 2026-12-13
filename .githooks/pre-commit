@@ -2,5 +2,11 @@
 set -e
 
 ./node_modules/.bin/tsc -b
-./node_modules/.bin/eslint src
+./node_modules/.bin/eslint src --max-warnings=0
 ./node_modules/.bin/vitest run
+
+staged_audio=$(git diff --cached --name-only --diff-filter=ACMR -- 'public/audio/*.m4a')
+if [ -n "$staged_audio" ]; then
+  # shellcheck disable=SC2086
+  node scripts/audit-audio.mjs $staged_audio
+fi

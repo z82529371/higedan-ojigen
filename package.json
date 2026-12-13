@@ -16,6 +16,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint src --max-warnings=0",
     "check": "tsc -b && eslint src --max-warnings=0 && vitest run",
+    "audit:audio": "node scripts/audit-audio.mjs",
     "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
