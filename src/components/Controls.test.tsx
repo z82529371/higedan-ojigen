@@ -13,7 +13,6 @@ function baseProps() {
     onTogglePlay: vi.fn(),
     onSeekTo: vi.fn(),
     onSeekBy: vi.fn(),
-    onReplay: vi.fn(),
     onSpeedChange: vi.fn(),
   };
 }

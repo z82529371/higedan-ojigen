@@ -383,9 +383,17 @@ export function Player({
           {workspace.saveError}
         </div>
       )}
-      {song.note && (
+      {(song.note || meta.youtubeId || meta.spotifyTrackId) && (
         <div className="mobile-sheet-intro">
-          <p className="song-note">{song.note}</p>
+          {song.note && <p className="song-note">{song.note}</p>}
+          {(meta.youtubeId || meta.spotifyTrackId) && (
+            <div className="mobile-sheet-links">
+              <span className="mobile-sheet-links-label">原曲參考</span>
+              <div className="song-media-links">
+                <MediaLinks youtubeId={meta.youtubeId} spotifyTrackId={meta.spotifyTrackId} />
+              </div>
+            </div>
+          )}
         </div>
       )}
       {audio.effectiveAudioMissing && (
@@ -457,11 +465,6 @@ export function Player({
             : undefined
         }
       />
-      {(meta.youtubeId || meta.spotifyTrackId) && (
-        <div className="mobile-sheet-footer">
-          <MediaLinks youtubeId={meta.youtubeId} spotifyTrackId={meta.spotifyTrackId} />
-        </div>
-      )}
       </div>
 
       <Controls
@@ -491,10 +494,6 @@ export function Player({
         onTogglePlay={togglePlay}
         onSeekTo={seekTo}
         onSeekBy={seekBy}
-        onReplay={() => {
-          triggerFollow();
-          replay();
-        }}
         onSpeedChange={setSpeed}
         repeatMode={repeatMode}
         onCycleRepeatMode={onCycleRepeatMode}

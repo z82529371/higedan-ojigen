@@ -42,7 +42,6 @@ interface ControlsProps {
   onTogglePlay: () => void;
   onSeekTo: (time: number) => void;
   onSeekBy: (delta: number) => void;
-  onReplay: () => void;
   onSpeedChange: (speed: number) => void;
 }
 
@@ -71,7 +70,6 @@ export const Controls = memo(function Controls({
   onTogglePlay,
   onSeekTo,
   onSeekBy,
-  onReplay,
   onSpeedChange,
 }: ControlsProps) {
   const max = duration || 0;
@@ -176,32 +174,6 @@ export const Controls = memo(function Controls({
         </span>
       </div>
       <div className="controls-buttons">
-        <button
-          type="button"
-          className="controls-icon-btn"
-          onClick={onReplay}
-          disabled={disabled}
-          aria-label="從頭重播"
-          title="從頭重播"
-        >
-          <svg className="controls-play-svg" viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M3.5 7.5A4.8 4.8 0 1 1 5 11.2"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <path
-              d="M2.2 4.8V7.8H5.2"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
         <div className="controls-transport">
           <button
             type="button"
