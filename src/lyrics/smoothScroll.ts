@@ -12,6 +12,28 @@ export function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - clamped, 3);
 }
 
+export interface VisibleBounds {
+  topBound: number;
+  bottomBound: number;
+}
+
+/**
+ * Resolves the unobstructed vertical band between the sticky header and bottom
+ * control bar, falling back to the full viewport when the band is too narrow.
+ */
+export function getVisibleVerticalBounds(
+  viewportHeight: number,
+  topObstacleBottom: number,
+  bottomObstacleTop: number,
+): VisibleBounds {
+  const rawTop = Math.max(0, topObstacleBottom);
+  const rawBottom = Math.min(viewportHeight, bottomObstacleTop);
+  if (rawBottom - rawTop > 40) {
+    return { topBound: rawTop, bottomBound: rawBottom };
+  }
+  return { topBound: 0, bottomBound: viewportHeight };
+}
+
 /**
  * Computes the `window.scrollY` target that centers an element within the
  * unobstructed vertical band between the sticky header and bottom control bar.
@@ -24,12 +46,58 @@ export function computeVisibleCenterScrollTop({
   topObstacleBottom,
   bottomObstacleTop,
 }: VisibleCenterInput): number {
-  const topBound = Math.max(0, topObstacleBottom);
-  const bottomBound = Math.min(viewportHeight, bottomObstacleTop);
-  const visibleCenter =
-    bottomBound - topBound > 40 ? (topBound + bottomBound) / 2 : viewportHeight / 2;
+  const { topBound, bottomBound } = getVisibleVerticalBounds(
+    viewportHeight,
+    topObstacleBottom,
+    bottomObstacleTop,
+  );
+  const visibleCenter = (topBound + bottomBound) / 2;
   const elementCenter = elementTop + elementHeight / 2;
   return Math.max(0, currentScrollY + elementCenter - visibleCenter);
+}
+
+/**
+ * Returns true when an element's entire vertical span lies within the
+ * unobstructed lyrics band (with a 1px tolerance for subpixel layout).
+ */
+export function isElementFullyInBounds({
+  elementTop,
+  elementHeight,
+  viewportHeight,
+  topObstacleBottom,
+  bottomObstacleTop,
+}: Omit<VisibleCenterInput, "currentScrollY">): boolean {
+  const { topBound, bottomBound } = getVisibleVerticalBounds(
+    viewportHeight,
+    topObstacleBottom,
+    bottomObstacleTop,
+  );
+  const elementBottom = elementTop + elementHeight;
+  return elementTop >= topBound - 1 && elementBottom <= bottomBound + 1;
+}
+
+function readLyricsViewportMetrics(el: HTMLElement) {
+  const rect = el.getBoundingClientRect();
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+  const stickyBottom =
+    document.querySelector(".player-sticky-wrap")?.getBoundingClientRect().bottom ?? 0;
+  const bottomBarTop =
+    document.querySelector(".song-bottom-bar")?.getBoundingClientRect().top ?? viewportHeight;
+  return {
+    elementTop: rect.top,
+    elementHeight: rect.height,
+    viewportHeight,
+    topObstacleBottom: stickyBottom,
+    bottomObstacleTop: bottomBarTop,
+  };
+}
+
+/**
+ * Returns true if `el` is completely visible between `.player-sticky-wrap`
+ * and `.song-bottom-bar` in the current viewport.
+ */
+export function isElementInVisibleLyricsArea(el: HTMLElement): boolean {
+  return isElementFullyInBounds(readLyricsViewportMetrics(el));
 }
 
 export interface SmoothScrollOptions {
@@ -46,21 +114,11 @@ export function smoothScrollToElement(
   el: HTMLElement,
   { durationMs = 420, onFrame, onComplete }: SmoothScrollOptions = {},
 ): () => void {
-  const rect = el.getBoundingClientRect();
-  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-  const stickyBottom =
-    document.querySelector(".player-sticky-wrap")?.getBoundingClientRect().bottom ?? 0;
-  const bottomBarTop =
-    document.querySelector(".song-bottom-bar")?.getBoundingClientRect().top ?? viewportHeight;
-
+  const metrics = readLyricsViewportMetrics(el);
   const startTop = window.scrollY;
   const targetTop = computeVisibleCenterScrollTop({
-    elementTop: rect.top,
-    elementHeight: rect.height,
+    ...metrics,
     currentScrollY: startTop,
-    viewportHeight,
-    topObstacleBottom: stickyBottom,
-    bottomObstacleTop: bottomBarTop,
   });
 
   if (Math.abs(targetTop - startTop) < 1) {

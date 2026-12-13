@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { computeVisibleCenterScrollTop, easeOutCubic, smoothScrollToElement } from "./smoothScroll";
+import {
+  computeVisibleCenterScrollTop,
+  easeOutCubic,
+  isElementFullyInBounds,
+  smoothScrollToElement,
+} from "./smoothScroll";
 
 describe("smoothScroll", () => {
   it("computes scrollTop centered between top sticky header and bottom control bar", () => {
@@ -27,6 +32,20 @@ describe("smoothScroll", () => {
         bottomObstacleTop: 660,
       }),
     ).toBe(0);
+  });
+
+  it("checks whether an element is completely inside the unobstructed lyrics band", () => {
+    const base = {
+      viewportHeight: 800,
+      topObstacleBottom: 160,
+      bottomObstacleTop: 660,
+    };
+
+    expect(isElementFullyInBounds({ ...base, elementTop: 200, elementHeight: 48 })).toBe(true);
+    expect(isElementFullyInBounds({ ...base, elementTop: 159.5, elementHeight: 48 })).toBe(true);
+    expect(isElementFullyInBounds({ ...base, elementTop: 140, elementHeight: 48 })).toBe(false);
+    expect(isElementFullyInBounds({ ...base, elementTop: 620, elementHeight: 48 })).toBe(false);
+    expect(isElementFullyInBounds({ ...base, elementTop: 700, elementHeight: 48 })).toBe(false);
   });
 
   it("uses easeOutCubic curve and supports cancelling mid-animation", () => {

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_COLOR, buildBarBackground, getLineSeekTarget } from "../lyrics/projection";
 import { LyricsArea } from "./LyricsArea";
+
+afterEach(cleanup);
 
 describe("LyricsArea", () => {
   it("computes seek target slightly inside line start and builds multi-action gradient bars", () => {
@@ -81,14 +83,14 @@ describe("LyricsArea", () => {
     const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
     const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
     const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      top: 600,
-      bottom: 648,
+      top: 900,
+      bottom: 948,
       left: 0,
       right: 300,
       width: 300,
       height: 48,
       x: 0,
-      y: 600,
+      y: 900,
       toJSON: () => ({}),
     });
     const onSeek = vi.fn();
@@ -178,18 +180,90 @@ describe("LyricsArea", () => {
     }
   });
 
-  it("scrolls to standalone ouen row when followSignal fires during an interlude (currentIndex null)", () => {
+  it("hides jump-back pill while active line stays in view, and reveals it once active line leaves view", () => {
     const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
     const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
-    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      top: 600,
-      bottom: 648,
+    let activeTop = 300;
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({
+      top: activeTop,
+      bottom: activeTop + 48,
       left: 0,
       right: 300,
       width: 300,
       height: 48,
       x: 0,
-      y: 600,
+      y: activeTop,
+      toJSON: () => ({}),
+    }));
+
+    try {
+      const lyrics = [
+        { start: 1, end: 5, text: "first line" },
+        { start: 5, end: 9, text: "second line" },
+      ];
+      const { rerender } = render(
+        <LyricsArea
+          lyrics={lyrics}
+          ouenPoints={[]}
+          currentIndex={0}
+          activeIndices={new Set([0])}
+          currentTime={2}
+          isPlaying={true}
+          followSignal={0}
+          onSeek={vi.fn()}
+        />,
+      );
+
+      rafSpy.mockClear();
+
+      // User nudges scroll, but active line is still fully visible inside viewport -> pill stays hidden
+      fireEvent.wheel(window);
+      expect(screen.queryByRole("button", { name: "回到目前歌詞" })).toBeNull();
+
+      // Advancing to next line while still visible does NOT auto-scroll (pause state preserved)
+      rerender(
+        <LyricsArea
+          lyrics={lyrics}
+          ouenPoints={[]}
+          currentIndex={1}
+          activeIndices={new Set([1])}
+          currentTime={6}
+          isPlaying={true}
+          followSignal={0}
+          onSeek={vi.fn()}
+        />,
+      );
+      expect(rafSpy).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: "回到目前歌詞" })).toBeNull();
+
+      // User scrolls further so active line is clipped/off-screen -> pill appears
+      activeTop = 900;
+      fireEvent.scroll(window);
+      expect(screen.getByRole("button", { name: "回到目前歌詞" })).toBeTruthy();
+
+      // User scrolls back so active line is fully visible again -> pill hides again
+      activeTop = 300;
+      fireEvent.scroll(window);
+      expect(screen.queryByRole("button", { name: "回到目前歌詞" })).toBeNull();
+    } finally {
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("scrolls to standalone ouen row when followSignal fires during an interlude (currentIndex null)", () => {
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    const cancelRafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 900,
+      bottom: 948,
+      left: 0,
+      right: 300,
+      width: 300,
+      height: 48,
+      x: 0,
+      y: 900,
       toJSON: () => ({}),
     });
 

@@ -11,7 +11,7 @@ import {
   type LineMarker,
   type LyricFragment,
 } from "../lyrics/projection";
-import { smoothScrollToElement } from "../lyrics/smoothScroll";
+import { isElementInVisibleLyricsArea, smoothScrollToElement } from "../lyrics/smoothScroll";
 
 export interface DevLineToolbarContext {
   line: LyricLine;
@@ -141,6 +141,7 @@ export const LyricsArea = memo(function LyricsArea({
   const currentTimeRef = useRef(currentTime);
   currentTimeRef.current = currentTime;
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
+  const [activeRowVisible, setActiveRowVisible] = useState(true);
   const rows = useMemo(() => buildOuenRows(lyrics, ouenPoints), [lyrics, ouenPoints]);
 
   const findScrollRowIndex = useCallback(
@@ -236,6 +237,27 @@ export const LyricsArea = memo(function LyricsArea({
       window.removeEventListener("scroll", handleScroll);
     };
   }, [isPlaying, currentIndex]);
+
+  useEffect(() => {
+    if (!autoScrollPaused || currentIndex === null) {
+      setActiveRowVisible(true);
+      return;
+    }
+
+    const updateVisibility = () => {
+      const idx = findScrollRowIndex(currentIndex, false);
+      const el = idx >= 0 ? rowRefs.current[idx] : null;
+      setActiveRowVisible(el ? isElementInVisibleLyricsArea(el) : false);
+    };
+
+    updateVisibility();
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    window.addEventListener("resize", updateVisibility, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateVisibility);
+      window.removeEventListener("resize", updateVisibility);
+    };
+  }, [autoScrollPaused, currentIndex, findScrollRowIndex]);
 
   const handleJumpToActive = useCallback(() => {
     setAutoScrollPaused(false);
@@ -393,7 +415,7 @@ export const LyricsArea = memo(function LyricsArea({
           </div>
         );
       })}
-      {autoScrollPaused && currentIndex !== null && (
+      {autoScrollPaused && currentIndex !== null && !activeRowVisible && (
         <button
           type="button"
           className="jump-to-active-btn"
