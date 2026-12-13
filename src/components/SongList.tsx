@@ -163,13 +163,13 @@ export function SongList({
               )}
             </div>
           </div>
-          <h1>Official髭男dism 完整歌單</h1>
+          <h1>Official髭男dism 應援歌單</h1>
           <p className="setlist-subtitle">歌詞節奏同步 × 合唱・拍手・手勢應援練習本</p>
           <div className="setlist-ledger">
             <span className="setlist-ledger-count">
               {isFiltering
                 ? `MATCHED ${filtered.length} / ${songs.length} TRACKS`
-                : `${songs.length} TRACKS · ${ouenStats.withOuen} 首含應援`}
+                : `${songs.length} TRACKS`}
               {devStats && ` · 已完成 ${devStats.doneCount} · 待對齊 ${devStats.wipCount + devStats.emptyCount}`}
             </span>
             <div className="setlist-ledger-actions">
