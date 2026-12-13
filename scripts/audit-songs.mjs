@@ -13,7 +13,7 @@ for (const meta of songs) {
   let chorusJpRomaji = 0;
   for (const point of ouen) {
     for (const action of point.actions ?? []) {
-      if (action.type === "chorus" && action.text && /[^\x20-\x7E]/.test(action.text)) {
+      if (action.type === "chorus" && action.text && /[\u3040-\u30FF\u4E00-\u9FFF]/.test(action.text)) {
         chorusJpTotal++;
         if (action.romaji) chorusJpRomaji++;
       }
