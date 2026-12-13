@@ -34,7 +34,6 @@ function OuenPointRow({
   onDuplicate,
   onRemove,
   onUpdateTime,
-  onError,
 }: {
   point: ResolvedOuenPoint;
   isEditing: boolean;
@@ -43,8 +42,7 @@ function OuenPointRow({
   onEdit: (point: ResolvedOuenPoint) => void;
   onDuplicate: (point: ResolvedOuenPoint) => void;
   onRemove: (start: number, end: number) => void;
-  onUpdateTime: (oldStart: number, oldEnd: number, newStart: number, newEnd: number) => string | null;
-  onError: (msg: string | null) => void;
+  onUpdateTime: (oldStart: number, oldEnd: number, startStr: string, endStr: string) => boolean;
 }) {
   const [startStr, setStartStr] = useState(() => formatTimestampInput(point.start));
   const [endStr, setEndStr] = useState(() => formatTimestampInput(point.end));
@@ -62,20 +60,10 @@ function OuenPointRow({
     (Math.abs(parsedStart - point.start) > 0.001 || Math.abs(parsedEnd - point.end) > 0.001);
 
   const commit = () => {
-    if (parsedStart === null || parsedEnd === null) {
-      onError("請輸入有效的時間格式（例如 1:37.00 或 97）");
+    if (parsedStart !== null && parsedEnd !== null && !isDirty) return;
+    if (!onUpdateTime(point.start, point.end, startStr, endStr)) {
       setStartStr(formatTimestampInput(point.start));
       setEndStr(formatTimestampInput(point.end));
-      return;
-    }
-    if (!isDirty) return;
-    const err = onUpdateTime(point.start, point.end, parsedStart, parsedEnd);
-    if (err) {
-      onError(err);
-      setStartStr(formatTimestampInput(point.start));
-      setEndStr(formatTimestampInput(point.end));
-    } else {
-      onError(null);
     }
   };
 
@@ -175,11 +163,13 @@ export function OuenEditorPanel({
   const {
     form,
     error,
-    setError,
     updateField,
     toggleActionType,
-    loadPoint,
-    clearEditingTarget,
+    editPoint,
+    cancelEdit,
+    removePoint,
+    updatePointTime,
+    isEditingPoint,
     submit,
     duplicate,
     chorusAnalysis,
@@ -191,7 +181,9 @@ export function OuenEditorPanel({
     draftRange,
     onClose,
     onAddOuen,
+    onRemoveOuen,
     onUpdateOuen,
+    onUpdateOuenTime,
   });
 
   if (!open) return null;
@@ -434,10 +426,7 @@ export function OuenEditorPanel({
                 <button
                   type="button"
                   className="dev-btn"
-                  onClick={() => {
-                    clearEditingTarget();
-                    setError(null);
-                  }}
+                  onClick={cancelEdit}
                 >
                   取消編輯
                 </button>
@@ -490,27 +479,13 @@ export function OuenEditorPanel({
                 <OuenPointRow
                   key={`${p.start}-${p.end}`}
                   point={p}
-                  isEditing={
-                    form.editingTarget !== null &&
-                    form.editingTarget.start === p.start &&
-                    form.editingTarget.end === p.end
-                  }
+                  isEditing={isEditingPoint(p)}
                   hasDraftTarget={draftRange !== null}
                   onSeek={onSeek}
-                  onEdit={(pt) => loadPoint(pt, true)}
+                  onEdit={editPoint}
                   onDuplicate={duplicate}
-                  onRemove={(start, end) => {
-                    if (
-                      form.editingTarget &&
-                      form.editingTarget.start === start &&
-                      form.editingTarget.end === end
-                    ) {
-                      clearEditingTarget();
-                    }
-                    onRemoveOuen(start, end);
-                  }}
-                  onUpdateTime={onUpdateOuenTime}
-                  onError={setError}
+                  onRemove={removePoint}
+                  onUpdateTime={updatePointTime}
                 />
               ))}
             </ul>

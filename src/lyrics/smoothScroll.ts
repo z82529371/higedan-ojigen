@@ -76,13 +76,32 @@ export function isElementFullyInBounds({
   return elementTop >= topBound - 1 && elementBottom <= bottomBound + 1;
 }
 
-function readLyricsViewportMetrics(el: HTMLElement) {
-  const rect = el.getBoundingClientRect();
+/**
+ * Reads the visible vertical bounds between `.player-sticky-wrap` and `.song-bottom-bar`.
+ */
+export function getVisibleLyricsBounds(): {
+  topBound: number;
+  bottomBound: number;
+  viewportHeight: number;
+  stickyBottom: number;
+  bottomBarTop: number;
+} {
   const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
   const stickyBottom =
     document.querySelector(".player-sticky-wrap")?.getBoundingClientRect().bottom ?? 0;
   const bottomBarTop =
     document.querySelector(".song-bottom-bar")?.getBoundingClientRect().top ?? viewportHeight;
+  const { topBound, bottomBound } = getVisibleVerticalBounds(
+    viewportHeight,
+    stickyBottom,
+    bottomBarTop,
+  );
+  return { topBound, bottomBound, viewportHeight, stickyBottom, bottomBarTop };
+}
+
+function readLyricsViewportMetrics(el: HTMLElement) {
+  const rect = el.getBoundingClientRect();
+  const { viewportHeight, stickyBottom, bottomBarTop } = getVisibleLyricsBounds();
   return {
     elementTop: rect.top,
     elementHeight: rect.height,

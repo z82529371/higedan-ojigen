@@ -90,10 +90,16 @@ describe("setlist", () => {
     const navMy = resolveSetlistNavigation(songs, "b", ["a", "b"], true);
     expect(navMy.navSongs.map((s) => s.meta.id)).toEqual(["a", "b"]);
     expect(navMy.index).toBe(1);
+    expect(navMy.prevId).toBe("a");
+    expect(navMy.nextId).toBeNull();
+    expect(navMy.nextPlayableId).toBe("a");
 
     const navFallback = resolveSetlistNavigation(songs, "c", ["a", "b"], true);
     expect(navFallback.navSongs.map((s) => s.meta.id)).toEqual(["a", "b", "c"]);
     expect(navFallback.index).toBe(2);
+    expect(navFallback.prevId).toBe("b");
+    expect(navFallback.nextId).toBeNull();
+    expect(navFallback.nextPlayableId).toBe("a");
   });
 
   it("finds next playable song while skipping missing audio and wrapping around", () => {

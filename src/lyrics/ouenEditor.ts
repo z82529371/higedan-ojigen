@@ -1,5 +1,8 @@
 import type { OuenAction, OuenActionType, ResolvedOuenPoint } from "../types";
 import type { AlignmentState } from "./alignment";
+import { ECHO_WRAP_REGEX, isWrappedEcho } from "./projection";
+
+export { ECHO_WRAP_REGEX, isWrappedEcho };
 
 export type AddOuenResult =
   | { ok: true; ouenPoints: ResolvedOuenPoint[] }
@@ -8,12 +11,6 @@ export type AddOuenResult =
 export type SongOuenUpdateResult =
   | { ok: true; ouenPoints: ResolvedOuenPoint[]; alignment: AlignmentState }
   | { ok: false; error: string };
-
-export const ECHO_WRAP_REGEX = /^[(\uFF08].*[)\uFF09]$/;
-
-export function isWrappedEcho(text: string): boolean {
-  return ECHO_WRAP_REGEX.test(text);
-}
 
 export function wrapEcho(text: string): string {
   return isWrappedEcho(text) ? text : `(${text})`;

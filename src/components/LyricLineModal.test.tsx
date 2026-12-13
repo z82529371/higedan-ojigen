@@ -116,7 +116,6 @@ describe("LyricLineModal", () => {
     expect(onConfirmInsert).toHaveBeenCalledWith(
       1,
       { start: 9, end: 10, text: "xy" },
-      true,
     );
     expect(onClose).toHaveBeenCalledTimes(1);
   });

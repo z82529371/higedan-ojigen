@@ -1,5 +1,10 @@
 import type { ChorusAction, LyricLine, OuenAction, OuenActionType, ResolvedOuenPoint } from "../types";
-import { isWrappedEcho } from "./ouenEditor";
+
+export const ECHO_WRAP_REGEX = /^[(\uFF08].*[)\uFF09]$/;
+
+export function isWrappedEcho(text: string): boolean {
+  return ECHO_WRAP_REGEX.test(text);
+}
 
 export const ACTION_COLOR: Record<OuenActionType, string> = {
   chorus: "#0057d9",

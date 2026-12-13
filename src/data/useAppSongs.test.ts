@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode, createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { useAppSongs } from "./useAppSongs";
@@ -6,10 +7,15 @@ import type { AppData } from "./load";
 
 const mockLoadAppData = vi.fn<() => Promise<AppData>>();
 const mockProbeAllAudio = vi.fn();
+const mockSaveSongsOrder = vi.fn<(ids: string[]) => Promise<void>>();
 
 vi.mock("./load", () => ({
   loadAppData: () => mockLoadAppData(),
   probeAllAudio: (...args: unknown[]) => mockProbeAllAudio(...args),
+}));
+
+vi.mock("./save", () => ({
+  saveSongsOrder: (ids: string[]) => mockSaveSongsOrder(ids),
 }));
 
 afterEach(() => {
@@ -61,5 +67,46 @@ describe("useAppSongs", () => {
 
     await waitFor(() => expect(result.current.error).toBe("network down"));
     expect(result.current.data).toBeNull();
+  });
+
+  it("reorders songs and calls saveSongsOrder once outside React state updaters", async () => {
+    mockSaveSongsOrder.mockResolvedValue(undefined);
+    mockLoadAppData.mockResolvedValue({
+      songs: [
+        {
+          meta: { id: "a", title: "A", data: "/data/a.json" },
+          song: { id: "a", title: "A", audio: "/audio/a.m4a", lyrics: [], ouenPoints: [] },
+          audioMissing: false,
+        },
+        {
+          meta: { id: "b", title: "B", data: "/data/b.json" },
+          song: { id: "b", title: "B", audio: "/audio/b.m4a", lyrics: [], ouenPoints: [] },
+          audioMissing: false,
+        },
+      ],
+      gestures: [],
+    });
+    mockProbeAllAudio.mockResolvedValue(undefined);
+
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(StrictMode, null, children);
+    const { result } = renderHook(() => useAppSongs(null), { wrapper });
+
+    await waitFor(() => expect(result.current.data?.songs).toHaveLength(2));
+
+    act(() => {
+      result.current.moveSong("a", "down");
+    });
+
+    expect(result.current.data?.songs.map((s) => s.meta.id)).toEqual(["b", "a"]);
+    expect(mockSaveSongsOrder).toHaveBeenCalledTimes(1);
+    expect(mockSaveSongsOrder).toHaveBeenCalledWith(["b", "a"]);
+
+    act(() => {
+      result.current.reorderSong("a", "b");
+    });
+
+    expect(result.current.data?.songs.map((s) => s.meta.id)).toEqual(["a", "b"]);
+    expect(mockSaveSongsOrder).toHaveBeenCalledTimes(2);
+    expect(mockSaveSongsOrder).toHaveBeenLastCalledWith(["a", "b"]);
   });
 });

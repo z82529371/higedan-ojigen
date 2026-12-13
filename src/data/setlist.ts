@@ -90,7 +90,14 @@ export function resolveSetlistNavigation(
   selectedId: string,
   mySetlistIds: readonly string[],
   playFromMySetlist: boolean,
-): { navSongs: LoadedSong[]; index: number; entries: SetlistEntry[] } {
+): {
+  navSongs: LoadedSong[];
+  index: number;
+  entries: SetlistEntry[];
+  prevId: string | null;
+  nextId: string | null;
+  nextPlayableId: string | null;
+} {
   const mySetlistSongs =
     playFromMySetlist && mySetlistIds.length > 0
       ? songs.filter((s) => mySetlistIds.includes(s.meta.id))
@@ -107,7 +114,11 @@ export function resolveSetlistNavigation(
     audioMissing,
     hasOuen: song.ouenPoints.length > 0,
   }));
-  return { navSongs, index, entries };
+  const prevId = index > 0 ? navSongs[index - 1].meta.id : null;
+  const nextId = index >= 0 && index < navSongs.length - 1 ? navSongs[index + 1].meta.id : null;
+  const rawNextPlayable = findNextPlayableSongId(navSongs, selectedId);
+  const nextPlayableId = rawNextPlayable && rawNextPlayable !== selectedId ? rawNextPlayable : null;
+  return { navSongs, index, entries, prevId, nextId, nextPlayableId };
 }
 
 /**

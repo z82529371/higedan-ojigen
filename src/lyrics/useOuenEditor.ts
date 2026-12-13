@@ -103,17 +103,24 @@ interface UseOuenEditorOptions {
   draftRange: OuenDraftRange | null;
   onClose: () => void;
   onAddOuen: (point: ResolvedOuenPoint, options?: OuenLyricSyncOptions) => string | null;
+  onRemoveOuen: (start: number, end: number) => void;
   onUpdateOuen: (
     oldStart: number,
     oldEnd: number,
     updated: ResolvedOuenPoint,
     options?: OuenLyricSyncOptions,
   ) => string | null;
+  onUpdateOuenTime: (
+    oldStart: number,
+    oldEnd: number,
+    newStart: number,
+    newEnd: number,
+  ) => string | null;
 }
 
 /**
  * Owns OuenEditorPanel's form state, draftRange auto-matching, derived chorus/clap
- * lyric-sync cues, and submission/duplication flows.
+ * lyric-sync cues, and submission/duplication/row-edit flows.
  */
 export function useOuenEditor({
   open,
@@ -122,7 +129,9 @@ export function useOuenEditor({
   draftRange,
   onClose,
   onAddOuen,
+  onRemoveOuen,
   onUpdateOuen,
+  onUpdateOuenTime,
 }: UseOuenEditorOptions) {
   const [form, setForm] = useState<OuenEditorFormState>(() =>
     createInitialFormState(gestures[0] ?? "🙌"),
@@ -191,14 +200,54 @@ export function useOuenEditor({
     setError(null);
   }, []);
 
-  const loadPoint = useCallback((point: ResolvedOuenPoint, asEdit: boolean) => {
-    setForm((prev) => applyPointToForm(prev, point, asEdit) ?? prev);
+  const editPoint = useCallback((point: ResolvedOuenPoint) => {
+    setForm((prev) => applyPointToForm(prev, point, true) ?? prev);
     setError(null);
   }, []);
 
-  const clearEditingTarget = useCallback(() => {
+  const cancelEdit = useCallback(() => {
     setForm((prev) => ({ ...prev, editingTarget: null }));
+    setError(null);
   }, []);
+
+  const removePoint = useCallback(
+    (start: number, end: number) => {
+      setForm((prev) =>
+        prev.editingTarget && prev.editingTarget.start === start && prev.editingTarget.end === end
+          ? { ...prev, editingTarget: null }
+          : prev,
+      );
+      onRemoveOuen(start, end);
+    },
+    [onRemoveOuen],
+  );
+
+  const updatePointTime = useCallback(
+    (oldStart: number, oldEnd: number, startStr: string, endStr: string): boolean => {
+      const parsedStart = parseTimestampInput(startStr);
+      const parsedEnd = parseTimestampInput(endStr);
+      if (parsedStart === null || parsedEnd === null) {
+        setError("請輸入有效的時間格式（例如 1:37.00 或 97）");
+        return false;
+      }
+      const err = onUpdateOuenTime(oldStart, oldEnd, parsedStart, parsedEnd);
+      if (err) {
+        setError(err);
+        return false;
+      }
+      setError(null);
+      return true;
+    },
+    [onUpdateOuenTime],
+  );
+
+  const isEditingPoint = useCallback(
+    (point: ResolvedOuenPoint): boolean =>
+      form.editingTarget !== null &&
+      form.editingTarget.start === point.start &&
+      form.editingTarget.end === point.end,
+    [form.editingTarget],
+  );
 
   const commitPoint = useCallback(
     (point: ResolvedOuenPoint, syncOptions: OuenLyricSyncOptions) => {
@@ -260,7 +309,8 @@ export function useOuenEditor({
   const duplicate = useCallback(
     (pt: ResolvedOuenPoint) => {
       if (!draftRange) {
-        loadPoint(pt, false);
+        setForm((prev) => applyPointToForm(prev, pt, false) ?? prev);
+        setError(null);
         return;
       }
       const start = parseTimestampInput(form.startStr) ?? draftRange.start;
@@ -271,7 +321,7 @@ export function useOuenEditor({
         appendClap: prepared.appendClap,
       });
     },
-    [draftRange, form.startStr, form.endStr, loadPoint, commitPoint],
+    [draftRange, form.startStr, form.endStr, commitPoint],
   );
 
   const activeLyricText = form.lyricDraft.trim() || draftRange?.text || "";
@@ -285,11 +335,13 @@ export function useOuenEditor({
   return {
     form,
     error,
-    setError,
     updateField,
     toggleActionType,
-    loadPoint,
-    clearEditingTarget,
+    editPoint,
+    cancelEdit,
+    removePoint,
+    updatePointTime,
+    isEditingPoint,
     submit,
     duplicate,
     chorusAnalysis,

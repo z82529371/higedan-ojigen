@@ -9,9 +9,10 @@ import { activeLineIndices, useAudioPlayer } from "../time/playback";
 import { useLocalAudioFallback } from "../time/useLocalAudioFallback";
 import { useWakeLock } from "../time/wakeLock";
 import { Controls } from "./Controls";
-import { DevAlignmentModals } from "./DevAlignmentModals";
 import { DevLineToolbar } from "./DevLineToolbar";
+import { LyricLineModal } from "./LyricLineModal";
 import { LyricsArea, type DevLineToolbarContext } from "./LyricsArea";
+import { OuenEditorPanel } from "./OuenEditorPanel";
 import { SetlistDrawer } from "./SetlistDrawer";
 
 interface PlayerProps {
@@ -511,11 +512,32 @@ export function Player({
       />
 
       {devMode && (
-        <DevAlignmentModals
-          workspace={workspace}
-          gestures={gestures}
-          currentTime={currentTime}
-        />
+        <>
+          <OuenEditorPanel
+            open={workspace.ouenEditorOpen}
+            ouenPoints={workspace.ouenPoints}
+            gestures={gestures}
+            currentTime={currentTime}
+            draftRange={workspace.draftOuenRange}
+            onClose={workspace.closeOuenEditor}
+            onAddOuen={workspace.addOuen}
+            onRemoveOuen={workspace.removeOuen}
+            onUpdateOuen={workspace.updateOuen}
+            onUpdateOuenTime={workspace.updateOuenTime}
+            onUpdateLyricText={workspace.updateLyricText}
+            onSeek={workspace.seekAndCloseOuenEditor}
+          />
+          <LyricLineModal
+            modal={workspace.lyricModal}
+            currentTime={currentTime}
+            onClose={workspace.closeLyricModal}
+            onConfirmEdit={workspace.confirmEdit}
+            onConfirmSplit={workspace.splitLine}
+            onConfirmMerge={workspace.mergeLines}
+            onConfirmInsert={workspace.insertLine}
+            onConfirmDelete={workspace.deleteLine}
+          />
+        </>
       )}
     </div>
   );

@@ -11,6 +11,8 @@ export function useAppSongs(prioritySongId: string | null) {
   const [data, setData] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const initialPriorityIdRef = useRef(prioritySongId);
+  const dataRef = useRef<AppData | null>(null);
+  dataRef.current = data;
 
   useEffect(() => {
     let cancelled = false;
@@ -83,48 +85,49 @@ export function useAppSongs(prioritySongId: string | null) {
     [],
   );
 
-  const applySongOrder = useCallback(
-    (
-      prev: AppData | null,
-      fromIdx: number,
-      toIdx: number,
-    ): AppData | null => {
-      if (!prev || fromIdx < 0 || toIdx < 0 || fromIdx >= prev.songs.length || toIdx >= prev.songs.length || fromIdx === toIdx) {
-        return prev;
-      }
-      const nextSongs = [...prev.songs];
-      const [moved] = nextSongs.splice(fromIdx, 1);
-      nextSongs.splice(toIdx, 0, moved);
-      void saveSongsOrder(nextSongs.map((s) => s.meta.id)).catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : String(err));
-      });
-      return { ...prev, songs: nextSongs };
-    },
-    [],
-  );
+  const commitSongOrder = useCallback((fromIdx: number, toIdx: number) => {
+    const current = dataRef.current;
+    if (
+      !current ||
+      fromIdx < 0 ||
+      toIdx < 0 ||
+      fromIdx >= current.songs.length ||
+      toIdx >= current.songs.length ||
+      fromIdx === toIdx
+    ) {
+      return;
+    }
+    const nextSongs = [...current.songs];
+    const [moved] = nextSongs.splice(fromIdx, 1);
+    nextSongs.splice(toIdx, 0, moved);
+    const nextData = { ...current, songs: nextSongs };
+    dataRef.current = nextData;
+    setData(nextData);
+    void saveSongsOrder(nextSongs.map((s) => s.meta.id)).catch((err: unknown) => {
+      setError(err instanceof Error ? err.message : String(err));
+    });
+  }, []);
 
   const moveSong = useCallback(
     (songId: string, direction: "up" | "down") => {
-      setData((prev) => {
-        if (!prev) return prev;
-        const idx = prev.songs.findIndex((entry) => entry.meta.id === songId);
-        const targetIdx = direction === "up" ? idx - 1 : idx + 1;
-        return applySongOrder(prev, idx, targetIdx);
-      });
+      const current = dataRef.current;
+      if (!current) return;
+      const idx = current.songs.findIndex((entry) => entry.meta.id === songId);
+      const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+      commitSongOrder(idx, targetIdx);
     },
-    [applySongOrder],
+    [commitSongOrder],
   );
 
   const reorderSong = useCallback(
     (fromId: string, toId: string) => {
-      setData((prev) => {
-        if (!prev) return prev;
-        const fromIdx = prev.songs.findIndex((entry) => entry.meta.id === fromId);
-        const toIdx = prev.songs.findIndex((entry) => entry.meta.id === toId);
-        return applySongOrder(prev, fromIdx, toIdx);
-      });
+      const current = dataRef.current;
+      if (!current) return;
+      const fromIdx = current.songs.findIndex((entry) => entry.meta.id === fromId);
+      const toIdx = current.songs.findIndex((entry) => entry.meta.id === toId);
+      commitSongOrder(fromIdx, toIdx);
     },
-    [applySongOrder],
+    [commitSongOrder],
   );
 
   return { data, error, updateSong, moveSong, reorderSong };

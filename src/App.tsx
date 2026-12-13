@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { resolveSetlistNavigation, findNextPlayableSongId } from "./data/setlist";
+import { resolveSetlistNavigation } from "./data/setlist";
 import { useAppSongs } from "./data/useAppSongs";
 import {
   cycleRepeatMode,
@@ -128,13 +128,16 @@ export default function App() {
 
   const selected = data.songs.find((s) => s.meta.id === selectedId);
   if (selected) {
-    const { navSongs, index, entries } = resolveSetlistNavigation(
+    const { entries, prevId, nextId, nextPlayableId } = resolveSetlistNavigation(
       data.songs,
       selectedId!,
       prefs.mySetlistIds,
       playFromMySetlist,
     );
-    const nextPlayableId = findNextPlayableSongId(navSongs, selected.meta.id);
+    const jumpToSong = (id: string, preservePlaying = false) => {
+      setAutoPlayNext(preservePlaying);
+      navigateSong(id);
+    };
     return (
       <>
         <Player
@@ -151,36 +154,12 @@ export default function App() {
           repeatMode={prefs.repeatMode}
           onCycleRepeatMode={handleCycleRepeatMode}
           autoPlay={autoPlayNext}
-          onAutoNext={
-            nextPlayableId && nextPlayableId !== selected.meta.id
-              ? () => {
-                  setAutoPlayNext(true);
-                  navigateSong(nextPlayableId);
-                }
-              : undefined
-          }
+          onAutoNext={nextPlayableId ? () => jumpToSong(nextPlayableId, true) : undefined}
           onOpenGuide={() => setGuideOpen(true)}
-          onPrev={
-            index > 0
-              ? (preservePlaying) => {
-                  setAutoPlayNext(Boolean(preservePlaying));
-                  navigateSong(navSongs[index - 1].meta.id);
-                }
-              : undefined
-          }
-          onNext={
-            index < navSongs.length - 1
-              ? (preservePlaying) => {
-                  setAutoPlayNext(Boolean(preservePlaying));
-                  navigateSong(navSongs[index + 1].meta.id);
-                }
-              : undefined
-          }
+          onPrev={prevId ? (preservePlaying) => jumpToSong(prevId, Boolean(preservePlaying)) : undefined}
+          onNext={nextId ? (preservePlaying) => jumpToSong(nextId, Boolean(preservePlaying)) : undefined}
           onSongUpdated={handleSongUpdated}
-          onSelectSong={(id) => {
-            setAutoPlayNext(false);
-            navigateSong(id);
-          }}
+          onSelectSong={(id) => jumpToSong(id, false)}
           onBack={() => {
             setAutoPlayNext(false);
             setPlayFromMySetlist(false);

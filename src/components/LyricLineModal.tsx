@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  MIN_LINE_DURATION,
   computeInsertRange,
   computeProportionalCut,
   getInsertAllocationPlan,
   getSplitDraftState,
+  previewMergeLyricLines,
   suggestSplitText,
   type InsertLineContext,
 } from "../lyrics/alignment";
@@ -43,7 +45,7 @@ interface LyricLineModalProps {
   onConfirmEdit?: (lineIndex: number, newText: string) => string | null;
   onConfirmSplit: (lineIndex: number, leftText: string, rightText: string, cutTime: number) => string | null;
   onConfirmMerge: (lineIndex: number, mergedText: string) => string | null;
-  onConfirmInsert: (insertIndex: number, line: LyricLine, shrinkAdjacent?: boolean) => string | null;
+  onConfirmInsert: (insertIndex: number, line: LyricLine) => string | null;
   onConfirmDelete: (lineIndex: number) => void;
 }
 
@@ -407,11 +409,10 @@ function MergeLinesView({
   onClose: () => void;
   onConfirmMerge: (lineIndex: number, mergedText: string) => string | null;
 }) {
-  const defaultMergeText = `${firstLine.text}\u3000${secondLine.text}`.trim();
-  const [mergeText, setMergeText] = useState(defaultMergeText);
+  const { defaultText, end: mergedEnd } = previewMergeLyricLines(firstLine, secondLine);
+  const [mergeText, setMergeText] = useState(defaultText);
   const [error, setError] = useState<string | null>(null);
 
-  const mergedEnd = firstLine.overlap ? Math.max(firstLine.end, secondLine.end) : secondLine.end;
   const trimmedMerge = mergeText.trim();
 
   const submitMerge = () => {
@@ -462,7 +463,7 @@ function MergeLinesView({
               type="button"
               className="dev-btn"
               onClick={() => {
-                setMergeText(defaultMergeText);
+                setMergeText(defaultText);
                 setError(null);
               }}
             >
@@ -505,7 +506,7 @@ function InsertLineView({
   context: InsertLineContext;
   currentTime: number;
   onClose: () => void;
-  onConfirmInsert: (insertIndex: number, line: LyricLine, shrinkAdjacent?: boolean) => string | null;
+  onConfirmInsert: (insertIndex: number, line: LyricLine) => string | null;
 }) {
   const initialOverlap = Boolean(context.defaultOverlap);
   const initialRange = computeInsertRange(context, context.defaultPosition, "", initialOverlap);
@@ -541,16 +542,12 @@ function InsertLineView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const err = onConfirmInsert(
-      targetInsertIndex,
-      {
-        start: parsedStart,
-        end: parsedEnd,
-        text: insertText.trim(),
-        ...(overlap ? { overlap: true } : {}),
-      },
-      isAllocatingFromNeighbor,
-    );
+    const err = onConfirmInsert(targetInsertIndex, {
+      start: parsedStart,
+      end: parsedEnd,
+      text: insertText.trim(),
+      ...(overlap ? { overlap: true } : {}),
+    });
     if (err) {
       setError(err);
       return;
@@ -622,7 +619,7 @@ function InsertLineView({
             {!isNaN(insertDuration) && (
               <span
                 className="lyric-modal-label"
-                style={{ color: insertDuration >= 0.1 ? "var(--muted)" : "#b91c1c" }}
+                style={{ color: insertDuration >= MIN_LINE_DURATION ? "var(--muted)" : "#b91c1c" }}
               >
                 長度：{insertDuration.toFixed(2)} 秒
               </span>
@@ -708,7 +705,7 @@ function InsertLineView({
           <button
             type="submit"
             className="dev-btn dev-btn-primary"
-            disabled={!insertText.trim() || isNaN(insertDuration) || insertDuration < 0.1}
+            disabled={!insertText.trim() || isNaN(insertDuration) || insertDuration < MIN_LINE_DURATION}
           >
             確認新增
           </button>

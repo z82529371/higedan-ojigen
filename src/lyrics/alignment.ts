@@ -26,7 +26,7 @@ export interface InsertLineContext {
   defaultOverlap?: boolean;
 }
 
-const MIN_LINE_DURATION = 0.1;
+export const MIN_LINE_DURATION = 0.1;
 
 function sortUnique(indices: Iterable<number>): number[] {
   return Array.from(new Set(indices)).sort((a, b) => a - b);
@@ -635,6 +635,17 @@ export function removeLyricLine(state: AlignmentState, lineIndex: number): Align
   };
 }
 
+export function previewMergeLyricLines(
+  first: LyricLine,
+  second: LyricLine,
+): { defaultText: string; start: number; end: number } {
+  return {
+    defaultText: `${first.text}\u3000${second.text}`.trim(),
+    start: first.start,
+    end: first.overlap ? Math.max(first.end, second.end) : second.end,
+  };
+}
+
 export function mergeLyricLines(
   state: AlignmentState,
   lineIndex: number,
@@ -650,14 +661,12 @@ export function mergeLyricLines(
     return { ok: false, error: "主線歌詞與重疊歌詞行無法合併" };
   }
 
-  const defaultText = `${first.text}\u3000${second.text}`.trim();
+  const { defaultText, start, end } = previewMergeLyricLines(first, second);
   const text = (mergedText ?? defaultText).trim();
   if (!text) {
     return { ok: false, error: "合併後的歌詞不可為空白" };
   }
 
-  const start = first.start;
-  const end = first.overlap ? Math.max(first.end, second.end) : second.end;
   if (end - start < MIN_LINE_DURATION) {
     return { ok: false, error: "合併後時間長度須至少 0.1 秒" };
   }

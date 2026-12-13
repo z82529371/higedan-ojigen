@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getVisibleLyricsBounds } from "../lyrics/smoothScroll";
 import type { LyricLine } from "../types";
 
 const TIME_DELTAS = [-5, -1, -0.1, 0.1, 1, 5] as const;
@@ -179,11 +180,7 @@ export function DevLineToolbar({
             onClick={() => {
               if (!menuOpen) {
                 const triggerRect = menuRef.current?.getBoundingClientRect();
-                const bottomBarTop =
-                  document.querySelector(".song-bottom-bar")?.getBoundingClientRect().top ??
-                  window.innerHeight;
-                const stickyBottom =
-                  document.querySelector(".player-sticky-wrap")?.getBoundingClientRect().bottom ?? 0;
+                const { stickyBottom, bottomBarTop } = getVisibleLyricsBounds();
                 if (triggerRect) {
                   const spaceBelow = bottomBarTop - triggerRect.bottom;
                   const spaceAbove = triggerRect.top - stickyBottom;
